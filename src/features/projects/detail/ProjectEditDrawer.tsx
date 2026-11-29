@@ -5,7 +5,10 @@ import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { badgeDotClassName } from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import ColorSwatches from "@/components/ui/ColorSwatches";
-import { DeleteConfirmDialog, DiscardConfirmDialog } from "@/components/ui/ConfirmDialog";
+import ConfirmDialog, {
+  DeleteConfirmDialog,
+  DiscardConfirmDialog,
+} from "@/components/ui/ConfirmDialog";
 import DateField from "@/components/ui/DateField";
 import Drawer from "@/components/ui/Drawer";
 import Field from "@/components/ui/Field";
@@ -88,7 +91,7 @@ export default function ProjectEditDrawer({
   const [form, setForm] = useState<FormState>(initial);
   const [statusTouched, setStatusTouched] = useState(false);
   const [showNameError, setShowNameError] = useState(false);
-  const [confirm, setConfirm] = useState<"discard" | "delete" | null>(null);
+  const [confirm, setConfirm] = useState<"discard" | "delete" | "complete" | null>(null);
   const [openedFor, setOpenedFor] = useState(isOpen);
   const { updateProjectAsync, isUpdating } = useProjectMutations();
   const { updateGoalAsync } = useGoalMutations();
@@ -127,7 +130,18 @@ export default function ProjectEditDrawer({
       ? getDayDelta(form.endDate, today)
       : null;
 
-  const submit = async (event?: FormEvent) => {
+  // 완료로 바꾸면 되돌릴 수 없어서 먼저 묻는다 (CHANGES-1130 D · 보드 ST-W-06)
+  const remainingGoals = goals.filter((goal) => goal.status !== "COMPLETED").length;
+  const remainingTasks = tasks.filter((task) => task.status !== "DONE").length;
+  const completeText = [
+    "완료하면 상태 · 내용 · 마감일을 다시 바꿀 수 없어요.",
+    `남은 목표 ${remainingGoals} · 태스크 ${remainingTasks}은 완료 안 된 채로 기록돼요.`,
+    project.isMain ? "메인 프로젝트에서도 해제돼요." : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  const submit = async (event?: FormEvent, isCompleteConfirmed = false) => {
     event?.preventDefault();
     const name = form.name.trim();
 
@@ -137,6 +151,11 @@ export default function ProjectEditDrawer({
     }
 
     if (!isDirty || isShiftBlocked) {
+      return;
+    }
+
+    if (form.status === "DONE" && project.status !== "DONE" && !isCompleteConfirmed) {
+      setConfirm("complete");
       return;
     }
 
@@ -150,6 +169,8 @@ export default function ProjectEditDrawer({
           isStatusManual: project.isStatusManual || statusTouched,
           completedAt:
             form.status === "DONE" ? (project.completedAt ?? today) : project.completedAt,
+          // 메인 프로젝트를 완료하면 메인에서 해제 (CHANGES-1130 E)
+          isMain: form.status === "DONE" ? false : project.isMain,
         },
       });
       if (shiftItems.length) {
@@ -341,6 +362,18 @@ export default function ProjectEditDrawer({
         onConfirm={() => {
           setConfirm(null);
           onClose();
+        }}
+      />
+      <ConfirmDialog
+        isOpen={confirm === "complete"}
+        withinRef={panelRef}
+        title="프로젝트를 완료할까요?"
+        text={completeText}
+        confirmLabel="완료하기"
+        onClose={() => setConfirm(null)}
+        onConfirm={() => {
+          setConfirm(null);
+          void submit(undefined, true);
         }}
       />
       <DeleteConfirmDialog

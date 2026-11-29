@@ -60,7 +60,10 @@ export default function ProjectDetailMenu({
               {isFavorite ? "즐겨찾기에서 빼기" : "즐겨찾기에 추가"}
             </MenuItem>
             <MenuItem onSelect={run(onDuplicate)}>복제</MenuItem>
-            <MenuItem onSelect={run(onChangeDeadline)}>마감일 변경</MenuItem>
+            {/* 완료한 프로젝트는 마감일을 바꿀 수 없다 (CHANGES-1130 D) */}
+            {project.status === "DONE" ? null : (
+              <MenuItem onSelect={run(onChangeDeadline)}>마감일 변경</MenuItem>
+            )}
             <MenuSeparator />
             <MenuItem onSelect={run(onArchive)}>보관하기</MenuItem>
             <MenuItem danger onSelect={run(onDelete)}>

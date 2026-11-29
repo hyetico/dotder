@@ -27,7 +27,7 @@ export function getProjectVisualStatus(
 /**
  * 새 목표 · 태스크를 막는 까닭을 툴팁 글로 돌려준다 (CHANGES-1130 B).
  *
- * 보류 중이거나 지연(진행 중인데 마감이 지남)이면 막는다. 이미 있는 목표 · 태스크의 완료 · 수정 · 삭제는 막지 않는다.
+ * 보류 중 · 완료이거나 지연(진행 중인데 마감이 지남)이면 막는다 (완료는 D). 이미 있는 목표 · 태스크의 완료 · 수정 · 삭제는 막지 않는다.
  *
  * @param project - 프로젝트. 없으면 막지 않는다
  * @returns 막으면 툴팁 글, 아니면 undefined
@@ -41,6 +41,9 @@ export function getProjectAddLockTip(
   }
   if (project.status === "ON_HOLD") {
     return "보류 중인 프로젝트에는 추가할 수 없어요";
+  }
+  if (project.status === "DONE") {
+    return "완료한 프로젝트에는 추가할 수 없어요";
   }
   if (isProjectDelayed(project, today)) {
     return "지연된 프로젝트에는 추가할 수 없어요";

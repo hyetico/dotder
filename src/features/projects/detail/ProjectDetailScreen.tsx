@@ -21,6 +21,7 @@ import {
   History,
   Inbox,
   LayoutGrid,
+  Lock,
   ListChecks,
   Pencil,
   Star,
@@ -156,6 +157,7 @@ function DetailBody({ projectId }: { projectId: number }) {
 
   const today = toDateKey(new Date());
   const lateDays = getLateDays(project);
+  const isDone = project.status === "DONE";
   const isFavorite = isClient && favoriteIds.includes(project.id);
   const tabHref = (key: ProjectDetailTab) =>
     key === "overview" ? pathname : `${pathname}?tab=${key}`;
@@ -217,10 +219,13 @@ function DetailBody({ projectId }: { projectId: number }) {
           >
             {starIcon}
           </Button>
-          <Button variant="secondary" size="sm" onClick={() => setIsEditOpen(true)}>
-            <Pencil size={16} aria-hidden />
-            수정
-          </Button>
+          {/* 완료한 프로젝트는 읽기만 · 수정 버튼 없음 (보드 ST-W-07) */}
+          {isDone ? null : (
+            <Button variant="secondary" size="sm" onClick={() => setIsEditOpen(true)}>
+              <Pencil size={16} aria-hidden />
+              수정
+            </Button>
+          )}
           <ProjectDetailMenu {...menuProps} variant="secondary" />
         </div>
         <div className="flex items-center lg:hidden">
@@ -237,7 +242,7 @@ function DetailBody({ projectId }: { projectId: number }) {
           <ProjectDetailMenu
             {...menuProps}
             variant="ghost"
-            showEdit
+            showEdit={!isDone}
             onEdit={() => setIsEditOpen(true)}
           />
         </div>
@@ -323,6 +328,10 @@ function DetailBody({ projectId }: { projectId: number }) {
           }
         >
           새 목표 · 태스크를 추가할 수 없어요.
+        </NoticeBand>
+      ) : isDone ? (
+        <NoticeBand tone="n" icon={<Lock size={14} />} title="완료한 프로젝트예요.">
+          보기만 할 수 있어요. 보관 · 복제 · 삭제는 ⋯ 메뉴에서 할 수 있어요.
         </NoticeBand>
       ) : lateDays != null ? (
         <NoticeBand
