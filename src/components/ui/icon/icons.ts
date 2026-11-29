@@ -26,7 +26,7 @@ export {
   ArrowLeft,
   ArrowRight,
   ArrowRightLeft,
-  ArrowUpDown,
+  ChevronsUpDown,
   ArrowUpRight,
   ChevronDown,
   ChevronLeft,

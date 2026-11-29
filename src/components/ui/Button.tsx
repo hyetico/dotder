@@ -17,8 +17,8 @@ type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"> & {
   iconOnly?: boolean;
   /** 툴팁 글. 호버 · 키보드 초점 때만 보이고 터치 기기에서는 숨긴다. 예: "닫기 · Esc" */
   tip?: string;
-  /** 툴팁 자리. `right`는 오른쪽 · 세로 가운데 (접힌 사이드바 · REBUILD 6) */
-  tipSide?: "right";
+  /** 툴팁 자리. `right`는 오른쪽 · 세로 가운데 (접힌 사이드바 · REBUILD 6), `bottom`은 바로 아래 가운데 (프로젝트 전환 왕관) */
+  tipSide?: "right" | "bottom";
   /** 넘기면 `<a>`(next/link)로 그린다 */
   href?: string;
   /** 시트 푸터처럼 남은 폭을 채운다 */

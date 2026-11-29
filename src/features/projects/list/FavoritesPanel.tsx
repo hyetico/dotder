@@ -40,7 +40,7 @@ type FavoritesPanelProps = {
 
 /**
  * 즐겨찾기 탭 (보드 02 · 02-a · 02-b · 02-c · 02-d).
- * 안내 줄 「★ 즐겨찾기 n / 3 · 사이드바 ⇅ 메인 프로젝트 바꾸기에도 보여요」 · [순서 바꾸기] · [선택].
+ * 안내 줄 「★ 즐겨찾기 n / 3 · 사이드바 ⇅ 프로젝트 전환에도 보여요」 · [순서 바꾸기] · [선택].
  * 카드 + 폴더 모양 「즐겨찾기 추가」 카드(3개면 숨김 · 선택 모드는 비활성) → + 아이콘 아래 340 팝오버. 선택 모드는 체크 · 「즐겨찾기에서 빼기 (n)」 · [완료].
  * 비면 EmptyState(목록 페이지) + [즐겨찾기 추가] · [전체 프로젝트 보기] (보드 02-a).
  */
@@ -178,7 +178,7 @@ export default function FavoritesPanel({ projects, activity, onShowAll }: Favori
             <b className="font-semibold">
               {favorites.length} / {MAX_FAVORITES}
             </b>{" "}
-            · 사이드바 ⇅ 메인 프로젝트 바꾸기에도 보여요
+            · 사이드바 ⇅ 프로젝트 전환에도 보여요
           </span>
           <span className="flex-1" />
           <Button

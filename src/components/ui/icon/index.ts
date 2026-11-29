@@ -7,7 +7,7 @@ export {
   ArrowLeft,
   ArrowRight,
   ArrowRightLeft,
-  ArrowUpDown,
+  ChevronsUpDown,
   ArrowUpRight,
   Ban,
   BarChart3,
