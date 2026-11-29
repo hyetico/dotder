@@ -9,6 +9,7 @@ import { DiscardConfirmDialog } from "@/components/ui/ConfirmDialog";
 import DateField from "@/components/ui/DateField";
 import Drawer from "@/components/ui/Drawer";
 import Field from "@/components/ui/Field";
+import RadioDot from "@/components/ui/RadioDot";
 import { TextArea } from "@/components/ui/TextInput";
 import { useToast } from "@/components/ui/Toast";
 
@@ -16,16 +17,16 @@ import { BUTTON_LABEL, TOAST_TEXT } from "@/content/ui";
 import { useGoalMutations } from "@/features/goals/hooks/useGoalMutations";
 import { recordShiftedItems } from "@/features/projects/api/projects";
 import {
+  getPostponeItems,
   getShiftItems,
   mergeGoalShifts,
   ShiftNotice,
-  ExtendNotice,
-  getOverdueItems,
 } from "@/features/projects/detail/projectShift";
 import { useProjectMutations } from "@/features/projects/hooks/useProjectMutations";
 import { useTaskMutations } from "@/features/tasks/hooks/useTaskMutations";
 
-import { getDayDelta, toDateKey } from "@/lib/date";
+import { cn } from "@/lib/cn";
+import { getDayDelta } from "@/lib/date";
 import { projectQueryKeys } from "@/lib/queryKeys";
 
 import type { Goal } from "@/features/goals/types/goal";
@@ -40,12 +41,15 @@ type ProjectDeadlineDrawerProps = {
   onClose: () => void;
 };
 
+/** 미룰 때 적용 범위 (보드 ST-W-03) */
+type PostponeScope = "along" | "projectOnly";
+
 /**
- * 마감일 변경 드로어 (보드 03-g · 프로토타입 dueChange). 「마감일 변경」 + 아래 프로젝트 이름.
- * 지금 마감일(못 바꿈) | 새 마감일 *(「N일 늦어져요 · 당겨져요」) → 당기면 새 마감보다 늦은 목표 · 태스크 목록 +
- * 「새 마감으로 같이 옮기기」(기본 켬 · 끄면 저장 불가) · 늦추면 마감이 지난 목표 · 태스크 목록 + 「새 마감으로 같이 늦추기」
- * (기본 꺼짐 · 항목별 선택) → 바꾸는 이유 *(「기록 탭에 남아요」). 완료 항목은 옮기지 않는다 (DOC1 날짜 범위).
- * 새 마감일과 이유가 있어야 [저장]. 옮긴 날짜는 기록에 남는다.
+ * 마감일 변경 드로어 (보드 03-g · ST-W-03 · CHANGES-1130 C). 「마감일 변경」 + 아래 프로젝트 이름.
+ * 지금 마감일(취소선) | 새 마감일 *(「+n일」) → 미루면 적용 범위(필수 · 기본 「목표 · 태스크도 함께 미루기」:
+ * 완료 안 된 목표 · 태스크 마감을 같은 날수만큼 / 「프로젝트 마감일만 바꾸기」) · 당기면 새 마감보다 늦은 목표 · 태스크 목록 +
+ * 「새 마감으로 같이 옮기기」(기본 켬 · 끄면 저장 불가) → 변경 사유 *(「기록 탭에 함께 남아요」).
+ * 완료 항목은 옮기지 않는다. 새 마감일과 사유가 있어야 [변경]. 옮긴 날짜는 기록에 남는다. 지연은 계산이라 마감이 오늘 뒤면 진행 중으로 돌아온다.
  */
 export default function ProjectDeadlineDrawer({
   project,
@@ -61,7 +65,7 @@ export default function ProjectDeadlineDrawer({
   const [nextDate, setNextDate] = useState("");
   const [reason, setReason] = useState("");
   const [moveAlong, setMoveAlong] = useState(true);
-  const [extendPicked, setExtendPicked] = useState<Set<string>>(new Set());
+  const [scope, setScope] = useState<PostponeScope>("along");
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const [openedFor, setOpenedFor] = useState(isOpen);
   const { updateProjectAsync, isUpdating } = useProjectMutations();
@@ -74,24 +78,27 @@ export default function ProjectDeadlineDrawer({
       setNextDate("");
       setReason("");
       setMoveAlong(true);
-      setExtendPicked(new Set());
+      setScope("along");
     }
   }
 
+  const diff = nextDate && project.endDate ? getDayDelta(project.endDate, nextDate) : 0;
+  const isPostpone = diff > 0;
   // 마감을 당기면 새 마감보다 늦은 목표 · 태스크를 같이 옮겨야 저장할 수 있다 (DOC1 날짜 범위)
-  const shiftItems = nextDate ? getShiftItems(goals, tasks, { start: "", end: nextDate }) : [];
-  // 늦추면 마감이 지난 목표 · 태스크를 골라 같이 늦출 수 있다 (기본 꺼짐)
-  const extendItems =
-    nextDate && project.endDate && nextDate > project.endDate
-      ? getOverdueItems(goals, tasks, nextDate, toDateKey(new Date()))
-      : [];
-  const movedItems = [...shiftItems, ...extendItems.filter((item) => extendPicked.has(item.key))];
+  const shiftItems =
+    nextDate && !isPostpone ? getShiftItems(goals, tasks, { start: "", end: nextDate }) : [];
+  // 미루면 완료 안 된 목표 · 태스크를 같은 날수만큼 (「함께 미루기」 · 보드 ST-W-03)
+  const postponeItems = isPostpone ? getPostponeItems(goals, tasks, diff) : [];
+  const postponeGoals = new Set(
+    postponeItems.flatMap((item) => (item.kind === "goal" ? [item.goal.id] : [])),
+  ).size;
+  const postponeTasks = postponeItems.filter((item) => item.kind === "task").length;
+  const movedItems = isPostpone ? (scope === "along" ? postponeItems : []) : shiftItems;
   const isDirty = Boolean(nextDate || reason.trim());
   const canSave =
     Boolean(nextDate && reason.trim()) &&
     nextDate !== project.endDate &&
     (shiftItems.length === 0 || moveAlong);
-  const diff = nextDate && project.endDate ? getDayDelta(project.endDate, nextDate) : 0;
   const requestClose = () => (isDirty ? setIsConfirmOpen(true) : onClose());
 
   const submit = async (event?: FormEvent) => {
@@ -130,7 +137,13 @@ export default function ProjectDeadlineDrawer({
         ]);
       }
       await queryClient.invalidateQueries({ queryKey: projectQueryKeys.all });
-      toast(TOAST_TEXT.deadlineChanged);
+      toast(
+        !isPostpone
+          ? TOAST_TEXT.deadlineChanged
+          : scope === "along"
+            ? `마감일을 바꿨어요 · 목표 ${postponeGoals} · 태스크 ${postponeTasks}도 함께 미뤘어요`
+            : "프로젝트 마감일만 바꿨어요",
+      );
       onClose();
     } catch (error) {
       toast(error instanceof Error && error.message ? error.message : TOAST_TEXT.saveFailed, {
@@ -160,19 +173,22 @@ export default function ProjectDeadlineDrawer({
               {BUTTON_LABEL.cancel}
             </Button>
             <Button type="submit" variant="primary" disabled={isUpdating || !canSave}>
-              {BUTTON_LABEL.save}
+              변경
             </Button>
           </>
         }
       >
         <div className="grid grid-cols-2 items-start gap-4">
           <Field label="지금 마감일">
-            <DateField label="지금 마감일" value={project.endDate} onChange={() => {}} disabled />
+            {/* 바뀌는 날짜는 취소선 (보드 ST-W-03) */}
+            <div className={cn(nextDate && nextDate !== project.endDate && "line-through")}>
+              <DateField label="지금 마감일" value={project.endDate} onChange={() => {}} disabled />
+            </div>
           </Field>
           <Field
             label="새 마감일"
             required
-            help={diff > 0 ? `${diff}일 늦어져요` : diff < 0 ? `${-diff}일 당겨져요` : undefined}
+            help={diff > 0 ? `+${diff}일` : diff < 0 ? `${diff}일` : undefined}
           >
             <DateField
               label="새 마감일"
@@ -184,9 +200,50 @@ export default function ProjectDeadlineDrawer({
         </div>
 
         <ShiftNotice items={shiftItems} reason="end" checked={moveAlong} onChange={setMoveAlong} />
-        <ExtendNotice items={extendItems} picked={extendPicked} onChange={setExtendPicked} />
+        {isPostpone ? (
+          <Field label="적용 범위" required>
+            <div role="radiogroup" aria-label="적용 범위" className="flex flex-col gap-2">
+              {(
+                [
+                  {
+                    value: "along",
+                    title: "목표 · 태스크도 함께 미루기",
+                    text: `완료 안 된 목표 ${postponeGoals} · 태스크 ${postponeTasks}의 마감을 같은 날수(+${diff}일)만큼 미뤄요`,
+                  },
+                  {
+                    value: "projectOnly",
+                    title: "프로젝트 마감일만 바꾸기",
+                    text: "목표 · 태스크 마감은 그대로예요. 이미 지난 것은 「마감 지남」으로 남아요",
+                  },
+                ] as const
+              ).map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={scope === option.value}
+                  onClick={() => setScope(option.value)}
+                  className={cn(
+                    "kit-focus flex w-full cursor-pointer items-start gap-2.5 rounded-[var(--radius-md)] border p-3 text-left",
+                    scope === option.value
+                      ? "border-[var(--primary)] ring-1 ring-[var(--primary)]"
+                      : "border-[var(--border)] hover:border-[var(--border-2)]",
+                  )}
+                >
+                  <span className="flex h-5 items-center">
+                    <RadioDot checked={scope === option.value} />
+                  </span>
+                  <span className="flex min-w-0 flex-col gap-0.5">
+                    <span className="text-sm font-semibold">{option.title}</span>
+                    <span className="text-xs text-[var(--t3)]">{option.text}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          </Field>
+        ) : null}
 
-        <Field label="바꾸는 이유" htmlFor={reasonId} required help="기록 탭에 남아요">
+        <Field label="변경 사유" htmlFor={reasonId} required help="기록 탭에 함께 남아요">
           <TextArea
             id={reasonId}
             value={reason}
