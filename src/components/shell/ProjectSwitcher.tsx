@@ -17,7 +17,6 @@ import { useQuery } from "@tanstack/react-query";
 import { useFavoriteProjectIds } from "@/components/shell/useFavoriteProjects";
 import Button from "@/components/ui/Button";
 import { Crown, Folder, Plus, Star } from "@/components/ui/icon";
-import Kbd from "@/components/ui/Kbd";
 import { MenuHeader, MenuSeparator } from "@/components/ui/Menu";
 import Popover from "@/components/ui/Popover";
 import SearchField from "@/components/ui/SearchField";
@@ -341,9 +340,7 @@ export default function ProjectSwitcher({ isOpen, onClose, anchorRef }: ProjectS
             onMouseEnter={(event) => followPointer(event.currentTarget)}
             className={rowClassName}
           >
-            <Plus size={16} aria-hidden className="shrink-0 text-[var(--t2)]" />
-            <span className="flex-1">새 프로젝트</span>
-            <Kbd>N</Kbd>
+            <Plus size={16} aria-hidden className="shrink-0 text-[var(--t2)]" />새 프로젝트
           </button>
         ) : null}
         {showAll ? (
