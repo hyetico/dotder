@@ -241,11 +241,12 @@ export default function ShellSidebar({
           onClick={() => setIsSwitcherOpen((open) => !open)}
           className={cn(
             mainBoxClassName,
-            "kit-focus cursor-pointer gap-2 px-2 text-left text-sm text-[var(--t2)] hover:bg-[var(--s3)]",
+            // 보드 MS-W-03: 가운데 · 사이 6 · 기본 글자색 500 · 왕관만 --t3
+            "kit-focus cursor-pointer justify-center gap-1.5 px-2 text-sm font-medium text-[var(--text)] hover:bg-[var(--s3)]",
           )}
         >
           <Crown size={14} aria-hidden className="shrink-0 text-[var(--t3)]" />
-          <span className="min-w-0 flex-1 truncate">메인 프로젝트 설정</span>
+          <span className="min-w-0 truncate">메인 프로젝트 설정</span>
         </button>
       )}
       <ProjectSwitcher

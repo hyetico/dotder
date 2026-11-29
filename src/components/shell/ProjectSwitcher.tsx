@@ -244,6 +244,11 @@ export default function ProjectSwitcher({ isOpen, onClose, anchorRef }: ProjectS
           .slice(0, RECENT_LIMIT)
       : [];
 
+  const hasNoProjects = !isLoading && projects.length === 0;
+  const isNoResult = keyword !== "" && results.length === 0;
+  const showNew = hasNoProjects || !isNoResult;
+  const showAll = !hasNoProjects;
+
   return (
     <Popover
       isOpen={isOpen}
@@ -269,13 +274,22 @@ export default function ProjectSwitcher({ isOpen, onClose, anchorRef }: ProjectS
         </div>
         {keyword ? (
           <>
-            <MenuHeader>검색 결과 {results.length}</MenuHeader>
-            {results.map((project) => row(project))}
+            {results.length > 0 ? (
+              <>
+                <MenuHeader>검색 결과 {results.length}</MenuHeader>
+                {results.map((project) => row(project))}
+              </>
+            ) : (
+              // 검색 결과 없음 (보드 MS-W-02): 회색 한 줄 → 구분선 → 「모든 프로젝트 보기」만
+              <p className="px-2 py-2 text-xs text-[var(--t3)]">
+                ‘{query.trim()}’와 일치하는 프로젝트가 없어요
+              </p>
+            )}
           </>
         ) : (
           <>
             {/* 작은 빈 상태: 회색 한 줄, 아래 「새 프로젝트」는 그대로 */}
-            {!isLoading && projects.length === 0 ? (
+            {hasNoProjects ? (
               <p className="px-2 py-2 text-xs text-[var(--t3)]">아직 프로젝트가 없어요</p>
             ) : null}
             {main ? (
@@ -318,27 +332,32 @@ export default function ProjectSwitcher({ isOpen, onClose, anchorRef }: ProjectS
           </>
         )}
         <MenuSeparator />
-        <button
-          type="button"
-          data-switcher-row
-          onClick={() => go(getNewProjectPath())}
-          onMouseEnter={(event) => followPointer(event.currentTarget)}
-          className={rowClassName}
-        >
-          <Plus size={16} aria-hidden className="shrink-0 text-[var(--t2)]" />
-          <span className="flex-1">새 프로젝트</span>
-          <Kbd>N</Kbd>
-        </button>
-        <Link
-          href="/projects"
-          data-switcher-row
-          onClick={onClose}
-          onMouseEnter={(event) => followPointer(event.currentTarget)}
-          className={rowClassName}
-        >
-          <Folder size={16} aria-hidden className="shrink-0 text-[var(--t2)]" />
-          모든 프로젝트 보기
-        </Link>
+        {/* 프로젝트가 없으면 「새 프로젝트」만, 검색 결과가 없으면 「모든 프로젝트 보기」만 (보드 MS-W-02) */}
+        {showNew ? (
+          <button
+            type="button"
+            data-switcher-row
+            onClick={() => go(getNewProjectPath())}
+            onMouseEnter={(event) => followPointer(event.currentTarget)}
+            className={rowClassName}
+          >
+            <Plus size={16} aria-hidden className="shrink-0 text-[var(--t2)]" />
+            <span className="flex-1">새 프로젝트</span>
+            <Kbd>N</Kbd>
+          </button>
+        ) : null}
+        {showAll ? (
+          <Link
+            href="/projects"
+            data-switcher-row
+            onClick={onClose}
+            onMouseEnter={(event) => followPointer(event.currentTarget)}
+            className={rowClassName}
+          >
+            <Folder size={16} aria-hidden className="shrink-0 text-[var(--t2)]" />
+            모든 프로젝트 보기
+          </Link>
+        ) : null}
       </div>
     </Popover>
   );
