@@ -5,14 +5,16 @@ import { useId, useRef, useState } from "react";
 import Button from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 import Drawer from "@/components/ui/Drawer";
+import { Funnel } from "@/components/ui/icon";
 import {
-  Check,
-  CircleAlert,
-  LayoutGrid,
-  ListChecks,
-  Funnel,
-  ListFilter,
-} from "@/components/ui/icon";
+  AppliedFilters,
+  FilterButton,
+  FilterFooter,
+  FilterSwitchRow,
+  ViewButton,
+  type AppliedFilter,
+} from "@/components/ui/ListToolbar";
+import { MenuHeader, MenuSeparator, PickRow } from "@/components/ui/Menu";
 import Popover from "@/components/ui/Popover";
 import SearchField from "@/components/ui/SearchField";
 import Segmented from "@/components/ui/Segmented";
@@ -24,8 +26,6 @@ import {
   type ProjectListQuery,
   type ProjectSort,
 } from "@/features/projects/list/projectListModel";
-
-import { cn } from "@/lib/cn";
 
 export type ProjectViewMode = "card" | "list";
 
@@ -45,9 +45,14 @@ type ProjectToolbarProps = {
 
 const SORTS: ProjectSort[] = ["updated", "due", "name"];
 
+const VIEWS: { value: ProjectViewMode; label: string }[] = [
+  { value: "card", label: "카드" },
+  { value: "list", label: "목록" },
+];
+
 /**
- * 프로젝트 목록 도구 줄 (보드 01 · 01-j · M 01-d).
- * 웹: 상태 칸(숫자) · 「마감 지남만 N」 · 오른쪽 검색 240 · 정렬(200 팝오버) · 보기 전환. 좁으면 줄바꿈.
+ * 프로젝트 목록 도구 줄 (보드 01 · 01p · 01j · M 01-d).
+ * 웹: 상태 칸(숫자) · 오른쪽 검색 240 · [필터 n](마감 지남만) · [보기](보기 방식 · 정렬) + 아래 「적용된 필터」 칩 줄.
  * 태블릿 · 모바일: 상태 칸(가로 스크롤) + 필터 버튼 → 필터 시트(상태 · 마감 지난 것만 · 태그 · 정렬).
  */
 export default function ProjectToolbar({
@@ -60,10 +65,33 @@ export default function ProjectToolbar({
   resultCount,
   disabled = false,
 }: ProjectToolbarProps) {
-  const sortRef = useRef<HTMLButtonElement>(null);
-  const [isSortOpen, setIsSortOpen] = useState(false);
+  const filterRef = useRef<HTMLButtonElement>(null);
+  const viewRef = useRef<HTMLButtonElement>(null);
+  const [panel, setPanel] = useState<"filter" | "view" | null>(null);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const lateLabelId = useId();
+
+  // 필터 = 조건(마감 지남만 · 태그). 상태 칸 · 정렬 · 보기 방식은 따로 (docs/04 툴바 규칙)
+  const resetFilter = () => onChange({ lateOnly: false, tags: [] });
+  const applied: AppliedFilter[] = [
+    ...(query.lateOnly
+      ? [
+          {
+            key: "late",
+            label: "마감 지남만",
+            name: "마감 지남만",
+            onRemove: () => onChange({ lateOnly: false }),
+          },
+        ]
+      : []),
+    // 태그는 태블릿 · 모바일 필터 시트에서만 고르지만, 켜져 있으면 웹에서도 칩으로 보인다
+    ...query.tags.map((tag) => ({
+      key: `tag-${tag}`,
+      label: `태그: ${tag}`,
+      name: `태그 ${tag}`,
+      onRemove: () => onChange({ tags: query.tags.filter((item) => item !== tag) }),
+    })),
+  ];
 
   const statusItems = PROJECT_STATUS_OPTIONS.map((option) => ({
     value: option.value,
@@ -73,7 +101,8 @@ export default function ProjectToolbar({
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2 max-lg:hidden">
+      {/* 웹 막대 (보드 01 · 01p · 01j): 왼쪽 상태 칸 / 오른쪽 검색 240 · [필터 n] · [보기] · 사이 8 */}
+      <div className="flex items-center gap-2 max-lg:hidden">
         <Segmented
           label="상태"
           value={query.status}
@@ -81,17 +110,7 @@ export default function ProjectToolbar({
           items={statusItems}
           disabled={disabled}
         />
-        <Chip
-          selected={query.lateOnly}
-          onClick={() => onChange({ lateOnly: !query.lateOnly })}
-          icon={<CircleAlert size={16} aria-hidden />}
-          count={counts.late}
-          disabled={disabled}
-        >
-          마감 지남만
-        </Chip>
-        {/* 모두 한 줄의 형제 칸: 좁으면 정렬 · 보기 전환이 다음 줄 왼쪽으로 (보드 01r 1024) */}
-        <div className="ml-auto w-60">
+        <div className="ml-auto w-60 min-w-0">
           <SearchField
             value={query.keyword}
             onChange={(keyword) => onChange({ keyword })}
@@ -100,66 +119,75 @@ export default function ProjectToolbar({
             disabled={disabled}
           />
         </div>
-        <Button
-          ref={sortRef}
-          size="sm"
-          aria-haspopup="menu"
-          aria-expanded={isSortOpen}
-          aria-disabled={disabled || undefined}
-          onClick={() => setIsSortOpen((open) => !open)}
-        >
-          <ListFilter size={16} aria-hidden />
-          {PROJECT_SORT_LABEL[query.sort]}
-        </Button>
-        <Segmented
-          label="보기 방식"
-          value={view}
-          onChange={onViewChange}
+        <FilterButton
+          ref={filterRef}
+          count={applied.length}
+          isOpen={panel === "filter"}
           disabled={disabled}
-          items={[
-            {
-              value: "card",
-              label: <LayoutGrid size={16} aria-hidden />,
-              ariaLabel: "카드 보기",
-            },
-            {
-              value: "list",
-              label: <ListChecks size={16} aria-hidden />,
-              ariaLabel: "목록 보기",
-            },
-          ]}
+          onClick={() => setPanel(panel === "filter" ? null : "filter")}
+        />
+        <ViewButton
+          ref={viewRef}
+          isOpen={panel === "view"}
+          disabled={disabled}
+          onClick={() => setPanel(panel === "view" ? null : "view")}
         />
       </div>
+      <AppliedFilters items={applied} onReset={resetFilter} className="max-lg:hidden" />
       <Popover
-        isOpen={isSortOpen}
-        onClose={() => setIsSortOpen(false)}
-        anchorRef={sortRef}
-        title="정렬"
-        width={200}
+        isOpen={panel === "filter"}
+        onClose={() => setPanel(null)}
+        anchorRef={filterRef}
+        title="필터"
+        width={280}
         align="end"
-        role="menu"
       >
-        <div className="flex flex-col p-0.5">
-          {SORTS.map((sort) => (
-            <button
-              key={sort}
-              type="button"
-              role="menuitemradio"
-              aria-checked={query.sort === sort}
-              onClick={() => {
-                onChange({ sort });
-                setIsSortOpen(false);
-              }}
-              className={cn(
-                "kit-focus flex h-9 w-full cursor-pointer items-center gap-2.5 rounded-[var(--radius-sm)] px-2.5 text-left text-sm text-[var(--text)] hover:bg-[var(--s3)] max-md:min-h-11",
-                query.sort === sort && "bg-[var(--s3)]",
-              )}
-            >
-              <span className="flex-1">{PROJECT_SORT_LABEL[sort]}</span>
-              {query.sort === sort ? <Check size={16} aria-hidden /> : null}
-            </button>
-          ))}
-        </div>
+        <MenuHeader>조건</MenuHeader>
+        <FilterSwitchRow
+          label="마감 지남만"
+          count={counts.late}
+          checked={query.lateOnly}
+          onChange={(lateOnly) => onChange({ lateOnly })}
+        />
+        <MenuSeparator />
+        <FilterFooter resultCount={resultCount} onReset={resetFilter} />
+      </Popover>
+      <Popover
+        isOpen={panel === "view"}
+        onClose={() => setPanel(null)}
+        anchorRef={viewRef}
+        title="보기"
+        width={220}
+        align="end"
+        role="listbox"
+      >
+        <MenuHeader>보기 방식</MenuHeader>
+        {VIEWS.map((item) => (
+          <PickRow
+            key={item.value}
+            selected={view === item.value}
+            onSelect={() => {
+              onViewChange(item.value);
+              setPanel(null);
+            }}
+          >
+            {item.label}
+          </PickRow>
+        ))}
+        <MenuSeparator />
+        <MenuHeader>정렬</MenuHeader>
+        {SORTS.map((sort) => (
+          <PickRow
+            key={sort}
+            selected={query.sort === sort}
+            onSelect={() => {
+              onChange({ sort });
+              setPanel(null);
+            }}
+          >
+            {PROJECT_SORT_LABEL[sort]}
+          </PickRow>
+        ))}
       </Popover>
 
       <div className="flex items-center gap-2 lg:hidden">

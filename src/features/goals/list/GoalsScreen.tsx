@@ -10,10 +10,16 @@ import { usePageMeta } from "@/components/shell/PageMeta";
 import { useFavoriteProjectIds } from "@/components/shell/useFavoriteProjects";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
-import { Chip } from "@/components/ui/Chip";
 import { DeleteConfirmDialog } from "@/components/ui/ConfirmDialog";
 import EmptyState from "@/components/ui/EmptyState";
-import { CircleAlert, Funnel, ListFilter, Plus, Target } from "@/components/ui/icon";
+import { Funnel, Plus, Target } from "@/components/ui/icon";
+import {
+  AppliedFilters,
+  FilterButton,
+  FilterSwitchRow,
+  ViewButton,
+  type AppliedFilter,
+} from "@/components/ui/ListToolbar";
 import { MenuHeader, MenuSeparator, PickRow } from "@/components/ui/Menu";
 import PageTitle from "@/components/ui/PageTitle";
 import Popover from "@/components/ui/Popover";
@@ -208,6 +214,30 @@ function GoalsBody({ scope }: { scope: GoalsScope }) {
     toast(TOAST_TEXT.deleted, { undo: () => void restoreGoalAsync(removed) });
   };
 
+  // 필터 팝오버 · 칩 줄의 「초기화」: 조건(마감 지남만 · 태그)만. 상태 칸 · 묶기는 그대로
+  const resetCondition = () => {
+    setLateOnly(false);
+    setTags([]);
+  };
+  const applied: AppliedFilter[] = [
+    ...(lateOnly
+      ? [
+          {
+            key: "late",
+            label: "마감 지남만",
+            name: "마감 지남만",
+            onRemove: () => setLateOnly(false),
+          },
+        ]
+      : []),
+    ...tags.map((tag) => ({
+      key: `tag-${tag}`,
+      label: `태그: ${tag}`,
+      name: `태그 ${tag}`,
+      onRemove: () => setTags(tags.filter((item) => item !== tag)),
+    })),
+  ];
+
   const resetFilters = () => {
     setStatus("all");
     setLateOnly(false);
@@ -308,39 +338,23 @@ function GoalsBody({ scope }: { scope: GoalsScope }) {
             { value: "COMPLETED", label: "완료", count: count("COMPLETED") },
           ]}
         />
-        <Chip
-          selected={lateOnly}
-          icon={<CircleAlert size={16} aria-hidden />}
-          onClick={() => setLateOnly((value) => !value)}
-          disabled={isEmpty}
-        >
-          마감 지남만
-        </Chip>
         <span className="flex-1" />
-        <Button
-          ref={groupRef}
-          variant="ghost"
-          size="sm"
-          aria-haspopup="listbox"
-          aria-expanded={panel === "group"}
-          aria-disabled={isEmpty || undefined}
-          onClick={() => setPanel(panel === "group" ? null : "group")}
-        >
-          <ListFilter size={16} aria-hidden />
-          묶기: {GROUP_LABEL[group]}
-        </Button>
-        <Button
+        {/* [필터 n](마감 지남만 · 태그) · [보기](묶기) · 사이 8 (보드 09 · 09f · 09e) */}
+        <FilterButton
           ref={filterRef}
-          size="sm"
-          aria-haspopup="dialog"
-          aria-expanded={panel === "filter"}
-          aria-disabled={isEmpty || undefined}
+          count={applied.length}
+          isOpen={panel === "filter"}
+          disabled={isEmpty}
           onClick={() => setPanel(panel === "filter" ? null : "filter")}
-        >
-          <Funnel size={16} aria-hidden />
-          필터{tags.length ? ` ${tags.length}` : ""}
-        </Button>
+        />
+        <ViewButton
+          ref={groupRef}
+          isOpen={panel === "group"}
+          disabled={isEmpty}
+          onClick={() => setPanel(panel === "group" ? null : "group")}
+        />
       </div>
+      <AppliedFilters items={applied} onReset={resetCondition} className="max-lg:hidden" />
 
       {/* 태블릿 · 모바일 도구 줄 (보드 T · M 09) */}
       <div className="flex items-center gap-2 lg:hidden">
@@ -442,11 +456,12 @@ function GoalsBody({ scope }: { scope: GoalsScope }) {
         isOpen={panel === "group"}
         onClose={() => setPanel(null)}
         anchorRef={groupRef}
-        title="묶기"
+        title="보기"
         width={200}
         align="end"
         role="listbox"
       >
+        <MenuHeader>묶기</MenuHeader>
         {groupPicker(() => setPanel(null))}
       </Popover>
       <GoalFilterPopover
@@ -457,6 +472,18 @@ function GoalsBody({ scope }: { scope: GoalsScope }) {
         tags={tags}
         onTagsChange={setTags}
         resultCount={visible.length}
+        onReset={resetCondition}
+        before={
+          <>
+            <FilterSwitchRow
+              label="마감 지남만"
+              count={lateCount}
+              checked={lateOnly}
+              onChange={setLateOnly}
+            />
+            <MenuSeparator />
+          </>
+        }
       />
       <GoalFilterPopover
         isOpen={panel === "compact"}

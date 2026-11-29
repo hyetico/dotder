@@ -26,6 +26,13 @@ import {
   Plus,
 } from "@/components/ui/icon";
 import Kbd from "@/components/ui/Kbd";
+import {
+  AppliedFilters,
+  FilterButton,
+  FilterFooter,
+  FilterSwitchRow,
+  ViewButton,
+} from "@/components/ui/ListToolbar";
 import { MenuItem, MenuSeparator, MoreMenu, PickRow } from "@/components/ui/Menu";
 import Modal from "@/components/ui/Modal";
 import Mosaic from "@/components/ui/Mosaic";
@@ -300,6 +307,39 @@ function Gallery() {
               { key: "main", label: "메인 프로젝트" },
               { key: "fav", label: "즐겨찾기" },
             ]}
+          />
+        </Section>
+
+        <Section id="toolbar" title="목록 막대 · [필터 n] · [보기] · 적용된 필터 칩 줄 (보드 10t2)">
+          <div className="flex items-center gap-2">
+            <FilterButton count={0} isOpen={false} onClick={() => setLate((value) => !value)} />
+            <FilterButton count={late ? 1 : 0} isOpen={false} onClick={() => undefined} />
+            <ViewButton isOpen={false} onClick={() => undefined} />
+          </div>
+          <div className="w-70">
+            <FilterSwitchRow label="마감 지남만" count={3} checked={late} onChange={setLate} />
+            <FilterFooter resultCount={9} onReset={() => setLate(false)} />
+          </div>
+          <AppliedFilters
+            items={[
+              {
+                key: "p",
+                label: "프로젝트: 견본",
+                name: "프로젝트 견본",
+                onRemove: () => undefined,
+              },
+              ...(late
+                ? [
+                    {
+                      key: "late",
+                      label: "마감 지남만",
+                      name: "마감 지남만",
+                      onRemove: () => setLate(false),
+                    },
+                  ]
+                : []),
+            ]}
+            onReset={() => setLate(false)}
           />
         </Section>
 
