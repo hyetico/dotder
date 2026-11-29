@@ -40,7 +40,7 @@ export default function ProjectProgressCard({
   // 완료 → 지연 → 남음 순으로 칸을 놓는다 (보드 03)
   const toneOrder = { done: 0, late: 1, rest: 2 } as const;
   const segments = [...tasks].sort((a, b) => toneOrder[segmentTone(a)] - toneOrder[segmentTone(b)]);
-  const barLabel = `태스크 ${tasks.length}개 중 ${done}개 완료${late ? `, ${late}개 지연` : ""}`;
+  const barLabel = `태스크 ${tasks.length}개 중 ${done}개 완료${late ? `, ${late}개 마감 지남` : ""}`;
 
   return (
     <section aria-label="진행" className={cardClassName}>

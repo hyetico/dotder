@@ -44,9 +44,8 @@ import ProjectMemosTab from "@/features/projects/detail/ProjectMemosTab";
 import ProjectOverview from "@/features/projects/detail/ProjectOverview";
 import { formatMonthDot } from "@/features/projects/detail/projectOverviewModel";
 import ProjectTasksTab from "@/features/projects/detail/ProjectTasksTab";
-import { PROJECT_STATUS_TONE, getLateDays } from "@/features/projects/list/ProjectCard";
+import { ProjectStatusBadge, getLateDays } from "@/features/projects/list/ProjectCard";
 import { useProjectActions } from "@/features/projects/list/useProjectActions";
-import { getProjectStatusLabel } from "@/features/projects/utils/projectUtils";
 import { getTasks } from "@/features/tasks/api/tasks";
 
 import { useIsClient } from "@/hooks/useIsClient";
@@ -253,10 +252,7 @@ function DetailBody({ projectId }: { projectId: number }) {
               메인 프로젝트
             </Badge>
           ) : null}
-          <Badge tone={PROJECT_STATUS_TONE[project.status]} dot>
-            {getProjectStatusLabel(project.status)}
-          </Badge>
-          {lateDays != null ? <Badge tone="bad">{lateDays}일 지연</Badge> : null}
+          <ProjectStatusBadge project={project} />
         </div>
         <PageTitle>{project.name}</PageTitle>
         {project.description ? <ProjectDescription text={project.description} /> : null}
@@ -290,10 +286,7 @@ function DetailBody({ projectId }: { projectId: number }) {
       {/* 다른 탭에서는 배지 · 기간 줄 없이 탭부터 (보드 T · M 04) */}
       <div className={cn("flex flex-col gap-3 lg:hidden", tab !== "overview" && "hidden")}>
         <div className="flex items-center gap-1.5">
-          <Badge tone={PROJECT_STATUS_TONE[project.status]} dot>
-            {getProjectStatusLabel(project.status)}
-          </Badge>
-          {lateDays != null ? <Badge tone="bad">{lateDays}일 지연</Badge> : null}
+          <ProjectStatusBadge project={project} />
         </div>
         <span className="text-xs text-[var(--t3)]">
           {[

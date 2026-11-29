@@ -342,8 +342,9 @@ function AddFavoritePopover({
                 <span className="flex min-w-0 flex-1 flex-col text-sm">
                   <span className="[overflow-wrap:anywhere] break-keep">{project.name}</span>
                   <span className="text-xs text-[var(--t3)]">
-                    {getProjectStatusLabel(project.status)} ·{" "}
-                    {lateDays != null ? `${lateDays}일 지연` : `${project.progress}%`}
+                    {lateDays != null
+                      ? `지연 · ${lateDays}일`
+                      : `${getProjectStatusLabel(project.status)} · ${project.progress}%`}
                   </span>
                 </span>
                 <Button

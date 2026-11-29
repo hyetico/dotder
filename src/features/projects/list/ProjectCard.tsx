@@ -1,6 +1,6 @@
 "use client";
 
-import { badgeDotClassName, type BadgeTone } from "@/components/ui/Badge";
+import Badge, { badgeDotClassName, type BadgeTone } from "@/components/ui/Badge";
 import FolderCard from "@/components/ui/FolderCard";
 import Mosaic from "@/components/ui/Mosaic";
 
@@ -32,24 +32,49 @@ export function getLateDays(project: ProjectListItem) {
   return project.isDelayed && mark?.tone === "delayed" ? mark.days : null;
 }
 
-/** 카드 상태 줄 (보드 01): 점 6 + 상태 12 500 · 「N일 지연」 600 --late */
-export function ProjectStatusLine({ project }: { project: ProjectListItem }) {
+/**
+ * 보이는 상태 (CHANGES-1130 A). 진행 중인데 마감이 지나면 「지연」 — 저장하지 않고 마감일 · 완료 여부로 계산한다.
+ */
+export function getProjectDisplayStatus(project: ProjectListItem) {
   const lateDays = getLateDays(project);
+
+  return lateDays != null
+    ? { label: "지연", tone: "bad" as BadgeTone, lateDays }
+    : {
+        label: getProjectStatusLabel(project.status),
+        tone: PROJECT_STATUS_TONE[project.status],
+        lateDays: null,
+      };
+}
+
+/** 상태 배지 (보드 ST-W-01): 「● 지연」 danger 배지 + 날수 「81일」 600 --late. 지연이 아니면 상태 배지 하나 */
+export function ProjectStatusBadge({ project }: { project: ProjectListItem }) {
+  const shown = getProjectDisplayStatus(project);
+
+  return (
+    <>
+      <Badge tone={shown.tone} dot>
+        {shown.label}
+      </Badge>
+      {shown.lateDays != null ? (
+        <b className="text-xs font-semibold text-[var(--late)] tabular-nums">{shown.lateDays}일</b>
+      ) : null}
+    </>
+  );
+}
+
+/** 카드 상태 줄 (보드 01 · 01r): 점 6 + 상태 12 500 · 지연이면 「● 지연 81일」(날수 600 --late) */
+export function ProjectStatusLine({ project }: { project: ProjectListItem }) {
+  const shown = getProjectDisplayStatus(project);
 
   return (
     <>
       <span className="inline-flex items-center gap-1.5 font-medium text-[var(--text)]">
-        <span
-          aria-hidden
-          className={cn(
-            "size-1.5 rounded-full",
-            badgeDotClassName[PROJECT_STATUS_TONE[project.status]],
-          )}
-        />
-        {getProjectStatusLabel(project.status)}
+        <span aria-hidden className={cn("size-1.5 rounded-full", badgeDotClassName[shown.tone])} />
+        {shown.label}
       </span>
-      {lateDays != null ? (
-        <b className="font-semibold text-[var(--late)]">{lateDays}일 지연</b>
+      {shown.lateDays != null ? (
+        <b className="font-semibold text-[var(--late)]">{shown.lateDays}일</b>
       ) : null}
     </>
   );

@@ -9,7 +9,7 @@ import { HeaderActions } from "@/components/shell/HeaderActions";
 import { usePageMeta } from "@/components/shell/PageMeta";
 import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
-import { Archive, Folder, Plus, Search } from "@/components/ui/icon";
+import { Archive, CheckCircle2, Folder, Plus, Search } from "@/components/ui/icon";
 import PageTitle from "@/components/ui/PageTitle";
 import Tabs from "@/components/ui/Tabs";
 
@@ -202,6 +202,13 @@ export default function ProjectListScreen({ scope }: { scope: ProjectListScope }
                       프로젝트 추가
                     </Button>
                   }
+                />
+              ) : !isLoading && visible.length === 0 && query.status === "DELAYED" ? (
+                // 「지연」 칸이 비었을 때 (보드 ST-W-00)
+                <EmptyState
+                  icon={<CheckCircle2 size={24} />}
+                  title="지연된 프로젝트가 없어요"
+                  text="마감일이 지난 프로젝트가 생기면 여기에 모여요"
                 />
               ) : !isLoading && visible.length === 0 ? (
                 <EmptyState

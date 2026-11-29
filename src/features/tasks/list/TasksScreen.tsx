@@ -308,7 +308,7 @@ function TasksBody() {
               {lateCount > 0 ? (
                 <>
                   {" · "}
-                  <span className="text-[var(--bad)]">지연 {lateCount}개</span>
+                  <span className="text-[var(--bad)]">마감 지남 {lateCount}개</span>
                 </>
               ) : null}
             </>
