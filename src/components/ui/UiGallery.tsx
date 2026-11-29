@@ -227,6 +227,17 @@ function Gallery() {
               { value: "active", label: "진행 중", count: 5 },
             ]}
           />
+          {/* 칸 하나만 막힘 (메인 프로젝트 수정의 「계획」 · 「보류」) */}
+          <Segmented
+            label="칸 하나 막힘"
+            value="active"
+            onChange={() => undefined}
+            items={[
+              { value: "plan", label: "계획", disabled: true },
+              { value: "active", label: "진행 중" },
+              { value: "hold", label: "보류", disabled: true },
+            ]}
+          />
           <Chip
             selected={late}
             onClick={() => setLate((value) => !value)}

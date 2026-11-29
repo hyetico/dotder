@@ -13,6 +13,7 @@ import { MenuItem, MenuSeparator, MoreMenu } from "@/components/ui/Menu";
 import { projectDeleteDetail } from "@/content/ui";
 import { getProjectChildCounts } from "@/features/projects/api/projects";
 import { useProjectActions } from "@/features/projects/list/useProjectActions";
+import { canBeMainProject } from "@/features/projects/utils/projectUtils";
 
 import { getProjectDetailPath } from "@/lib/projectRoutes";
 import { projectQueryKeys } from "@/lib/queryKeys";
@@ -66,7 +67,12 @@ export default function ProjectCardMenu({ project, variant = "card" }: ProjectCa
               >
                 열기
               </MenuItem>
-              <MenuItem icon={<Crown />} onSelect={run(() => void actions.toggleMain(project))}>
+              <MenuItem
+                icon={<Crown />}
+                // 진행 중인 프로젝트만 메인 (CHANGES-1130 E · 상세 ⋯와 같은 조건)
+                disabled={!project.isMain && !canBeMainProject(project)}
+                onSelect={run(() => void actions.toggleMain(project))}
+              >
                 {project.isMain ? "메인 프로젝트 해제" : "메인 프로젝트로 지정"}
               </MenuItem>
               <MenuItem icon={<Star />} onSelect={run(() => actions.toggleFavorite(project))}>

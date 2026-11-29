@@ -13,6 +13,8 @@ export type SegmentedItem<T extends string> = {
   count?: number;
   /** 아이콘만 있는 칸이면 읽는 이름 */
   ariaLabel?: string;
+  /** 이 칸만 못 고름 (40% · `aria-disabled` · ← →로 건너뜀). 예: 메인 프로젝트 수정의 「계획」 · 「보류」 */
+  disabled?: boolean;
 };
 
 type SegmentedProps<T extends string> = {
@@ -58,7 +60,11 @@ export default function Segmented<T extends string>({
     }
 
     event.preventDefault();
-    const next = (index + step + items.length) % items.length;
+    let next = (index + step + items.length) % items.length;
+    // 못 고르는 칸은 건너뛴다
+    for (let tries = 0; items[next].disabled && tries < items.length; tries += 1) {
+      next = (next + step + items.length) % items.length;
+    }
     onChange(items[next].value);
     refs.current[next]?.focus();
   };
@@ -92,15 +98,16 @@ export default function Segmented<T extends string>({
             role="radio"
             aria-checked={isOn}
             aria-label={item.ariaLabel}
-            aria-disabled={disabled || undefined}
+            aria-disabled={disabled || item.disabled || undefined}
             tabIndex={isOn && !disabled ? 0 : -1}
-            onClick={disabled ? undefined : () => onChange(item.value)}
+            onClick={disabled || item.disabled ? undefined : () => onChange(item.value)}
             onKeyDown={(event) => handleKeyDown(event, index)}
             className={cn(
               "kit-focus relative z-10 inline-flex h-8 cursor-pointer items-center justify-center gap-1 rounded-[var(--radius-xs)] text-sm whitespace-nowrap transition-colors",
               // 아이콘만 있는 칸은 32 × 32 (보드 01 보기 전환)
               item.ariaLabel ? "w-8" : "px-3",
               fill && "flex-1",
+              item.disabled && "cursor-not-allowed opacity-40",
               // 잰 뒤에는 움직이는 바탕이 대신 그린다
               isOn
                 ? cn("font-semibold text-[var(--text)]", !place && segmentOnClassName)

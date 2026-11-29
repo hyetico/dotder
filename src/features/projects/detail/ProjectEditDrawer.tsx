@@ -270,7 +270,12 @@ export default function ProjectEditDrawer({
         </Field>
         <Field
           label="상태"
-          help="태스크 진행 상황에 따라 자동으로 변경돼요. 직접 선택하면 그 상태로 유지돼요."
+          help={
+            // 메인은 진행 중으로만 (CHANGES-1130 E · 보드 ST-W-08)
+            project.isMain
+              ? "메인 프로젝트는 진행 중으로만 둘 수 있어요. 계획 · 보류로 바꾸려면 먼저 메인을 해제해 주세요."
+              : "태스크 진행 상황에 따라 자동으로 변경돼요. 직접 선택하면 그 상태로 유지돼요."
+          }
         >
           <Segmented
             label="상태"
@@ -282,6 +287,7 @@ export default function ProjectEditDrawer({
             }}
             items={STATUS_ORDER.map((status) => ({
               value: status,
+              disabled: project.isMain && (status === "PLANNED" || status === "ON_HOLD"),
               label: (
                 <>
                   <span

@@ -3,8 +3,10 @@ import { getMemos, removeMemosOfProject, restoreMemos } from "@/features/memos/a
 import { decodeActivityCounts, type ActivityDay } from "@/features/projects/utils/activityMosaic";
 import { getProjectInitial } from "@/features/projects/utils/projectDisplay";
 import {
+  canBeMainProject,
   enrichProject,
   getProjectDaysAfterEnd,
+  MAIN_ONLY_IN_PROGRESS_TIP,
   resolveProjectStatus,
 } from "@/features/projects/utils/projectUtils";
 import { getTasks, removeTasksOfProject, restoreTasks } from "@/features/tasks/api/tasks";
@@ -383,6 +385,11 @@ export async function setMainProject(projectId: number): Promise<Project> {
 
   if (!targetProject) {
     throw new Error("프로젝트를 찾을 수 없습니다.");
+  }
+
+  // 진행 중인 프로젝트만 메인 (CHANGES-1130 E)
+  if (!canBeMainProject({ ...targetProject, status: resolveProjectStatus(targetProject) })) {
+    throw new Error(MAIN_ONLY_IN_PROGRESS_TIP);
   }
 
   mockProjects.forEach((project) => {

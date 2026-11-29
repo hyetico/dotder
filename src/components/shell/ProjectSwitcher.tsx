@@ -23,6 +23,10 @@ import SearchField from "@/components/ui/SearchField";
 
 import { getProjects } from "@/features/projects/api/projects";
 import { useProjectMutations } from "@/features/projects/hooks/useProjectMutations";
+import {
+  canBeMainProject,
+  MAIN_ONLY_IN_PROGRESS_TIP,
+} from "@/features/projects/utils/projectUtils";
 
 import { cn } from "@/lib/cn";
 import { formatRelativeTime } from "@/lib/date";
@@ -166,6 +170,10 @@ export default function ProjectSwitcher({ isOpen, onClose, anchorRef }: ProjectS
           aria-label={`${project.isMain ? "메인 해제" : "메인으로 지정"}: ${project.name}`}
           tip={project.isMain ? "메인 해제" : "메인으로 지정"}
           tipSide="bottom"
+          // 계획 · 보류 · 완료 · 보관은 메인이 될 수 없다 (CHANGES-1130 E · 보드 CC-W-01 「QA 자동화 구축」)
+          lockedTip={
+            project.isMain || canBeMainProject(project) ? undefined : MAIN_ONLY_IN_PROGRESS_TIP
+          }
           onClick={() => toggleMain(project)}
           className={cn("group -ml-1.5 shrink-0", wrap && "-my-1")}
         >

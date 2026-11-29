@@ -2,6 +2,8 @@
 
 import { MenuItem, MenuSeparator, MoreMenu } from "@/components/ui/Menu";
 
+import { canBeMainProject } from "@/features/projects/utils/projectUtils";
+
 import type { ButtonVariant } from "@/components/ui/Button";
 import type { Project } from "@/features/projects/types/project";
 
@@ -52,6 +54,8 @@ export default function ProjectDetailMenu({
             {showEdit && onEdit ? <MenuItem onSelect={run(onEdit)}>수정</MenuItem> : null}
             <MenuItem
               onSelect={run(onToggleMain)}
+              // 진행 중인 프로젝트만 메인 (CHANGES-1130 E). 해제는 늘 된다
+              disabled={!project.isMain && !canBeMainProject(project)}
               help={project.isMain ? undefined : "사이드바 맨 위 메인 프로젝트 칸에 고정돼요 (1개)"}
             >
               {project.isMain ? "메인 프로젝트 해제" : "메인 프로젝트로 지정"}

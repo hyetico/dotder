@@ -51,6 +51,18 @@ export function getProjectAddLockTip(
   return undefined;
 }
 
+/** 메인으로 고를 수 없을 때 툴팁 (CHANGES-1130 E) */
+export const MAIN_ONLY_IN_PROGRESS_TIP = "진행 중인 프로젝트만 메인으로 지정할 수 있어요";
+
+/**
+ * 메인 프로젝트가 될 수 있는지 확인한다 (CHANGES-1130 E).
+ *
+ * 진행 중(지연 포함)이고 보관하지 않은 프로젝트만. 계획 · 보류 · 완료 · 보관은 안 된다.
+ */
+export function canBeMainProject(project: Pick<Project, "status" | "archivedAt">) {
+  return project.status === "IN_PROGRESS" && !project.archivedAt;
+}
+
 export function getProjectStatusLabel(status: ProjectStatusColorKey) {
   switch (status) {
     case "PLANNED":
