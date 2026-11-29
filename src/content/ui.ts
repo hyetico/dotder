@@ -92,7 +92,7 @@ export function duplicatedToast(name: string) {
 
 /** 빠른 입력 줄 안내 글. 앞의 「+」는 칸 안 아이콘으로 그린다 (프로토타입 data-quick) */
 export const QUICK_ADD_PLACEHOLDER = {
-  task: "태스크 추가",
+  task: "태스크 이름 입력 후 Enter",
   memo: "생각 적기",
 } as const;
 

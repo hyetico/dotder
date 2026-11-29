@@ -34,6 +34,9 @@ type ProjectSwitcherProps = {
   anchorRef: RefObject<HTMLElement | null>;
 };
 
+/** 최근 줄 최대 개수. 다 비었을 때 대신 보이는 최근 수정 목록도 같은 수 */
+const RECENT_LIMIT = 3;
+
 // 보드 01-b .mi: 40 · 좌우 8 · 사이 8 · 호버 --s3
 const rowBaseClassName =
   "flex min-h-10 w-full min-w-0 cursor-pointer items-center gap-2 rounded-[var(--radius-sm)] px-2 text-left text-sm text-[var(--text)] ring-[var(--primary)] ring-inset outline-none hover:bg-[var(--s3)] max-md:min-h-11";
@@ -158,13 +161,13 @@ export default function ProjectSwitcher({ isOpen, onClose, anchorRef }: ProjectS
       Boolean(item.project),
     )
     .filter((item) => !item.project.isMain && !favoriteIds.includes(item.project.id))
-    .slice(0, 5);
-  // 메인 · 즐겨찾기 · 최근이 모두 비면 최근 수정한 5개를 대신 보인다 (빈 팝오버 방지)
+    .slice(0, RECENT_LIMIT);
+  // 메인 · 즐겨찾기 · 최근이 모두 비면 최근 수정한 RECENT_LIMIT개를 대신 보인다 (빈 팝오버 방지)
   const latest =
     !main && favorites.length === 0 && recents.length === 0
       ? [...projects]
           .sort((a, b) => (b.updatedAt ?? "").localeCompare(a.updatedAt ?? "") || b.id - a.id)
-          .slice(0, 5)
+          .slice(0, RECENT_LIMIT)
       : [];
 
   return (
