@@ -10,13 +10,14 @@ import { useQuery } from "@tanstack/react-query";
 import { SHELL_NAV_ITEMS, findNavItem } from "@/components/shell/navItems";
 import ProjectSwitcher from "@/components/shell/ProjectSwitcher";
 import Button from "@/components/ui/Button";
-import { ChevronDown, PanelLeft, Settings } from "@/components/ui/icon";
+import { ArrowUpDown, Crown, PanelLeft, Settings } from "@/components/ui/icon";
 import ProjectMarker from "@/components/ui/ProjectMarker";
 
 import { getProjects } from "@/features/projects/api/projects";
 
 import { useIsClient } from "@/hooks/useIsClient";
 import { cn } from "@/lib/cn";
+import { getProjectDetailPath } from "@/lib/projectRoutes";
 import { projectQueryKeys } from "@/lib/queryKeys";
 
 type ShellSidebarProps = {
@@ -30,6 +31,13 @@ type ShellSidebarProps = {
   /** 모바일 ☰ 시트 안에서 시트 폭(300)을 채운다 */
   fill?: boolean;
 };
+
+/** 팝오버 · 드로어 · 시트 제목과 열기 버튼의 읽는 이름 */
+const SWITCHER_LABEL = "메인 프로젝트 바꾸기";
+
+// 메인 프로젝트 칸: 높이 44 · 테두리 · 바탕 · 모서리 (예전 전환 버튼과 같은 값)
+const mainBoxClassName =
+  "my-2 flex h-11 w-full shrink-0 items-center rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)]";
 
 function Logo({ size = 26 }: { size?: number }) {
   return (
@@ -67,7 +75,7 @@ export function Avatar({ name }: { name: string }) {
 }
 
 /**
- * 사이드바 (보드 01 · T 01). 펼침 245: 로고 · 프로젝트 전환(44) · 메뉴(36) · 아래 설정(오른쪽 끝).
+ * 사이드바 (보드 01 · T 01). 펼침 245: 로고 · 메인 프로젝트 칸(44 · 이름 링크 + ⇅ 바꾸기) · 메뉴(36) · 아래 설정(오른쪽 끝).
  * 막대 64: 로고 · 아이콘 메뉴(sm 36) · 아래 설정. 사람(아바타 · 이름)은 로그인 전까지 숨긴다. 「이번 주 진행률」은 없다(6-2).
  */
 export default function ShellSidebar({
@@ -81,7 +89,7 @@ export default function ShellSidebar({
   const active = findNavItem(pathname);
   const switcherRef = useRef<HTMLButtonElement>(null);
   const [isSwitcherOpen, setIsSwitcherOpen] = useState(false);
-  const { data: projects = [] } = useQuery({
+  const { data: projects = [], isLoading } = useQuery({
     queryKey: projectQueryKeys.all,
     queryFn: getProjects,
   });
@@ -187,19 +195,48 @@ export default function ShellSidebar({
         ) : null}
       </div>
 
-      <button
-        ref={switcherRef}
-        type="button"
-        aria-haspopup="dialog"
-        aria-expanded={isSwitcherOpen}
-        aria-label={`프로젝트 전환${main ? ` · ${main.name}` : ""}`}
-        onClick={() => setIsSwitcherOpen((open) => !open)}
-        className="kit-focus my-2 flex h-11 w-full cursor-pointer items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] px-2 text-left text-sm text-[var(--text)] hover:bg-[var(--s3)]"
-      >
-        {main ? <ProjectMarker color={main.color} /> : null}
-        <span className="min-w-0 flex-1 truncate">{main ? main.name : "프로젝트 전환"}</span>
-        <ChevronDown size={16} aria-hidden className="shrink-0 text-[var(--t3)]" />
-      </button>
+      {/* 메인 프로젝트 칸 (44): 왼쪽은 메인 상세로 가는 링크 · 오른쪽 ⇅는 「메인 프로젝트 바꾸기」. 메인이 없으면 버튼 하나 */}
+      {!isClient || isLoading ? (
+        <div aria-hidden className={mainBoxClassName} />
+      ) : main ? (
+        <div className={cn(mainBoxClassName, "pr-0.5")}>
+          <Link
+            href={getProjectDetailPath(main.id)}
+            onClick={onNavigate}
+            className="kit-focus flex h-full min-w-0 flex-1 items-center gap-2 rounded-[var(--radius-sm)] px-2 text-sm text-[var(--text)] hover:bg-[var(--s3)]"
+          >
+            <ProjectMarker color={main.color} isMain />
+            <span className="min-w-0 flex-1 truncate">{main.name}</span>
+          </Link>
+          <Button
+            ref={switcherRef}
+            variant="ghost"
+            size="sm"
+            iconOnly
+            aria-label={SWITCHER_LABEL}
+            aria-haspopup="dialog"
+            aria-expanded={isSwitcherOpen}
+            onClick={() => setIsSwitcherOpen((open) => !open)}
+          >
+            <ArrowUpDown size={16} aria-hidden className="text-[var(--t2)]" />
+          </Button>
+        </div>
+      ) : (
+        <button
+          ref={switcherRef}
+          type="button"
+          aria-haspopup="dialog"
+          aria-expanded={isSwitcherOpen}
+          onClick={() => setIsSwitcherOpen((open) => !open)}
+          className={cn(
+            mainBoxClassName,
+            "kit-focus cursor-pointer gap-2 px-2 text-left text-sm text-[var(--t2)] hover:bg-[var(--s3)]",
+          )}
+        >
+          <Crown size={14} aria-hidden className="shrink-0 text-[var(--t3)]" />
+          <span className="min-w-0 flex-1 truncate">메인 프로젝트 설정</span>
+        </button>
+      )}
       <ProjectSwitcher
         isOpen={isSwitcherOpen}
         onClose={() => setIsSwitcherOpen(false)}

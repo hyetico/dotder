@@ -52,9 +52,7 @@ export default function ProjectDetailMenu({
             {showEdit && onEdit ? <MenuItem onSelect={run(onEdit)}>수정</MenuItem> : null}
             <MenuItem
               onSelect={run(onToggleMain)}
-              help={
-                project.isMain ? undefined : "사이드바 맨 위 · 프로젝트 전환 첫 줄에 고정돼요 (1개)"
-              }
+              help={project.isMain ? undefined : "사이드바 맨 위 메인 프로젝트 칸에 고정돼요 (1개)"}
             >
               {project.isMain ? "메인 프로젝트 해제" : "메인 프로젝트로 지정"}
             </MenuItem>
