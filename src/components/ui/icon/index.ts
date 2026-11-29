@@ -30,6 +30,7 @@ export {
   Minimize2,
   Circle,
   CircleAlert,
+  CirclePause,
   CircleCheck,
   CirclePlay,
   ClipboardList,

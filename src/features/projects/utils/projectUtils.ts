@@ -24,19 +24,28 @@ export function getProjectVisualStatus(
   return status;
 }
 
-export const holdAddNoticeMessage =
-  "보류 중인 프로젝트에는 목표 · 태스크를 추가할 수 없어요. 상태를 바꾸면 추가할 수 있어요.";
-
 /**
- * canAddProjectItems
+ * 새 목표 · 태스크를 막는 까닭을 툴팁 글로 돌려준다 (CHANGES-1130 B).
  *
- * 보류 중인 프로젝트에는 목표와 태스크를 추가할 수 없는지 확인합니다.
+ * 보류 중이거나 지연(진행 중인데 마감이 지남)이면 막는다. 이미 있는 목표 · 태스크의 완료 · 수정 · 삭제는 막지 않는다.
  *
- * @param status - 프로젝트 상태. 프로젝트가 없으면 추가할 수 있습니다.
- * @returns 추가할 수 있으면 true
+ * @param project - 프로젝트. 없으면 막지 않는다
+ * @returns 막으면 툴팁 글, 아니면 undefined
  */
-export function canAddProjectItems(status?: ProjectStatus | null) {
-  return status !== "ON_HOLD";
+export function getProjectAddLockTip(
+  project: Pick<Project, "status" | "endDate"> | null | undefined,
+  today: Date = new Date(),
+): string | undefined {
+  if (!project) {
+    return undefined;
+  }
+  if (project.status === "ON_HOLD") {
+    return "보류 중인 프로젝트에는 추가할 수 없어요";
+  }
+  if (isProjectDelayed(project, today)) {
+    return "지연된 프로젝트에는 추가할 수 없어요";
+  }
+  return undefined;
 }
 
 export function getProjectStatusLabel(status: ProjectStatusColorKey) {

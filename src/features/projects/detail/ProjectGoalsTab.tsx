@@ -25,6 +25,7 @@ import {
   type GoalStatusFilter,
 } from "@/features/goals/list/goalListModel";
 import GoalRow from "@/features/goals/list/GoalRow";
+import { getProjectAddLockTip } from "@/features/projects/utils/projectUtils";
 
 import type { Goal } from "@/features/goals/types/goal";
 import type { Project } from "@/features/projects/types/project";
@@ -53,6 +54,8 @@ export default function ProjectGoalsTab({ project, goals, tasks, today }: Projec
   const [sort, setSort] = useState<GoalSort>("due");
   const [panel, setPanel] = useState<"filter" | "sort" | null>(null);
   const [isAddOpen, setIsAddOpen] = useState(false);
+  // 지연 · 보류 프로젝트에는 새 목표를 막는다 (CHANGES-1130 B)
+  const addLockTip = getProjectAddLockTip(project);
   const [openGoalId, setOpenGoalId] = useState<number | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Goal | null>(null);
   const { updateGoalAsync, deleteGoalAsync, restoreGoalAsync } = useGoalMutations();
@@ -123,7 +126,7 @@ export default function ProjectGoalsTab({ project, goals, tasks, today }: Projec
           <ListFilter size={16} aria-hidden />
           정렬: {GOAL_SORT_LABEL[sort]}
         </Button>
-        <Button size="sm" onClick={() => setIsAddOpen(true)}>
+        <Button size="sm" lockedTip={addLockTip} onClick={() => setIsAddOpen(true)}>
           <Plus size={16} aria-hidden />
           추가
         </Button>
@@ -149,7 +152,7 @@ export default function ProjectGoalsTab({ project, goals, tasks, today }: Projec
                 필터 초기화
               </Button>
             ) : (
-              <Button variant="primary" onClick={() => setIsAddOpen(true)}>
+              <Button variant="primary" lockedTip={addLockTip} onClick={() => setIsAddOpen(true)}>
                 <Plus size={16} aria-hidden />
                 목표 추가
               </Button>

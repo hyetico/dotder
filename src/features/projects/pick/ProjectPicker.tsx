@@ -9,6 +9,7 @@ import { MenuSeparator, PickRow } from "@/components/ui/Menu";
 import Popover from "@/components/ui/Popover";
 
 import { getProjects } from "@/features/projects/api/projects";
+import { getProjectAddLockTip } from "@/features/projects/utils/projectUtils";
 
 import { cn } from "@/lib/cn";
 import { projectColorVar } from "@/lib/projectPalette";
@@ -21,6 +22,8 @@ type ProjectPickerProps = {
   /** field: 입력칸 모양 (보드 04-a) · row: 상세 드로어 속성 줄 (보드 04-b, 넘치면 … · ▾ 오른쪽 끝) */
   variant?: "field" | "row";
   id?: string;
+  /** 새 목표 · 태스크를 만들 때: 지연 · 보류 프로젝트는 고를 수 없게 (CHANGES-1130 B) */
+  forAdding?: boolean;
 };
 
 const Dot = ({ color, small }: { color: string; small?: boolean }) => (
@@ -40,6 +43,7 @@ export default function ProjectPicker({
   onChange,
   variant = "field",
   id,
+  forAdding = false,
 }: ProjectPickerProps) {
   const [isOpen, setIsOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -95,6 +99,7 @@ export default function ProjectPicker({
               selected={project.id === value}
               onSelect={() => pick(project.id)}
               leading={<Dot color={projectColorVar(project.color)} />}
+              disabledTip={forAdding ? getProjectAddLockTip(project) : undefined}
             >
               {project.name}
             </PickRow>

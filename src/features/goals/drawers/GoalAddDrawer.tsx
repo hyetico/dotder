@@ -159,6 +159,7 @@ export default function GoalAddDrawer({ isOpen, onClose, projectId }: GoalAddDra
           <ProjectPicker
             value={form.projectId}
             onChange={(next) => update({ projectId: next, tags: [] })}
+            forAdding
           />
         </Field>
         <TagPicker

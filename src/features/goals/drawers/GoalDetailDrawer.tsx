@@ -26,6 +26,7 @@ import { getGoalStats } from "@/features/goals/list/goalListModel";
 import { getProjects } from "@/features/projects/api/projects";
 import { getTaskLateDays } from "@/features/projects/detail/projectOverviewModel";
 import ProjectPicker from "@/features/projects/pick/ProjectPicker";
+import { getProjectAddLockTip } from "@/features/projects/utils/projectUtils";
 import { useTaskMutations } from "@/features/tasks/hooks/useTaskMutations";
 
 import { cn } from "@/lib/cn";
@@ -388,6 +389,9 @@ export default function GoalDetailDrawer({ goal, tasks, onClose }: GoalDetailDra
                   variant="row"
                   placeholder={QUICK_ADD_PLACEHOLDER.task}
                   ariaLabel="이 목표에 태스크 추가"
+                  lockedTip={getProjectAddLockTip(
+                    projects.find((item) => item.id === goal?.projectId),
+                  )}
                   onSubmit={(title) => void addTask(title)}
                 />
               </div>

@@ -79,6 +79,8 @@ type PickRowProps = {
   onSelect: () => void;
   /** 이름 앞 표시 (프로젝트 점 · 왕관 · 빈 원). 이름 첫 줄 가운데에 맞춘다 */
   leading?: ReactNode;
+  /** 못 고르는 까닭. 넘기면 흐리게 막고(`aria-disabled`) 올리면 이 글을 툴팁으로 (지연 · 보류 프로젝트) */
+  disabledTip?: string;
   children: ReactNode;
 };
 
@@ -89,15 +91,18 @@ type PickRowProps = {
  * @example
  * <PickRow selected={id === value} onSelect={() => pick(id)} leading={<ProjectDot color={color} />}>{name}</PickRow>
  */
-export function PickRow({ selected, onSelect, leading, children }: PickRowProps) {
+export function PickRow({ selected, onSelect, leading, disabledTip, children }: PickRowProps) {
   return (
     <button
       type="button"
       role="option"
       aria-selected={selected}
-      onClick={onSelect}
+      aria-disabled={disabledTip ? true : undefined}
+      data-tip={disabledTip}
+      onClick={disabledTip ? undefined : onSelect}
       className={cn(
         rowClassName,
+        disabledTip && "cursor-default opacity-40 hover:bg-transparent",
         "gap-2 px-2 text-[var(--text)]",
         leading != null && "items-start py-1.75 max-md:py-2.75",
       )}

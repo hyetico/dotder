@@ -220,6 +220,7 @@ export default function TaskAddDrawer({
             <ProjectPicker
               value={form.projectId}
               onChange={(next) => update({ projectId: next, goalId: null })}
+              forAdding
             />
           </Field>
         ) : null}

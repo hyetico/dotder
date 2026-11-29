@@ -1,0 +1,52 @@
+import { cn } from "@/lib/cn";
+
+import type { ReactNode } from "react";
+
+type NoticeBandTone = "bad" | "warn" | "n";
+
+type NoticeBandProps = {
+  /** 색: 지연 빨강 · 보류 노랑 · 완료 회색 */
+  tone: NoticeBandTone;
+  /** 왼쪽 아이콘 (18, 완료 자물쇠는 14) */
+  icon: ReactNode;
+  /** 앞 굵은 문장. 예: 「마감일이 81일 지났어요.」 */
+  title: string;
+  /** 굵은 문장 뒤 설명 */
+  children: ReactNode;
+  /** 오른쪽 버튼 (secondary sm). 예: [마감일 변경] · [진행 재개] */
+  action?: ReactNode;
+};
+
+const toneClassName: Record<NoticeBandTone, string> = {
+  bad: "border-[var(--notice-bad-line)] bg-[var(--notice-bad-bg)] text-[var(--notice-bad-fg)]",
+  warn: "border-[var(--notice-warn-line)] bg-[var(--notice-warn-bg)] text-[var(--notice-warn-fg)]",
+  n: "border-[var(--notice-n-line)] bg-[var(--notice-n-bg)] text-[var(--notice-n-fg)]",
+};
+
+/**
+ * 상세 맨 위 안내 띠 (보드 ST-W-01 · 05 · 07). 모서리 12 · 안쪽 12/12/12/16 · 사이 12 · 14/20, `role="status"`.
+ *
+ * @example
+ * <NoticeBand tone="warn" icon={<CirclePause size={18} />} title="보류 중인 프로젝트예요." action={<Button size="sm">진행 재개</Button>}>
+ *   새 목표 · 태스크를 추가할 수 없어요.
+ * </NoticeBand>
+ */
+export default function NoticeBand({ tone, icon, title, children, action }: NoticeBandProps) {
+  return (
+    <div
+      role="status"
+      className={cn(
+        "flex items-center gap-3 rounded-[var(--radius-md)] border py-3 pr-3 pl-4 text-sm",
+        toneClassName[tone],
+      )}
+    >
+      <span aria-hidden className="inline-flex shrink-0">
+        {icon}
+      </span>
+      <span className="min-w-0 flex-1">
+        <b className="font-semibold">{title}</b> {children}
+      </span>
+      {action ? <span className="shrink-0">{action}</span> : null}
+    </div>
+  );
+}

@@ -14,6 +14,8 @@ import { DeleteConfirmDialog } from "@/components/ui/ConfirmDialog";
 import EmptyState from "@/components/ui/EmptyState";
 import {
   Calendar,
+  CircleAlert,
+  CirclePause,
   Crown,
   Folder,
   History,
@@ -24,6 +26,7 @@ import {
   Star,
   Target,
 } from "@/components/ui/icon";
+import NoticeBand from "@/components/ui/NoticeBand";
 import PageTitle from "@/components/ui/PageTitle";
 import Tabs from "@/components/ui/Tabs";
 
@@ -44,6 +47,7 @@ import ProjectMemosTab from "@/features/projects/detail/ProjectMemosTab";
 import ProjectOverview from "@/features/projects/detail/ProjectOverview";
 import { formatMonthDot } from "@/features/projects/detail/projectOverviewModel";
 import ProjectTasksTab from "@/features/projects/detail/ProjectTasksTab";
+import { useProjectMutations } from "@/features/projects/hooks/useProjectMutations";
 import { ProjectStatusBadge, getLateDays } from "@/features/projects/list/ProjectCard";
 import { useProjectActions } from "@/features/projects/list/useProjectActions";
 import { getTasks } from "@/features/tasks/api/tasks";
@@ -92,6 +96,7 @@ function DetailBody({ projectId }: { projectId: number }) {
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [isDeadlineOpen, setIsDeadlineOpen] = useState(false);
   const actions = useProjectActions();
+  const { setProjectStatusAsync } = useProjectMutations();
   const favoriteIds = useFavoriteProjectIds();
 
   const { data: project, isLoading } = useQuery({
@@ -299,6 +304,41 @@ function DetailBody({ projectId }: { projectId: number }) {
             .join(" · ")}
         </span>
       </div>
+
+      {/* 맨 위 안내 띠 (CHANGES-1130 B · 보드 ST-W-01 · 05): 보류 노랑 [진행 재개] · 지연 빨강 [마감일 변경] */}
+      {project.status === "ON_HOLD" ? (
+        <NoticeBand
+          tone="warn"
+          icon={<CirclePause size={18} />}
+          title="보류 중인 프로젝트예요."
+          action={
+            <Button
+              size="sm"
+              onClick={() =>
+                void setProjectStatusAsync({ projectId: project.id, status: "IN_PROGRESS" })
+              }
+            >
+              진행 재개
+            </Button>
+          }
+        >
+          새 목표 · 태스크를 추가할 수 없어요.
+        </NoticeBand>
+      ) : lateDays != null ? (
+        <NoticeBand
+          tone="bad"
+          icon={<CircleAlert size={18} />}
+          title={`마감일이 ${lateDays}일 지났어요.`}
+          action={
+            <Button size="sm" onClick={() => setIsDeadlineOpen(true)}>
+              마감일 변경
+            </Button>
+          }
+        >
+          지연된 프로젝트에는 새 목표 · 태스크를 추가할 수 없어요. 남은 일을 끝내거나 마감일을 바꿔
+          주세요.
+        </NoticeBand>
+      ) : null}
 
       <Tabs
         label="프로젝트 보기"

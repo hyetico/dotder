@@ -9,6 +9,7 @@ import {
 } from "@/features/projects/utils/projectUtils";
 import { getTasks, removeTasksOfProject, restoreTasks } from "@/features/tasks/api/tasks";
 
+import { toDateKey } from "@/lib/date";
 import { MOCK_ACTIVITY_FROM, mockProjectActivity } from "@/lib/mock/projectActivity";
 import {
   getProjectDeadlineChanges,
@@ -391,6 +392,55 @@ export async function setMainProject(projectId: number): Promise<Project> {
   await saveData();
 
   return targetProject;
+}
+
+/**
+ * 상태만 바꾼다 (상세 안내 띠 [진행 재개] · 완료 확인창). 상태 기록 · 활동을 남긴다.
+ *
+ * 완료로 바꾸면 완료 시각을 적고, 메인이었으면 메인에서 해제한다 (CHANGES-1130 D · E).
+ *
+ * @param projectId - 바꿀 프로젝트
+ * @param status - 새 상태
+ */
+export async function setProjectStatus(projectId: number, status: Project["status"]) {
+  await ensureDataLoaded();
+  const index = mockProjects.findIndex((project) => project.id === projectId);
+
+  if (index === -1) {
+    throw new Error("프로젝트를 찾을 수 없습니다.");
+  }
+
+  const current = mockProjects[index];
+
+  if (current.status === status) {
+    return current;
+  }
+
+  recordProjectHistory({
+    projectId,
+    kind: "status",
+    target: "project",
+    from: current.status,
+    to: status,
+  });
+  const isDone = status === "DONE";
+  mockProjects[index] = {
+    ...current,
+    status,
+    isStatusManual: true,
+    completedAt: isDone ? (current.completedAt ?? toDateKey(new Date())) : current.completedAt,
+    isMain: isDone ? false : current.isMain,
+    updatedAt: new Date().toISOString(),
+  };
+  recordActivity({
+    projectId,
+    target: "project",
+    id: projectId,
+    action: isDone ? "done" : "edit",
+  });
+  await saveData();
+
+  return mockProjects[index];
 }
 
 export async function clearMainProject(): Promise<void> {

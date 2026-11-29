@@ -1,3 +1,4 @@
+import { getProjectAddLockTip } from "@/features/projects/utils/projectUtils";
 import { unlinkTasksFromGoal } from "@/features/tasks/api/tasks";
 
 import { mockGoals } from "@/lib/mock/goals";
@@ -64,8 +65,10 @@ export async function createGoal(input: CreateGoalInput): Promise<Goal> {
   await ensureDataLoaded();
   const project = mockProjects.find((item) => item.id === input.projectId);
 
-  if (project?.status === "ON_HOLD") {
-    throw new Error("보류 중인 프로젝트에는 목표를 추가할 수 없습니다.");
+  // 지연 · 보류 프로젝트에는 새 목표를 막는다 (CHANGES-1130 B)
+  const lockTip = getProjectAddLockTip(project);
+  if (lockTip) {
+    throw new Error(lockTip);
   }
 
   const nextId = mockGoals.reduce((maxId, goal) => Math.max(maxId, goal.id), 0) + 1;

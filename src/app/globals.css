@@ -184,6 +184,16 @@
   --tile-muted: #e7ddd0;
   --tile-ink: #2a2430;
   --tile-empty-line: #c8ccd0;
+  /* 상세 맨 위 안내 띠 (보드 ST-W-01 지연 · 05 보류 · 07 완료) */
+  --notice-bad-bg: #fef2f2;
+  --notice-bad-line: #fecaca;
+  --notice-bad-fg: #b91c1c;
+  --notice-warn-bg: #fffbeb;
+  --notice-warn-line: #fde68a;
+  --notice-warn-fg: #92400e;
+  --notice-n-bg: #f4f5f6;
+  --notice-n-line: #e2e5e7;
+  --notice-n-fg: #4b5563;
 }
 
 :root[data-theme="dark"] {
@@ -284,6 +294,15 @@
   --tile-muted: #585756;
   --tile-ink: #515059;
   --tile-empty-line: #9aa2ab;
+  --notice-bad-bg: #2a1719;
+  --notice-bad-line: #5c2a2e;
+  --notice-bad-fg: #fca5a5;
+  --notice-warn-bg: #2a2314;
+  --notice-warn-line: #5c4a1f;
+  --notice-warn-fg: #fcd34d;
+  --notice-n-bg: #22262b;
+  --notice-n-line: #30353b;
+  --notice-n-fg: #aab2bb;
 }
 
 /*

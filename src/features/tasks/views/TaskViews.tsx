@@ -43,6 +43,8 @@ export type TaskViewHandlers = {
   onDelete: (task: Task) => void;
   onMove: (task: Task, status: TaskStatus) => void;
   onAdd: (preset: { status?: TaskStatus; dueDate?: string }) => void;
+  /** 새 태스크를 막는 까닭 (지연 · 보류 · 완료 프로젝트). 넘기면 추가 버튼이 모두 흐리게 막히고 이 글을 툴팁으로 (CHANGES-1130 B) */
+  addLockTip?: string;
 };
 
 type TaskViewProps = TaskViewHandlers & {
@@ -148,6 +150,7 @@ export function TaskBoardView({ tasks, goals, today, ...handlers }: TaskViewProp
                 size="xs"
                 iconOnly
                 aria-label={`${TASK_STATUS_LABEL[status]}에 태스크 추가`}
+                lockedTip={handlers.addLockTip}
                 onClick={() => handlers.onAdd({ status })}
               >
                 <Plus size={16} aria-hidden />
@@ -220,6 +223,7 @@ export function TaskBoardView({ tasks, goals, today, ...handlers }: TaskViewProp
               variant="ghost"
               size="sm"
               className="justify-start"
+              lockedTip={handlers.addLockTip}
               onClick={() => handlers.onAdd({ status })}
             >
               <Plus size={16} aria-hidden />
@@ -481,6 +485,7 @@ export function TaskListView({
                     iconOnly
                     aria-label="태스크 추가"
                     className="max-lg:hidden"
+                    lockedTip={handlers.addLockTip}
                     onClick={() => handlers.onAdd({ dueDate: dueOf(group.key) })}
                   >
                     <Plus size={16} aria-hidden />

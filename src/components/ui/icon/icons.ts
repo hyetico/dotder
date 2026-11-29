@@ -45,6 +45,7 @@ export {
   CheckCircle2,
   Circle,
   CircleAlert,
+  CirclePause,
   CircleCheck,
   Flag,
   Hourglass,

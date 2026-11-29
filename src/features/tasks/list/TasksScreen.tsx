@@ -40,6 +40,7 @@ import { QUICK_ADD_PLACEHOLDER, TOAST_TEXT } from "@/content/ui";
 import { getGoals } from "@/features/goals/api/goals";
 import { getProjects } from "@/features/projects/api/projects";
 import { getTaskLateDays } from "@/features/projects/detail/projectOverviewModel";
+import { getProjectAddLockTip } from "@/features/projects/utils/projectUtils";
 import { getTasks } from "@/features/tasks/api/tasks";
 import TaskAddDrawer from "@/features/tasks/drawers/TaskAddDrawer";
 import TaskDetailDrawer from "@/features/tasks/drawers/TaskDetailDrawer";
@@ -421,6 +422,8 @@ function TasksBody() {
             placeholder={QUICK_ADD_PLACEHOLDER.task}
             ariaLabel="태스크 빠르게 추가"
             onSubmit={quickAdd}
+            // 프로젝트로 거른 채 빠른 입력하면 그 프로젝트에 넣는다 → 지연 · 보류면 막는다 (CHANGES-1130 B)
+            lockedTip={getProjectAddLockTip(currentProject)}
           />
         </Card>
 

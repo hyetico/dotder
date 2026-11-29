@@ -1,3 +1,5 @@
+import { getProjectAddLockTip } from "@/features/projects/utils/projectUtils";
+
 import { recordProjectHistory } from "@/lib/mock/projectHistory";
 import { mockProjects } from "@/lib/mock/projects";
 import { mockTasks } from "@/lib/mock/tasks";
@@ -19,8 +21,10 @@ export async function createTask(newTask: Task): Promise<Task> {
   await ensureDataLoaded();
   const project = mockProjects.find((item) => item.id === newTask.projectId);
 
-  if (project?.status === "ON_HOLD") {
-    throw new Error("보류 중인 프로젝트에는 태스크를 추가할 수 없습니다.");
+  // 지연 · 보류 프로젝트에는 새 태스크를 막는다 (CHANGES-1130 B)
+  const lockTip = getProjectAddLockTip(project);
+  if (lockTip) {
+    throw new Error(lockTip);
   }
 
   replaceItems(mockTasks, [...mockTasks, newTask]);

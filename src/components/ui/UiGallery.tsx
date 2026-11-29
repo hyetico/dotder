@@ -19,6 +19,7 @@ import FolderCard, { FolderAddCard } from "@/components/ui/FolderCard";
 import {
   Archive,
   CircleAlert,
+  CirclePause,
   ChevronDown,
   Folder,
   LayoutGrid,
@@ -36,6 +37,7 @@ import {
 import { MenuItem, MenuSeparator, MoreMenu, PickRow } from "@/components/ui/Menu";
 import Modal from "@/components/ui/Modal";
 import Mosaic from "@/components/ui/Mosaic";
+import NoticeBand from "@/components/ui/NoticeBand";
 import PageTitle from "@/components/ui/PageTitle";
 import PillGroup from "@/components/ui/PillGroup";
 import Popover from "@/components/ui/Popover";
@@ -341,6 +343,29 @@ function Gallery() {
             ]}
             onReset={() => setLate(false)}
           />
+        </Section>
+
+        <Section
+          id="notice"
+          title="안내 띠 · 지연 빨강 · 보류 노랑 · 완료 회색 (보드 ST-W-01 · 05 · 07)"
+        >
+          <NoticeBand
+            tone="bad"
+            icon={<CircleAlert size={18} />}
+            title="마감일이 3일 지났어요."
+            action={<Button size="sm">마감일 변경</Button>}
+          >
+            지연된 프로젝트에는 새 목표 · 태스크를 추가할 수 없어요.
+          </NoticeBand>
+          <NoticeBand
+            tone="warn"
+            icon={<CirclePause size={18} />}
+            title="보류 중인 프로젝트예요."
+            action={<Button size="sm">진행 재개</Button>}
+          >
+            새 목표 · 태스크를 추가할 수 없어요.
+          </NoticeBand>
+          <Button lockedTip="지연된 프로젝트에는 추가할 수 없어요">추가</Button>
         </Section>
 
         <Section id="swatch" title="색 칸 · 28 · 한 줄 10개">
