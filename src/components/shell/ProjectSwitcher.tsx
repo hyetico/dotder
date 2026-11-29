@@ -9,16 +9,18 @@ import { useQuery } from "@tanstack/react-query";
 import { useFavoriteProjectIds } from "@/components/shell/useFavoriteProjects";
 import Button from "@/components/ui/Button";
 import { Folder, Plus, Star } from "@/components/ui/icon";
+import Kbd from "@/components/ui/Kbd";
 import { MenuHeader, MenuSeparator } from "@/components/ui/Menu";
 import Popover from "@/components/ui/Popover";
 import ProjectMarker from "@/components/ui/ProjectMarker";
 import SearchField from "@/components/ui/SearchField";
 
 import { getProjects } from "@/features/projects/api/projects";
+import { useProjectMutations } from "@/features/projects/hooks/useProjectMutations";
 
 import { cn } from "@/lib/cn";
 import { formatRelativeTime } from "@/lib/date";
-import { getProjectDetailPath, getNewProjectPath } from "@/lib/projectRoutes";
+import { getNewProjectPath } from "@/lib/projectRoutes";
 import {
   MAX_FAVORITES,
   getRecentProjectEntries,
@@ -52,15 +54,19 @@ const followPointer = (target: HTMLElement | null) => {
   }
 };
 
+/** 팝오버 제목 · 읽는 이름 (드로어 · 시트 제목도 같음) */
+const SWITCHER_TITLE = "메인 프로젝트 바꾸기";
+
 /**
- * 프로젝트 전환 팝오버 (보드 01-b · 01-c). 320 · 검색 → 메인 · 즐겨찾기 n/3 · 최근 →
- * 「새 프로젝트」 · 「모든 프로젝트 보기」. 검색하면 「검색 결과 N」과 맞는 글자를 굵게 보인다.
- * 줄 오른쪽 별로 즐겨찾기를 넣고 뺀다(3개까지). 모바일은 아래 시트.
+ * 메인 프로젝트 바꾸기 팝오버 (보드 01-b · 01-c · 11.29). 320 · 제목 · 설명 → 검색 → 메인 · 즐겨찾기 n/3 ·
+ * 최근(3, 메인 · 즐겨찾기는 뺌) → 「새 프로젝트」 · 「모든 프로젝트 보기」. 줄을 고르면 그 프로젝트가 메인이 되고 닫힌다.
+ * 검색하면 「검색 결과 N」과 맞는 글자를 굵게 보인다. 줄 오른쪽 별로 즐겨찾기를 넣고 뺀다(3개까지). 모바일은 아래 시트.
  */
 export default function ProjectSwitcher({ isOpen, onClose, anchorRef }: ProjectSwitcherProps) {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const favoriteIds = useFavoriteProjectIds();
+  const { setMainProjectAsync } = useProjectMutations();
   const { data: projects = [], isLoading } = useQuery({
     queryKey: projectQueryKeys.all,
     queryFn: getProjects,
@@ -95,6 +101,14 @@ export default function ProjectSwitcher({ isOpen, onClose, anchorRef }: ProjectS
     router.push(href);
   };
 
+  const choose = (project: Project) => {
+    onClose();
+    setQuery("");
+    if (!project.isMain) {
+      void setMainProjectAsync({ projectId: project.id, isMain: true });
+    }
+  };
+
   const row = (project: Project, aside?: ReactNode, wrap = false) => {
     const isFavorite = favoriteIds.includes(project.id);
     const canFavorite = isFavorite || favoriteIds.length < MAX_FAVORITES;
@@ -110,7 +124,7 @@ export default function ProjectSwitcher({ isOpen, onClose, anchorRef }: ProjectS
         <button
           type="button"
           data-switcher-row
-          onClick={() => go(getProjectDetailPath(project.id))}
+          onClick={() => choose(project)}
           className={cn(
             "flex min-w-0 flex-1 cursor-pointer gap-2 text-left outline-none",
             wrap ? "items-start" : "items-center",
@@ -175,10 +189,17 @@ export default function ProjectSwitcher({ isOpen, onClose, anchorRef }: ProjectS
       isOpen={isOpen}
       onClose={onClose}
       anchorRef={anchorRef}
-      title="프로젝트 전환"
+      title={SWITCHER_TITLE}
       width={320}
     >
       <div className="flex flex-col p-1" onKeyDown={handleKeyDown}>
+        {/* 웹 · 태블릿 팝오버 머리. 모바일 시트는 시트 제목이 대신한다 */}
+        <div className="px-2 pt-2 pb-1 max-md:hidden">
+          <p className="text-sm font-semibold text-[var(--text)]">{SWITCHER_TITLE}</p>
+          <p className="mt-0.5 text-xs text-[var(--t3)]">
+            고른 프로젝트가 사이드바 맨 위에 고정돼요
+          </p>
+        </div>
         <div className="p-1">
           <SearchField
             value={query}
@@ -246,6 +267,7 @@ export default function ProjectSwitcher({ isOpen, onClose, anchorRef }: ProjectS
         >
           <Plus size={16} aria-hidden className="shrink-0 text-[var(--t2)]" />
           <span className="flex-1">새 프로젝트</span>
+          <Kbd>N</Kbd>
         </button>
         <Link
           href="/projects"
