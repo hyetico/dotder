@@ -418,7 +418,6 @@ export default function ProjectTasksTab({ project, goals, tasks, today }: Projec
         projectName={project.name}
         goals={goals}
         onClose={() => setOpenTaskId(null)}
-        onToggleDone={handlers.onToggleDone}
         onDelete={handlers.onDelete}
       />
     </>

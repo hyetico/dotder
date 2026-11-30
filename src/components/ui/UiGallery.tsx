@@ -40,6 +40,7 @@ import Modal from "@/components/ui/Modal";
 import Mosaic from "@/components/ui/Mosaic";
 import NoticeBand from "@/components/ui/NoticeBand";
 import PageTitle from "@/components/ui/PageTitle";
+import PeriodFields from "@/components/ui/PeriodFields";
 import PillGroup from "@/components/ui/PillGroup";
 import Popover from "@/components/ui/Popover";
 import ProjectMarker from "@/components/ui/ProjectMarker";
@@ -621,6 +622,29 @@ function MoreSections() {
         <Card interactive selected className="w-60 p-4 text-sm">
           고르는 중
         </Card>
+      </Section>
+
+      <Section id="period" title="기간 묶음 · 총 n일 · 시작 전">
+        <div className="w-90">
+          <PeriodFields
+            startValue="2026-11-30"
+            endValue="2026-12-20"
+            start={<DateField label="시작일" value="2026-11-30" onChange={() => undefined} />}
+            end={<DateField label="마감일" value="2026-12-20" onChange={() => undefined} />}
+            startHelp="진행 중으로 바꾼 날 (자동)"
+          />
+        </div>
+        <div className="w-90">
+          <PeriodFields
+            startValue=""
+            endValue="2026-12-20"
+            start={
+              <DateField label="시작일" value="" placeholder="시작 전" onChange={() => undefined} />
+            }
+            end={<DateField label="마감일" value="2026-12-20" onChange={() => undefined} />}
+            startHelp="진행 중이 되면 자동으로"
+          />
+        </div>
       </Section>
 
       <Section id="added-label" title="추가한 것 라벨 · 테두리 없는 카드">

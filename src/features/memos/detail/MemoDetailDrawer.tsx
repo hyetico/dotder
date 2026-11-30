@@ -127,8 +127,9 @@ export default function MemoDetailDrawer({
       <Drawer
         isOpen={isOpen}
         onClose={requestClose}
-        title={memoHeading(memo)}
-        titleSize="xl"
+        title={memoHeading({ title: draft })}
+        // 큰 제목(눌러서 고침) = 내용 첫 줄 (CHANGES-1201 B)
+        onTitleChange={(title) => setDraft([title, ...draft.split("\n").slice(1)].join("\n"))}
         kicker="메모"
         panelRef={panelRef}
         initialFocusRef={panelRef}

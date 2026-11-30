@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, type ReactNode, type RefObject } from "react";
+import { type ReactNode, type RefObject, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import Button from "@/components/ui/Button";
@@ -20,6 +20,13 @@ type DrawerProps = {
   subtitle?: string;
   /** 닫기 앞 머리 버튼 (상세 드로어의 ⋯ · 넓게 보기 · 보드 04-b) */
   headerActions?: ReactNode;
+  /**
+   * 넘기면 머리 이름을 눌러 바로 고친다(이름 칸 대신 · CHANGES-1201 D · 보드 05-b 「눌러서 이름 고치기」).
+   * Enter · 칸 밖으로 나가면 넘기고, Esc는 되돌린다. 빈 이름은 넘기지 않는다
+   */
+  onTitleChange?: (title: string) => void;
+  /** 머리 이름 최대 글자 수 (기본 100) */
+  titleMaxLength?: number;
   /** 넓게 보기: 웹 · 태블릿에서 화면 폭 − 64 (프로토타입 .drawer.wide) */
   wide?: boolean;
   /** 제목 크기. 상세 드로어는 xl 20 (보드 04-b), 기본 lg 18 */
@@ -53,6 +60,8 @@ export default function Drawer({
   onClose,
   title,
   kicker,
+  onTitleChange,
+  titleMaxLength = 100,
   subtitle,
   headerActions,
   wide = false,
@@ -146,7 +155,11 @@ export default function Drawer({
                     : "text-lg",
               )}
             >
-              {title}
+              {onTitleChange ? (
+                <EditableTitle value={title} onChange={onTitleChange} maxLength={titleMaxLength} />
+              ) : (
+                title
+              )}
             </h2>
             {subtitle ? (
               <span className="truncate text-xs text-[var(--t3)] max-md:hidden">{subtitle}</span>
@@ -170,5 +183,62 @@ export default function Drawer({
       </aside>
     </div>,
     document.body,
+  );
+}
+
+/** 머리 이름 바로 고치기: 누르면 같은 글자 크기의 입력칸 */
+function EditableTitle({
+  value,
+  onChange,
+  maxLength,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  maxLength: number;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+
+  if (draft == null) {
+    return (
+      <button
+        type="button"
+        title="눌러서 이름 고치기"
+        onClick={() => setDraft(value)}
+        className="kit-focus block w-full cursor-text truncate rounded-[var(--radius-xs)] text-left"
+      >
+        {value}
+      </button>
+    );
+  }
+
+  const commit = () => {
+    const next = draft.trim();
+    if (next && next !== value) {
+      onChange(next);
+    }
+    setDraft(null);
+  };
+
+  return (
+    <input
+      // 누르면 바로 쓸 수 있게 초점을 준다
+      autoFocus
+      aria-label="이름"
+      value={draft}
+      maxLength={maxLength}
+      onChange={(event) => setDraft(event.target.value)}
+      onBlur={commit}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+          event.preventDefault();
+          commit();
+        }
+        if (event.key === "Escape") {
+          event.stopPropagation();
+          setDraft(null);
+        }
+      }}
+      className="kit-input w-full min-w-0 bg-transparent font-semibold outline-none"
+    />
   );
 }

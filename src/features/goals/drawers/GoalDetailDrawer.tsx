@@ -1,30 +1,37 @@
 "use client";
 
-import { useId, useRef, useState, type ReactNode } from "react";
+import { useId, useRef, useState } from "react";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
-import Badge from "@/components/ui/Badge";
+import Badge, { badgeDotClassName } from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
 import { DeleteConfirmDialog, DiscardConfirmDialog } from "@/components/ui/ConfirmDialog";
 import DateField from "@/components/ui/DateField";
 import Drawer from "@/components/ui/Drawer";
 import Field from "@/components/ui/Field";
-import { Calendar, Check, Maximize2, Minimize2, Trash2 } from "@/components/ui/icon";
+import { CircleAlert, Copy, Maximize2, Minimize2, Trash2 } from "@/components/ui/icon";
 import { MenuItem, MenuSeparator, MoreMenu } from "@/components/ui/Menu";
-import Popover from "@/components/ui/Popover";
+import PeriodFields from "@/components/ui/PeriodFields";
 import QuickAddInput from "@/components/ui/QuickAddInput";
 import Segmented from "@/components/ui/Segmented";
 import TagPicker from "@/components/ui/TagPicker";
 import { TextArea } from "@/components/ui/TextInput";
 import { useToast } from "@/components/ui/Toast";
 
-import { BUTTON_LABEL, GOAL_TAG_TEXT, QUICK_ADD_PLACEHOLDER, TOAST_TEXT } from "@/content/ui";
+import {
+  BUTTON_LABEL,
+  duplicatedToast,
+  GOAL_TAG_TEXT,
+  QUICK_ADD_PLACEHOLDER,
+  TOAST_TEXT,
+} from "@/content/ui";
 import { useGoalMutations } from "@/features/goals/hooks/useGoalMutations";
 import { getGoalStats } from "@/features/goals/list/goalListModel";
 import { getProjects } from "@/features/projects/api/projects";
 import {
+  GOAL_STATUS_BADGE,
   getTaskLateDays,
   makeDueFallbackLookup,
   makeProjectStatusLookup,
@@ -38,15 +45,19 @@ import {
 import { useTaskMutations } from "@/features/tasks/hooks/useTaskMutations";
 
 import { cn } from "@/lib/cn";
-import { formatDate, getDayDelta, toDateKey } from "@/lib/date";
+import { toDateKey } from "@/lib/date";
 import { projectQueryKeys } from "@/lib/queryKeys";
 
 import type { Goal, GoalStatus } from "@/features/goals/types/goal";
 import type { Task } from "@/features/tasks/types/task";
 
-type Draft = Pick<Goal, "status" | "projectId" | "startDate" | "endDate" | "tags" | "description">;
+type Draft = Pick<
+  Goal,
+  "title" | "status" | "projectId" | "startDate" | "endDate" | "tags" | "description"
+>;
 
 const toDraft = (goal: Goal): Draft => ({
+  title: goal.title,
   status: goal.status,
   projectId: goal.projectId,
   startDate: goal.startDate,
@@ -81,13 +92,12 @@ export default function GoalDetailDrawer({ goal, tasks, onClose }: GoalDetailDra
   const queryClient = useQueryClient();
   const descriptionId = useId();
   const panelRef = useRef<HTMLElement>(null);
-  const periodRef = useRef<HTMLButtonElement>(null);
   const [draft, setDraft] = useState<Draft | null>(goal ? toDraft(goal) : null);
   const [openedFor, setOpenedFor] = useState<number | null>(goal?.id ?? null);
   const [isWide, setIsWide] = useState(false);
-  const [isPeriodOpen, setIsPeriodOpen] = useState(false);
   const [confirm, setConfirm] = useState<"discard" | "delete" | null>(null);
-  const { updateGoalAsync, isUpdating, deleteGoalAsync, restoreGoalAsync } = useGoalMutations();
+  const { updateGoalAsync, isUpdating, deleteGoalAsync, restoreGoalAsync, addGoalAsync } =
+    useGoalMutations();
   const { updateTaskMutation, createTaskMutation } = useTaskMutations(goal?.projectId ?? "all");
   const { data: projects = [] } = useQuery({
     queryKey: projectQueryKeys.all,
@@ -180,17 +190,33 @@ export default function GoalDetailDrawer({ goal, tasks, onClose }: GoalDetailDra
     }
   };
 
-  const complete = async () => {
+  const duplicate = async () => {
     if (!goal) {
       return;
     }
-
-    await updateGoalAsync({ ...goal, status: "COMPLETED", teamId: project?.teamId ?? null });
-    toast(TOAST_TEXT.goalCompleted, {
-      undo: () => void updateGoalAsync({ ...goal, teamId: project?.teamId ?? null }),
-    });
-    onClose();
+    try {
+      const copy = await addGoalAsync({
+        ...goal,
+        title: `${goal.title.slice(0, 20)} (사본)`,
+        fromMemoId: undefined,
+        teamId: project?.teamId ?? null,
+      });
+      toast(duplicatedToast(copy.title));
+    } catch (error) {
+      toast(error instanceof Error && error.message ? error.message : TOAST_TEXT.saveFailed, {
+        kind: "bad",
+      });
+    }
   };
+
+  // 시작일 = 첫 태스크 시작(자동 · 못 고침). 시작한 태스크가 있는데 기록이 없는 예전 데이터는 저장된 시작일 (CHANGES-1201 D)
+  const taskStarts = ownTasks
+    .map((task) => task.startedAt)
+    .filter((value): value is string => Boolean(value))
+    .sort();
+  const autoStart =
+    taskStarts[0] ??
+    (ownTasks.some((task) => task.status !== "TODO") ? (draft?.startDate ?? "") : "");
 
   const remove = async () => {
     if (!goal) {
@@ -207,8 +233,8 @@ export default function GoalDetailDrawer({ goal, tasks, onClose }: GoalDetailDra
       <Drawer
         isOpen={Boolean(goal)}
         onClose={requestClose}
-        title={goal?.title ?? ""}
-        titleSize="xl"
+        title={draft?.title ?? goal?.title ?? ""}
+        onTitleChange={isLocked ? undefined : (title) => update({ title })}
         kicker={`목표 · ${project?.name ?? "프로젝트 없음"}`}
         panelRef={panelRef}
         // 상세는 읽으러 여는 것이라 첫 칸에 초점을 주지 않는다
@@ -220,14 +246,14 @@ export default function GoalDetailDrawer({ goal, tasks, onClose }: GoalDetailDra
               {(close) => (
                 <>
                   <MenuItem
-                    icon={<Check />}
-                    disabled={isLocked || goal?.status === "COMPLETED"}
+                    icon={<Copy />}
+                    disabled={isLocked}
                     onSelect={() => {
                       close();
-                      void complete();
+                      void duplicate();
                     }}
                   >
-                    완료
+                    복제
                   </MenuItem>
                   <MenuSeparator />
                   <MenuItem
@@ -258,124 +284,89 @@ export default function GoalDetailDrawer({ goal, tasks, onClose }: GoalDetailDra
           </>
         }
         footer={
-          <Button
-            variant="primary"
-            disabled={isLocked || !isDirty || isUpdating}
-            lockedTip={lockTip}
-            onClick={() => void save()}
-          >
-            {BUTTON_LABEL.save}
-          </Button>
+          <>
+            <Button onClick={requestClose}>{BUTTON_LABEL.cancel}</Button>
+            <Button
+              variant="primary"
+              disabled={isLocked || !isDirty || isUpdating}
+              lockedTip={lockTip}
+              onClick={() => void save()}
+            >
+              {BUTTON_LABEL.save}
+            </Button>
+          </>
         }
       >
         {current && draft && stats ? (
           <fieldset disabled={isLocked} className="flex min-w-0 flex-col gap-5">
-            <div className="flex flex-wrap items-center gap-2">
-              <span data-tip={lockTip} className="inline-flex">
+            <Field label="상태" help="태스크 상태에 따라 자동으로 바뀌어요. 직접 고를 수도 있어요.">
+              <span data-tip={lockTip} className="flex">
                 <Segmented
                   label="목표 상태"
+                  fill
                   value={draft.status}
                   onChange={(status) => update({ status })}
-                  items={STATUS_ITEMS.map((item) => ({ ...item, disabled: isLocked }))}
+                  items={STATUS_ITEMS.map((item) => ({
+                    value: item.value,
+                    // 상태 칸 색 점 (CHANGES-1201 D · 보드 04-b)
+                    label: (
+                      <>
+                        <span
+                          aria-hidden
+                          className={cn(
+                            "mr-0.5 size-1.5 rounded-full",
+                            badgeDotClassName[GOAL_STATUS_BADGE[item.value].tone],
+                          )}
+                        />
+                        {item.label}
+                      </>
+                    ),
+                    disabled: isLocked,
+                  }))}
                 />
               </span>
-              {stats.lateDays != null ? <Badge tone="bad">{stats.lateDays}일 지남</Badge> : null}
-            </div>
+            </Field>
 
-            <div className="flex flex-col gap-1.5">
-              <div className="flex items-center text-xs">
-                <span className="flex-1 text-[var(--t2)]">
-                  진행률 · 태스크 {stats.done} / {stats.total}
-                </span>
-                <strong className="font-bold tabular-nums">{stats.percent}%</strong>
-              </div>
-              <span className="block h-1.5 overflow-hidden rounded-full bg-[var(--track)]">
-                <i
-                  // 100%는 완료 색(success), 나머지는 info (CHANGES-1130 I)
-                  className={cn(
-                    "block h-full rounded-full",
-                    stats.percent >= 100
-                      ? "bg-[var(--badge-ok-dot)]"
-                      : "bg-[var(--badge-info-dot)]",
-                  )}
-                  style={{ width: `${stats.percent}%` }}
-                />
-              </span>
-            </div>
-
-            <PropertyRow label="프로젝트">
+            <Field label="프로젝트">
               <ProjectPicker
-                variant="row"
                 value={draft.projectId}
                 onChange={(projectId) => update({ projectId, tags: [] })}
               />
-            </PropertyRow>
+            </Field>
 
-            <PropertyRow label="기간">
-              <button
-                ref={periodRef}
-                type="button"
-                aria-haspopup="dialog"
-                aria-expanded={isPeriodOpen}
-                onClick={() => setIsPeriodOpen((open) => !open)}
-                className="kit-focus -ml-2.5 flex min-h-9 w-full min-w-0 cursor-pointer items-center gap-2 rounded-[var(--radius-sm)] pl-2.5 text-left text-sm hover:bg-[var(--s3)]"
-              >
-                <Calendar size={16} aria-hidden className="shrink-0 text-[var(--t3)]" />
-                <span
-                  className={cn(
-                    "whitespace-nowrap",
-                    !draft.startDate && !draft.endDate && "text-[var(--t3)]",
-                  )}
-                >
-                  {draft.startDate || draft.endDate
-                    ? `${formatDate(draft.startDate)} ~ ${formatDate(draft.endDate)}`
-                    : "기간 없음"}
-                </span>
-                {stats.lateDays != null ? (
-                  <span className="ml-auto text-xs whitespace-nowrap text-[var(--bad)]">
-                    {getDayDelta(draft.endDate, today)}일 지남
+            <PeriodFields
+              startValue={autoStart}
+              endValue={draft.endDate}
+              start={
+                <DateField
+                  label="시작일"
+                  value={autoStart}
+                  placeholder="시작 전"
+                  disabled
+                  onChange={() => undefined}
+                />
+              }
+              startHelp={autoStart ? "태스크를 처음 시작한 날 (자동)" : "태스크 시작 시 자동으로"}
+              end={
+                <DateField
+                  label="마감일"
+                  value={draft.endDate}
+                  min={autoStart || undefined}
+                  // 목표 마감은 프로젝트 마감을 넘지 않는다 (REBUILD 6 날짜 범위)
+                  max={project?.endDate || undefined}
+                  onChange={(endDate) => update({ endDate })}
+                />
+              }
+              // 「지남」은 마감 아래만 (CHANGES-1201 D)
+              endHelp={
+                stats.lateDays != null ? (
+                  <span className="inline-flex items-center gap-1 text-[var(--bad)]">
+                    <CircleAlert size={12} aria-hidden />
+                    {stats.lateDays}일 지났어요
                   </span>
-                ) : null}
-              </button>
-              <Popover
-                isOpen={isPeriodOpen}
-                onClose={() => setIsPeriodOpen(false)}
-                anchorRef={periodRef}
-                title="기간"
-                width={320}
-              >
-                <div className="grid grid-cols-2 gap-3 p-2">
-                  <Field label="시작일">
-                    <DateField
-                      label="시작일"
-                      value={draft.startDate}
-                      // 목표 시작은 프로젝트 시작 ~ 목표 마감 사이 (REBUILD 6 날짜 범위)
-                      min={project?.startDate || undefined}
-                      max={draft.endDate || project?.endDate || undefined}
-                      onChange={(startDate) =>
-                        update({
-                          startDate,
-                          endDate:
-                            draft.endDate && startDate && draft.endDate < startDate
-                              ? ""
-                              : draft.endDate,
-                        })
-                      }
-                    />
-                  </Field>
-                  <Field label="마감일">
-                    <DateField
-                      label="마감일"
-                      value={draft.endDate}
-                      min={draft.startDate || undefined}
-                      // 목표 마감은 프로젝트 마감을 넘지 않는다 (REBUILD 6 날짜 범위)
-                      max={project?.endDate || undefined}
-                      onChange={(endDate) => update({ endDate })}
-                    />
-                  </Field>
-                </div>
-              </Popover>
-            </PropertyRow>
+                ) : null
+              }
+            />
 
             <TagPicker
               // 프로젝트 태그에 없는 기존 태그도 보이게 한다 (빼려면 눌러야 하므로)
@@ -397,7 +388,12 @@ export default function GoalDetailDrawer({ goal, tasks, onClose }: GoalDetailDra
             </Field>
 
             <div className="flex flex-col gap-1">
-              <strong className="text-sm">태스크 {ownTasks.length}</strong>
+              <strong className="flex items-center gap-2 text-sm">
+                태스크
+                <span className="text-xs font-normal text-[var(--t3)] tabular-nums">
+                  {stats.done} / {stats.total} 완료 · {stats.percent}%
+                </span>
+              </strong>
               <ul>
                 {ownTasks.map((task) => {
                   const late = getTaskLateDays(
@@ -472,15 +468,5 @@ export default function GoalDetailDrawer({ goal, tasks, onClose }: GoalDetailDra
         }}
       />
     </>
-  );
-}
-
-/** 상세 드로어 속성 줄 (보드 04-b): 라벨 72 · 14 --t2 | 값은 줄 끝까지 (REBUILD 4-3) */
-function PropertyRow({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="flex min-h-10 items-center gap-3">
-      <span className="w-18 shrink-0 text-sm text-[var(--t2)]">{label}</span>
-      <div className="min-w-0 flex-1">{children}</div>
-    </div>
   );
 }

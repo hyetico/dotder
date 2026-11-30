@@ -22,6 +22,8 @@ type DateFieldProps = {
   invalid?: boolean;
   /** 바꿀 수 없는 칸 (보드 03-g 「지금 마감일」) */
   disabled?: boolean;
+  /** 비었을 때 글 (기본 「YYYY.MM.DD」). 예: 태스크 시작일 「시작 전」 (CHANGES-1201 D) */
+  placeholder?: string;
   /** 마감일 연동으로 잠긴 칸 (보드 DL-W-02 · 08): 비활성 + 달력 대신 연결 아이콘 14 */
   linked?: boolean;
   /** field: 입력칸 · row: 상세 드로어 속성 줄(테두리 없음 · 요일 붙임 · 보드 05-b) */
@@ -51,6 +53,7 @@ export default function DateField({
   invalid = false,
   disabled = false,
   linked = false,
+  placeholder = "YYYY.MM.DD",
   variant = "field",
   trailing,
   id,
@@ -125,7 +128,7 @@ export default function DateField({
             ? variant === "row"
               ? `${formatDate(value)} (${WEEKDAYS[selected?.getDay() ?? 0]})`
               : formatDate(value)
-            : "YYYY.MM.DD"}
+            : placeholder}
         </span>
         {variant === "row" && trailing ? (
           <span className="ml-auto text-xs whitespace-nowrap">{trailing}</span>

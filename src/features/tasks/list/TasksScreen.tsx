@@ -688,7 +688,6 @@ function TasksBody({ scope }: { scope: TasksScope }) {
             setOpenTaskId(null);
             clearQuery();
           }}
-          onToggleDone={handlers.onToggleDone}
           onDelete={handlers.onDelete}
         />
       </div>

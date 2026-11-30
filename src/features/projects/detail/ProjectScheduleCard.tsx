@@ -689,7 +689,6 @@ export default function ProjectScheduleCard({
         projectName={project.name}
         goals={goals}
         onClose={() => setOpenTaskId(null)}
-        onToggleDone={() => setOpenTaskId(null)}
         onDelete={() => setOpenTaskId(null)}
       />
     </section>
