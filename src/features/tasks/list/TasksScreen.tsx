@@ -185,13 +185,6 @@ function TasksBody({ scope }: { scope: TasksScope }) {
     return true;
   });
 
-  const lateCount = tasks.filter(
-    (task) =>
-      getTaskLateDays(task, today, statusOfProject(task.projectId), dueFallback.task(task)) != null,
-  ).length;
-  const todayCount = tasks.filter(
-    (task) => task.status !== "DONE" && task.dueDate === today,
-  ).length;
   const visible = tasks
     .filter((task) => projectFilter === "all" || task.projectId === projectFilter)
     .filter(
@@ -262,7 +255,8 @@ function TasksBody({ scope }: { scope: TasksScope }) {
     !isLoading && !isProjectsLoading && projects.length === 0 && allTasks.length === 0;
   const refresh = () => queryClient.invalidateQueries({ queryKey: projectQueryKeys.all });
 
-  usePageMeta("태스크", `오늘 할 일 ${todayCount}개`);
+  // 태블릿 · 모바일 헤더도 요약 없이 (F-2 · 보드 PR-LT-10 · PR-LM-10)
+  usePageMeta("태스크");
 
   const handlers: TaskViewHandlers = {
     selectedTaskId: openTaskId,
@@ -352,22 +346,8 @@ function TasksBody({ scope }: { scope: TasksScope }) {
           </Button>
         </HeaderActions>
 
-        <PageTitle
-          className="max-lg:hidden"
-          summary={
-            <>
-              오늘 할 일 {todayCount}개
-              {lateCount > 0 ? (
-                <>
-                  {" · "}
-                  <span className="text-[var(--bad)]">마감 지남 {lateCount}개</span>
-                </>
-              ) : null}
-            </>
-          }
-        >
-          태스크
-        </PageTitle>
+        {/* 제목 아래 숫자 요약 줄은 뺐다 (F-2 · 보드 PR-LW-10) */}
+        <PageTitle className="max-lg:hidden">태스크</PageTitle>
 
         <Tabs
           label="태스크 범위"

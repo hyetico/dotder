@@ -541,24 +541,12 @@ export function TaskListView({
                 handlers.dueFallbackOf?.(task),
               ) === bucket.key,
           ),
-          canAdd: bucket.key !== "done",
+          // 묶음 머리 ＋는 오늘 · 이번 주 · 나중만 (F-4)
+          canAdd: bucket.key !== "done" && bucket.key !== "late",
         }));
 
   return (
     <div className="flex flex-col gap-3 lg:gap-6">
-      {showProject ? (
-        // 열 제목 헤더 줄 (보드 10h1 A안): 36 · --s2 · 테두리 · 모서리 8 · 12 굵게 --t2.
-        // 테두리 1 + 좌우 12라 아래 묶음 카드(테두리 1) 속 줄과 열 위치가 같다
-        <div className="flex h-9 items-center gap-3 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--s2)] px-3 text-xs font-semibold text-[var(--t2)] max-lg:hidden">
-          <span className="w-4.5" />
-          <span className="flex-1">태스크</span>
-          <span className="w-55 max-xl:hidden">프로젝트</span>
-          <span className="w-37.5 max-xl:hidden">목표</span>
-          <span className="w-25">마감</span>
-          <span className="w-15">우선</span>
-          <span className="w-7" />
-        </div>
-      ) : null}
       {groups
         .filter((group) => group.items.length > 0)
         .map((group) => {

@@ -308,22 +308,8 @@ function GoalsBody({ scope }: { scope: GoalsScope }) {
         </Button>
       </HeaderActions>
 
-      <PageTitle
-        className="max-lg:hidden"
-        summary={
-          <>
-            {subtitle}
-            {lateCount > 0 ? (
-              <>
-                {" · "}
-                <span className="text-[var(--bad)]">{lateCount}개 마감 지남</span>
-              </>
-            ) : null}
-          </>
-        }
-      >
-        목표
-      </PageTitle>
+      {/* 제목 아래 숫자 요약 줄은 뺐다 (F-2 · 보드 PR-LW-09) */}
+      <PageTitle className="max-lg:hidden">목표</PageTitle>
 
       <Tabs
         label="목표 범위"
