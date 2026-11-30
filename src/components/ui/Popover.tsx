@@ -55,12 +55,14 @@ type PopoverProps = {
   anchorRef: RefObject<HTMLElement | null>;
   /** 읽는 이름. 모바일 시트에서는 제목으로 보인다 */
   title: string;
-  /** 폭: 메뉴 220(기본) · 정렬 · 묶기 200 · 필터 280 · 달력 282 · 프로젝트 고르기 300(보드 10-d) · 메인 프로젝트 바꾸기 320 · "anchor"는 기준 요소 폭 */
+  /** 폭: 메뉴 220(기본) · 정렬 · 묶기 200 · 필터 280 · 달력 282 · 프로젝트 고르기 300(보드 10-d) · 프로젝트 전환 320 · "anchor"는 기준 요소 폭 */
   width?: 200 | 220 | 280 | 282 | 300 | 320 | 340 | "anchor";
   /** 기준 요소의 왼쪽(기본) · 오른쪽 끝 · 가운데에 맞춘다 (가운데: 즐겨찾기 추가 카드의 + 아이콘 아래) */
   align?: "start" | "end" | "center";
   /** 역할. 메뉴면 "menu" */
   role?: "menu" | "dialog" | "listbox";
+  /** 기준 요소와 띄우는 거리. 기본 6, 사이드바 메인 칸에 붙는 프로젝트 전환은 4 (보드 CC-W-01) */
+  gap?: 4 | 6;
   /** 모바일 시트에서 줄을 좌우 8씩 넓힌다 (보드 M 01-j). ⋯ 메뉴 시트는 넓히지 않는다 (보드 M 03-e) */
   sheetBleed?: boolean;
   children: ReactNode;
@@ -95,6 +97,7 @@ export default function Popover({
   width = 220,
   align = "start",
   role = "dialog",
+  gap = GAP,
   sheetBleed = true,
   children,
 }: PopoverProps) {
@@ -118,6 +121,7 @@ export default function Popover({
       width={width}
       align={align}
       role={role}
+      gap={gap}
     >
       {children}
     </FloatingPanel>
@@ -131,8 +135,10 @@ function FloatingPanel({
   width,
   align,
   role,
+  gap,
   children,
-}: Omit<PopoverProps, "isOpen"> & Required<Pick<PopoverProps, "width" | "align" | "role">>) {
+}: Omit<PopoverProps, "isOpen"> &
+  Required<Pick<PopoverProps, "width" | "align" | "role" | "gap">>) {
   const panelRef = useRef<HTMLDivElement>(null);
   const [place, setPlace] = useState<{ top: number; left: number; width?: number } | null>(null);
   const isTop = useLayer({
@@ -170,10 +176,10 @@ function FloatingPanel({
             ? anchor.left + anchor.width / 2 - panelWidth / 2
             : anchor.left;
       left = Math.max(EDGE, Math.min(left, window.innerWidth - panelWidth - EDGE));
-      let top = anchor.bottom + GAP;
+      let top = anchor.bottom + gap;
 
       if (top + panelHeight > window.innerHeight - EDGE) {
-        top = Math.max(EDGE, anchor.top - panelHeight - GAP);
+        top = Math.max(EDGE, anchor.top - panelHeight - gap);
       }
 
       const nextWidth = width === "anchor" ? anchor.width : undefined;
@@ -207,7 +213,7 @@ function FloatingPanel({
       window.removeEventListener("scroll", update, true);
       document.removeEventListener("pointerdown", handlePointerDown);
     };
-  }, [align, anchorRef, width]);
+  }, [align, anchorRef, gap, width]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {

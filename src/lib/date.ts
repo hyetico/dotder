@@ -148,6 +148,27 @@ export function getDayDelta(fromDate: string, toDate: string) {
 }
 
 /**
+ * 날짜 키에 날수를 더한다 (마감일 「함께 미루기」).
+ *
+ * @param value - `YYYY-MM-DD`
+ * @param days - 더할 날수. 음수면 당긴다
+ * @returns 새 `YYYY-MM-DD`. 읽을 수 없으면 받은 값 그대로
+ *
+ * @example
+ * addDaysToKey("2026-09-01", 110) // "2026-12-20"
+ */
+export function addDaysToKey(value: string, days: number) {
+  const date = parseDateKey(value);
+
+  if (!date) {
+    return value;
+  }
+
+  date.setDate(date.getDate() + days);
+  return toDateKey(date);
+}
+
+/**
  * 지난 시각을 `n분 전`처럼 상대 시간으로 바꾼다.
  *
  * 1분 미만은 `방금 전`, 하루 미만은 분·시간, 하루 지나면 `어제`, 그 이상은 날짜로 보여준다.

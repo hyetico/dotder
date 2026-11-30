@@ -19,6 +19,8 @@ type QuickAddInputProps = {
   /** field: 입력칸 모양 · row: 테두리 없는 줄(md 40 목표 상세 태스크 목록 · sm 24 메모 카드 · 보드 04-b · 07) */
   variant?: "field" | "row";
   inputRef?: Ref<HTMLInputElement>;
+  /** 잠금 안내. 넘기면 흐리게 막고(`aria-disabled` · 읽기만) 올리면 이 글을 툴팁으로 (지연 · 보류 프로젝트) */
+  lockedTip?: string;
   className?: string;
 };
 
@@ -36,14 +38,17 @@ export default function QuickAddInput({
   size = "md",
   variant = "field",
   inputRef,
+  lockedTip,
   className,
 }: QuickAddInputProps) {
   const [value, setValue] = useState("");
 
   return (
     <label
+      data-tip={lockedTip}
       className={cn(
         "flex w-full min-w-0 items-center gap-2 text-sm text-[var(--text)]",
+        lockedTip && "opacity-40",
         variant === "row"
           ? cn(
               "rounded-[var(--radius-xs)] focus-within:bg-[var(--s2)]",
@@ -62,6 +67,8 @@ export default function QuickAddInput({
         ref={inputRef}
         value={value}
         aria-label={ariaLabel}
+        aria-disabled={lockedTip ? true : undefined}
+        readOnly={Boolean(lockedTip)}
         placeholder={placeholder}
         onChange={(event) => setValue(event.target.value)}
         onKeyDown={(event) => {
@@ -72,6 +79,10 @@ export default function QuickAddInput({
 
           event.preventDefault();
           const text = value.trim();
+
+          if (lockedTip) {
+            return;
+          }
 
           if (text) {
             onSubmit(text);

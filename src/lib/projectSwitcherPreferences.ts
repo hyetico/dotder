@@ -279,6 +279,26 @@ export function toggleFavoriteProjectId(projectId: number) {
 }
 
 /**
+ * 메인 프로젝트를 즐겨찾기에서 뺀다. 메인은 즐겨찾기에 넣지 않는다 (CHANGES-1130 K · 보드 MM-W-03).
+ *
+ * 메인으로 정할 때와, 둘 다인 저장 데이터를 불러올 때 부른다. 없으면 아무것도 하지 않는다.
+ *
+ * @param mainProjectId - 메인 프로젝트 id. 없으면 null
+ */
+export function removeMainFromFavorites(mainProjectId: number | null | undefined) {
+  if (mainProjectId == null) {
+    return;
+  }
+  const current = getFavoriteProjectIds();
+  if (current.includes(mainProjectId)) {
+    writeIds(
+      favoritesKey(),
+      current.filter((id) => id !== mainProjectId),
+    );
+  }
+}
+
+/**
  * setFavoriteProjectIds
  *
  * 즐겨찾기 프로젝트 목록을 한 번에 저장합니다.

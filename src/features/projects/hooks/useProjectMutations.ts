@@ -12,6 +12,7 @@ import {
   duplicateProject,
   restoreDeletedProject,
   setMainProject,
+  setProjectStatus,
   setProjectArchived,
   updateProject,
 } from "@/features/projects/api/projects";
@@ -90,6 +91,15 @@ export function useProjectMutations() {
     },
   });
 
+  const statusMutation = useMutation({
+    mutationFn: ({ projectId, status }: { projectId: number; status: Project["status"] }) =>
+      setProjectStatus(projectId, status),
+
+    onSuccess: async () => {
+      await invalidateProjects();
+    },
+  });
+
   const mainProjectMutation = useMutation({
     mutationFn: async ({ projectId, isMain }: { projectId: number; isMain: boolean }) => {
       if (isMain) {
@@ -119,6 +129,8 @@ export function useProjectMutations() {
   });
 
   return {
+    /** 상태만 바꾼다 ([진행 재개] · 완료). 완료면 메인도 해제 */
+    setProjectStatusAsync: statusMutation.mutateAsync,
     /** 메인 지정(`isMain: true`) · 해제 */
     setMainProjectAsync: mainProjectMutation.mutateAsync,
     /** 삭제 되돌리기 */

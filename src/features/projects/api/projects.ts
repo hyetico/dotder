@@ -1,14 +1,18 @@
 import { getGoals, removeGoalsOfProject, restoreGoals } from "@/features/goals/api/goals";
 import { getMemos, removeMemosOfProject, restoreMemos } from "@/features/memos/api/memos";
+import { syncLinkedDueDates } from "@/features/projects/api/dueLink";
 import { decodeActivityCounts, type ActivityDay } from "@/features/projects/utils/activityMosaic";
 import { getProjectInitial } from "@/features/projects/utils/projectDisplay";
 import {
+  canBeMainProject,
   enrichProject,
   getProjectDaysAfterEnd,
+  MAIN_ONLY_IN_PROGRESS_TIP,
   resolveProjectStatus,
 } from "@/features/projects/utils/projectUtils";
 import { getTasks, removeTasksOfProject, restoreTasks } from "@/features/tasks/api/tasks";
 
+import { toDateKey } from "@/lib/date";
 import { MOCK_ACTIVITY_FROM, mockProjectActivity } from "@/lib/mock/projectActivity";
 import {
   getProjectDeadlineChanges,
@@ -22,6 +26,7 @@ import {
   type ProjectHistoryEntry,
 } from "@/lib/mock/projectHistory";
 import { mockProjects } from "@/lib/mock/projects";
+import { removeMainFromFavorites } from "@/lib/projectSwitcherPreferences";
 import {
   activityMarks,
   countActivity,
@@ -300,6 +305,10 @@ export async function updateProject(
   }
 
   mockProjects[projectIndex] = { ...updatedProject, updatedAt: new Date().toISOString() };
+  // 마감일을 연동한 목표 · 태스크도 같이 바뀐다 (CHANGES-1130 L)
+  if (currentProject.endDate !== updatedProject.endDate) {
+    syncLinkedDueDates();
+  }
   // 상태 · 마감 변경도 edit. 완료로 바꾼 저장만 done
   recordActivity({
     projectId: updatedProject.id,
@@ -384,13 +393,69 @@ export async function setMainProject(projectId: number): Promise<Project> {
     throw new Error("프로젝트를 찾을 수 없습니다.");
   }
 
+  // 진행 중인 프로젝트만 메인 (CHANGES-1130 E)
+  if (!canBeMainProject({ ...targetProject, status: resolveProjectStatus(targetProject) })) {
+    throw new Error(MAIN_ONLY_IN_PROGRESS_TIP);
+  }
+
   mockProjects.forEach((project) => {
     project.isMain = project.id === projectId;
   });
+  // 메인으로 정하면 즐겨찾기에서 저절로 빠진다 (CHANGES-1130 K · 보드 MM-W-03)
+  removeMainFromFavorites(projectId);
 
   await saveData();
 
   return targetProject;
+}
+
+/**
+ * 상태만 바꾼다 (상세 안내 띠 [진행 재개] · 완료 확인창). 상태 기록 · 활동을 남긴다.
+ *
+ * 완료로 바꾸면 완료 시각을 적고, 메인이었으면 메인에서 해제한다 (CHANGES-1130 D · E).
+ *
+ * @param projectId - 바꿀 프로젝트
+ * @param status - 새 상태
+ */
+export async function setProjectStatus(projectId: number, status: Project["status"]) {
+  await ensureDataLoaded();
+  const index = mockProjects.findIndex((project) => project.id === projectId);
+
+  if (index === -1) {
+    throw new Error("프로젝트를 찾을 수 없습니다.");
+  }
+
+  const current = mockProjects[index];
+
+  if (current.status === status) {
+    return current;
+  }
+
+  recordProjectHistory({
+    projectId,
+    kind: "status",
+    target: "project",
+    from: current.status,
+    to: status,
+  });
+  const isDone = status === "DONE";
+  mockProjects[index] = {
+    ...current,
+    status,
+    isStatusManual: true,
+    completedAt: isDone ? (current.completedAt ?? toDateKey(new Date())) : current.completedAt,
+    isMain: isDone ? false : current.isMain,
+    updatedAt: new Date().toISOString(),
+  };
+  recordActivity({
+    projectId,
+    target: "project",
+    id: projectId,
+    action: isDone ? "done" : "edit",
+  });
+  await saveData();
+
+  return mockProjects[index];
 }
 
 export async function clearMainProject(): Promise<void> {

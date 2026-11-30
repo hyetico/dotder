@@ -1,0 +1,102 @@
+/**
+ * develop 대비 src/app/globals.css 의 CSS 변수(--로 시작)가 새로 생기거나 값이 바뀌었는지 검사한다.
+ *
+ * 색 · 간격 · 글자 크기 토큰은 디자인 기준(design/boards/ · design/boards/docs/)에서만 정한다 (CLAUDE.md
+ * 「디자인 기준 밖 구현 금지」). 하나라도 생기거나 바뀌면 목록을 보여 주고 1로 끝난다.
+ * 지워진 변수는 알려 주기만 한다.
+ *
+ * 비교 기준은 `DESIGN_CHECK_BASE`(기본 develop, 없으면 origin/develop).
+ *
+ * @example
+ * npm run design:check
+ */
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+
+const FILE = "src/app/globals.css";
+
+function git(args) {
+  return execFileSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+}
+
+function resolveBase() {
+  const candidates = [process.env.DESIGN_CHECK_BASE, "develop", "origin/develop"].filter(Boolean);
+  for (const ref of candidates) {
+    try {
+      git(["rev-parse", "--verify", `${ref}^{commit}`]);
+      return ref;
+    } catch {
+      // 다음 후보
+    }
+  }
+  throw new Error(`비교할 브랜치를 찾지 못했어요: ${candidates.join(", ")}`);
+}
+
+/** 블록(선택자 · @media) 경로를 앞에 붙인 「경로 › --이름」 → 값 */
+function collectVars(css) {
+  const source = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  const vars = new Map();
+  const stack = [];
+  let buffer = "";
+  for (const ch of source) {
+    if (ch === "{") {
+      stack.push(buffer.trim().replace(/\s+/g, " "));
+      buffer = "";
+    } else if (ch === "}") {
+      readDeclarations(buffer, stack, vars);
+      stack.pop();
+      buffer = "";
+    } else if (ch === ";") {
+      readDeclarations(buffer + ";", stack, vars);
+      buffer = "";
+    } else {
+      buffer += ch;
+    }
+  }
+  return vars;
+}
+
+function readDeclarations(text, stack, vars) {
+  const match = text.trim().match(/^(--[\w-]+)\s*:\s*([\s\S]*?);?$/);
+  if (!match) return;
+  const base = `${stack.join(" › ")} › ${match[1]}`;
+  let key = base;
+  for (let n = 2; vars.has(key); n += 1) key = `${base} #${n}`;
+  vars.set(key, match[2].trim().replace(/\s+/g, " "));
+}
+
+const base = resolveBase();
+let before = "";
+try {
+  before = git(["show", `${base}:${FILE}`]);
+} catch {
+  before = "";
+}
+const prev = collectVars(before);
+const next = collectVars(readFileSync(FILE, "utf8"));
+
+const added = [...next].filter(([key]) => !prev.has(key));
+const changed = [...next].filter(([key, value]) => prev.has(key) && prev.get(key) !== value);
+const removed = [...prev].filter(([key]) => !next.has(key));
+
+if (removed.length) {
+  console.log(`지워진 변수 ${removed.length}개 (실패 아님):`);
+  for (const [key] of removed) console.log(`  - ${key}`);
+}
+
+if (!added.length && !changed.length) {
+  console.log(`design:check 통과 — ${FILE} 변수 변경 없음 (기준 ${base})`);
+  process.exit(0);
+}
+
+console.error(`design:check 실패 — ${FILE} 변수가 ${base}와 달라요.`);
+if (added.length) {
+  console.error(`새로 생김 ${added.length}개:`);
+  for (const [key, value] of added) console.error(`  + ${key}: ${value}`);
+}
+if (changed.length) {
+  console.error(`값이 바뀜 ${changed.length}개:`);
+  for (const [key, value] of changed) console.error(`  ~ ${key}: ${prev.get(key)} → ${value}`);
+}
+console.error("디자인 기준에 있는 값인지 확인하고, 없으면 「정할 것」으로 올려 주세요.");
+process.exit(1);

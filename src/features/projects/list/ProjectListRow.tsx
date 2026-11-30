@@ -5,7 +5,7 @@ import Link from "next/link";
 import Badge from "@/components/ui/Badge";
 import ProjectMarker from "@/components/ui/ProjectMarker";
 
-import { PROJECT_STATUS_TONE, getLateDays } from "@/features/projects/list/ProjectCard";
+import { PROJECT_STATUS_TONE, getProjectDelayMark } from "@/features/projects/list/ProjectCard";
 import ProjectCardMenu from "@/features/projects/list/ProjectCardMenu";
 import { getProjectStatusLabel } from "@/features/projects/utils/projectUtils";
 
@@ -20,7 +20,7 @@ import type { ProjectListItem } from "@/features/projects/types/project";
  * 모바일은 마감 · 태스크를 뺀다.
  */
 export default function ProjectListRow({ project }: { project: ProjectListItem }) {
-  const lateDays = getLateDays(project);
+  const mark = getProjectDelayMark(project);
 
   return (
     <li
@@ -46,7 +46,7 @@ export default function ProjectListRow({ project }: { project: ProjectListItem }
         </Badge>
       </span>
       <span className="flex w-22 shrink-0 justify-end max-md:w-auto">
-        {lateDays != null ? <Badge tone="bad">{lateDays}일 지연</Badge> : null}
+        {mark ? <Badge tone={mark.tone}>{mark.label}</Badge> : null}
       </span>
       <span className="relative z-10 shrink-0">
         <ProjectCardMenu project={project} />

@@ -24,19 +24,114 @@ export function getProjectVisualStatus(
   return status;
 }
 
-export const holdAddNoticeMessage =
-  "보류 중인 프로젝트에는 목표 · 태스크를 추가할 수 없어요. 상태를 바꾸면 추가할 수 있어요.";
+/**
+ * 새 목표 · 태스크를 막는 까닭을 툴팁 글로 돌려준다 (CHANGES-1130 B · 상태표 ST-T-01 · docs/03 Notice).
+ *
+ * 보류 · 완료 · 지연(진행 중인데 마감이 지남) · 마감이 지난 계획이면 막는다. 메모 → 목표 · 태스크 바꾸기도 같이 막는다.
+ *
+ * @param project - 프로젝트. 없으면 막지 않는다
+ * @returns 막으면 툴팁 글, 아니면 undefined
+ */
+export function getProjectAddLockTip(
+  project: Pick<Project, "status" | "endDate"> | null | undefined,
+  today: Date = new Date(),
+): string | undefined {
+  if (!project) {
+    return undefined;
+  }
+  if (project.status === "ON_HOLD") {
+    return "보류 중인 프로젝트에는 추가할 수 없어요";
+  }
+  if (project.status === "DONE") {
+    return "완료한 프로젝트에는 추가할 수 없어요";
+  }
+  if (isProjectDelayed(project, today)) {
+    return "지연된 프로젝트에는 추가할 수 없어요";
+  }
+  if (project.status === "PLANNED" && getProjectDaysAfterEnd(project.endDate, today) > 0) {
+    return "마감일이 지난 프로젝트에는 추가할 수 없어요";
+  }
+  return undefined;
+}
+
+/** 보류 프로젝트의 목표 · 태스크를 고치려 할 때 툴팁 (docs/03 Notice) */
+export const HOLD_EDIT_LOCK_TIP = "보류 중인 프로젝트에서는 고칠 수 없어요";
 
 /**
- * canAddProjectItems
+ * 이미 있는 목표 · 태스크를 고칠 수 없는 프로젝트인지 확인한다 (상태표 ST-T-01 「수정 · 완료」).
  *
- * 보류 중인 프로젝트에는 목표와 태스크를 추가할 수 없는지 확인합니다.
- *
- * @param status - 프로젝트 상태. 프로젝트가 없으면 추가할 수 있습니다.
- * @returns 추가할 수 있으면 true
+ * 보류 · 완료 프로젝트는 보기만 한다 — 체크 · 상태 · 이름 · 설명 · 태그 · 우선순위 · 마감 · 삭제 모두. 프로젝트가 없으면 잠그지 않는다.
  */
-export function canAddProjectItems(status?: ProjectStatus | null) {
-  return status !== "ON_HOLD";
+export function isProjectItemsLocked(project: Pick<Project, "status"> | null | undefined) {
+  return project?.status === "ON_HOLD" || project?.status === "DONE";
+}
+
+/**
+ * 목표 · 태스크 수정을 막는 툴팁 글. 보류만 문구가 있다 (완료는 안내 띠가 읽기만이라고 알린다).
+ */
+export function getProjectEditLockTip(project: Pick<Project, "status"> | null | undefined) {
+  return project?.status === "ON_HOLD" ? HOLD_EDIT_LOCK_TIP : undefined;
+}
+
+/**
+ * 지금 상태에서 다른 상태로 바꿀 수 있는지 확인한다 (CHANGES-1130 H · 상태표 ST-T-01 「상태 바꾸기」).
+ *
+ * 진행 중(지연 포함) · 보류 → 계획 ✕ · 메인은 보류 ✕ · 완료 → 어디로도 ✕. 고를 수 없는 상태는 상태 칸에서 흐리게.
+ *
+ * @param from - 지금 저장된 상태
+ * @param to - 바꿀 상태
+ * @param isMain - 메인 프로젝트인지
+ *
+ * @example
+ * canChangeProjectStatus("IN_PROGRESS", "PLANNED", false) // false
+ */
+export function canChangeProjectStatus(from: ProjectStatus, to: ProjectStatus, isMain: boolean) {
+  if (from === to) {
+    return true;
+  }
+  if (from === "DONE" || to === "PLANNED") {
+    return false;
+  }
+  return !(to === "ON_HOLD" && isMain);
+}
+
+/**
+ * 상태 칸에서 고를 수 없는 칸의 까닭 툴팁 (CHANGES-1130 M 3 · 7 · 보드 EX-W-05).
+ *
+ * @param from - 지금 저장된 상태
+ * @param to - 막힌 칸의 상태
+ * @param isMain - 메인 프로젝트인지
+ * @returns 막힌 까닭. 고를 수 있으면 undefined
+ */
+export function getProjectStatusLockTip(
+  from: ProjectStatus,
+  to: ProjectStatus,
+  isMain: boolean,
+): string | undefined {
+  if (canChangeProjectStatus(from, to, isMain)) {
+    return undefined;
+  }
+  if (to === "PLANNED") {
+    return from === "ON_HOLD"
+      ? "한 번 시작한 프로젝트는 계획으로 되돌릴 수 없어요"
+      : "진행 중인 프로젝트는 계획으로 돌릴 수 없어요";
+  }
+  if (to === "ON_HOLD" && isMain) {
+    return "메인 프로젝트는 보류할 수 없어요";
+  }
+  return undefined;
+}
+
+/** 메인으로 고를 수 없을 때 툴팁 (CHANGES-1130 E) */
+export const MAIN_ONLY_IN_PROGRESS_TIP = "진행 중인 프로젝트만 메인으로 지정할 수 있어요";
+
+/**
+ * 메인 프로젝트가 될 수 있는지 확인한다 (CHANGES-1130 E).
+ *
+ * 진행 중(지연 포함)이고 보관하지 않은 프로젝트만. 계획 · 보류 · 완료 · 보관은 안 된다.
+ */
+export function canBeMainProject(project: Pick<Project, "status" | "archivedAt">) {
+  return project.status === "IN_PROGRESS" && !project.archivedAt;
 }
 
 export function getProjectStatusLabel(status: ProjectStatusColorKey) {

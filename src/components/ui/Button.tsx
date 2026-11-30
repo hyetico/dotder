@@ -17,14 +17,19 @@ type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"> & {
   iconOnly?: boolean;
   /** 툴팁 글. 호버 · 키보드 초점 때만 보이고 터치 기기에서는 숨긴다. 예: "닫기 · Esc" */
   tip?: string;
-  /** 툴팁 자리. `right`는 오른쪽 · 세로 가운데 (접힌 사이드바 · REBUILD 6) */
-  tipSide?: "right";
+  /** 툴팁 자리. `right`는 오른쪽 · 세로 가운데 (접힌 사이드바 · REBUILD 6), `bottom`은 바로 아래 가운데 (프로젝트 전환 왕관) */
+  tipSide?: "right" | "bottom";
   /** 넘기면 `<a>`(next/link)로 그린다 */
   href?: string;
   /** 시트 푸터처럼 남은 폭을 채운다 */
   grow?: boolean;
   /** 아직 동작이 없는 버튼. 흐리게 막고 올리거나 초점이 가면 「준비 중」 툴팁 (11.25) */
   pending?: boolean;
+  /**
+   * 잠금 안내. 넘기면 못 누르는 버튼(40% · `aria-disabled`)으로 그리고, 감싼 칸이 이 글을 툴팁으로 띄운다.
+   * 예: 「지연된 프로젝트에는 추가할 수 없어요」 (CHANGES-1130 B)
+   */
+  lockedTip?: string;
   ref?: Ref<HTMLButtonElement>;
   children?: ReactNode;
 };
@@ -53,7 +58,7 @@ const variantClassName: Record<ButtonVariant, string> = {
     "border-[var(--btn-primary)] bg-[var(--btn-primary)] text-[var(--btn-primary-fg)] hover:border-[var(--btn-primary-h)] hover:bg-[var(--btn-primary-h)] disabled:border-[var(--s3)] disabled:bg-[var(--s3)] disabled:text-[var(--t4)] aria-disabled:border-[var(--s3)] aria-disabled:bg-[var(--s3)] aria-disabled:text-[var(--t4)]",
   secondary:
     "border-[var(--border)] bg-[var(--surface)] text-[var(--text)] hover:border-[var(--btn-secondary-line-h)] hover:bg-[var(--s2)] active:bg-[var(--s3)] disabled:opacity-40 aria-disabled:opacity-40",
-  // 보조 버튼 모양 + 빨간 글자 (보드 02-c 「즐겨찾기에서 빼기」)
+  // 보조 버튼 모양 + 빨간 글자 (보드 02-c 「즐겨찾기 해제」)
   secondaryDanger:
     "border-[var(--border)] bg-[var(--surface)] text-[var(--bad)] hover:border-[var(--btn-secondary-line-h)] hover:bg-[var(--s2)] active:bg-[var(--s3)] disabled:opacity-40 aria-disabled:opacity-40",
   ghost:
@@ -107,6 +112,7 @@ export default function Button({
   href,
   grow = false,
   pending = false,
+  lockedTip,
   className,
   type = "button",
   ref,
@@ -117,10 +123,14 @@ export default function Button({
   // aria-disabled 버튼은 Tab으로 들어오지 않고 눌러도 아무 일 없다 (40%는 모양 클래스가 맡음)
   const isAriaDisabled = props["aria-disabled"] === true || props["aria-disabled"] === "true";
 
-  if (pending) {
+  if (pending || lockedTip) {
     // 막힌 버튼은 호버를 받지 못해 툴팁은 감싼 칸이 띄운다
     return (
-      <span data-tip={PENDING_TIP} className={cn("inline-flex", grow && "flex-1")}>
+      <span
+        data-tip={lockedTip ?? PENDING_TIP}
+        data-tip-side={tipSide}
+        className={cn("inline-flex", grow && "flex-1")}
+      >
         <button
           ref={ref}
           type="button"

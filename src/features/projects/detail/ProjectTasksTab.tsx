@@ -26,7 +26,15 @@ import Segmented from "@/components/ui/Segmented";
 import { useToast } from "@/components/ui/Toast";
 
 import { TOAST_TEXT } from "@/content/ui";
-import { getTaskLateDays } from "@/features/projects/detail/projectOverviewModel";
+import {
+  getTaskLateDays,
+  makeDueFallbackLookup,
+} from "@/features/projects/detail/projectOverviewModel";
+import {
+  getProjectAddLockTip,
+  getProjectEditLockTip,
+  isProjectItemsLocked,
+} from "@/features/projects/utils/projectUtils";
 import TaskAddDrawer from "@/features/tasks/drawers/TaskAddDrawer";
 import TaskDetailDrawer from "@/features/tasks/drawers/TaskDetailDrawer";
 import { useTaskMutations } from "@/features/tasks/hooks/useTaskMutations";
@@ -83,6 +91,8 @@ export default function ProjectTasksTab({ project, goals, tasks, today }: Projec
   const [priorities, setPriorities] = useState<TaskPriority[]>([]);
   const [panel, setPanel] = useState<"goal" | "filter" | null>(null);
   const [month, setMonth] = useState((project.startDate || today).slice(0, 7));
+  // 지연 · 보류 프로젝트에는 새 태스크를 막는다 (CHANGES-1130 B)
+  const addLockTip = getProjectAddLockTip(project);
   const [addPreset, setAddPreset] = useState<{ status?: TaskStatus; dueDate?: string } | null>(
     null,
   );
@@ -116,6 +126,10 @@ export default function ProjectTasksTab({ project, goals, tasks, today }: Projec
   const refresh = () => queryClient.invalidateQueries({ queryKey: projectQueryKeys.all });
 
   const handlers: TaskViewHandlers = {
+    projectStatusOf: () => project.status,
+    dueFallbackOf: (task) => makeDueFallbackLookup([project], goals).task(task),
+    editLockOf: () =>
+      isProjectItemsLocked(project) ? { tip: getProjectEditLockTip(project) } : null,
     onOpen: (task) => setOpenTaskId(task.id),
     onToggleDone: (task) => {
       const isCompleting = task.status !== "DONE";
@@ -142,6 +156,7 @@ export default function ProjectTasksTab({ project, goals, tasks, today }: Projec
         });
       }),
     onAdd: (preset) => setAddPreset(preset),
+    addLockTip,
   };
 
   return (
@@ -241,7 +256,7 @@ export default function ProjectTasksTab({ project, goals, tasks, today }: Projec
               필터{priorities.length ? ` ${priorities.length}` : ""}
             </Button>
           )}
-          <Button size="sm" onClick={() => setAddPreset({})}>
+          <Button size="sm" lockedTip={addLockTip} onClick={() => setAddPreset({})}>
             <Plus size={16} aria-hidden />
             추가
           </Button>
@@ -275,7 +290,7 @@ export default function ProjectTasksTab({ project, goals, tasks, today }: Projec
             icon={<ListChecks size={24} />}
             title="아직 태스크가 없어요"
             actions={
-              <Button variant="primary" onClick={() => setAddPreset({})}>
+              <Button variant="primary" lockedTip={addLockTip} onClick={() => setAddPreset({})}>
                 <Plus size={16} aria-hidden />
                 태스크 추가
               </Button>
@@ -286,7 +301,12 @@ export default function ProjectTasksTab({ project, goals, tasks, today }: Projec
           {tasks
             .filter((task) => task.status === compactStatus)
             .map((task) => {
-              const late = getTaskLateDays(task, today);
+              const late = getTaskLateDays(
+                task,
+                today,
+                project.status,
+                makeDueFallbackLookup([project], goals).task(task),
+              );
               const goal = goals.find((item) => item.id === task.goalId);
               return (
                 <li key={task.id}>

@@ -7,10 +7,8 @@ import SearchDialog from "@/components/shell/SearchDialog";
 import Button from "@/components/ui/Button";
 import { Search } from "@/components/ui/icon";
 
-import { useIsClient } from "@/hooks/useIsClient";
-
 /**
- * 헤더 검색 (보드 01 헤더 · 11.29). 웹: 테두리 아이콘 버튼(secondary sm 36 · 돋보기 18 · 툴팁 「검색 (⌘K)」),
+ * 헤더 검색 (보드 01 헤더 · 11.29). 웹: 테두리 아이콘 버튼(secondary sm 36 · 돋보기 18 · 툴팁 「검색」),
  * 태블릿 · 모바일: 고스트 아이콘 버튼.
  * ⌘K / Ctrl+K, 주소 `?search=1`(404 「검색하기」)로도 통합 검색(01-e · 01-f)을 연다. 닫히면 초점은 이 버튼으로 돌아온다.
  */
@@ -21,10 +19,6 @@ export default function ShellSearch() {
   const [isOpen, setIsOpen] = useState(false);
   const webRef = useRef<HTMLButtonElement>(null);
   const compactRef = useRef<HTMLButtonElement>(null);
-  // 서버 그리기와 첫 그리기는 ⌘K로 두고, 브라우저에 붙은 뒤 Mac이 아니면 Ctrl K로 (하이드레이션 차이 방지)
-  const isClient = useIsClient();
-  const isMac = !isClient || /Mac|iPhone|iPad/.test(navigator.userAgent);
-  const tip = isMac ? "검색 (⌘K)" : "검색 (Ctrl K)";
   const fromQuery = searchParams.get("search") === "1";
 
   useEffect(() => {
@@ -60,7 +54,8 @@ export default function ShellSearch() {
         size="sm"
         iconOnly
         aria-label="검색"
-        tip={tip}
+        // 단축키는 툴팁에 적지 않는다 (단축키 안내 창에만 · docs/03)
+        tip="검색"
         onClick={() => setIsOpen(true)}
         className="max-lg:hidden"
       >

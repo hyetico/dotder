@@ -1035,6 +1035,27 @@ textarea:-webkit-autofill:focus {
   transform: translateY(-50%);
 }
 
+/* 바로 아래 · 가운데 (프로젝트 전환 창의 왕관 · 보드 CC-W-02) */
+[data-tip][data-tip-side="bottom"]::after {
+  right: auto;
+  left: 50%;
+  z-index: var(--z-popover);
+  transform: translateX(-50%);
+}
+
+/* 화면 · 잘리는 칸 끝에서는 안쪽으로 맞춤 — 왼쪽 끝 요소는 왼쪽 맞춤, 오른쪽 끝 요소는 오른쪽 맞춤
+   (보드 MM-W-02 · CHANGES-1130 K). 값은 hooks/useTooltipEdgeAlign이 마우스 · 초점 때 정한다 */
+[data-tip][data-tip-align="start"]::after {
+  right: auto;
+  left: 0;
+  transform: none;
+}
+[data-tip][data-tip-align="end"]::after {
+  right: 0;
+  left: auto;
+  transform: none;
+}
+
 /* 커버 조각이 모여드는 움직임 (보드 00 .tz). 움직임 줄이기면 멈춘다 */
 @keyframes cover-tile-in {
   0% {

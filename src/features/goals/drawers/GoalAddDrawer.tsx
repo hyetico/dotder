@@ -17,6 +17,7 @@ import { useToast } from "@/components/ui/Toast";
 import { BUTTON_LABEL, GOAL_TAG_TEXT, TOAST_TEXT } from "@/content/ui";
 import { useGoalMutations } from "@/features/goals/hooks/useGoalMutations";
 import { getProjects } from "@/features/projects/api/projects";
+import DueLinkCheck from "@/features/projects/pick/DueLinkCheck";
 import ProjectPicker from "@/features/projects/pick/ProjectPicker";
 
 import { cn } from "@/lib/cn";
@@ -29,6 +30,8 @@ type FormState = {
   tags: string[];
   startDate: string;
   endDate: string;
+  /** 프로젝트 마감일 연동 (CHANGES-1130 L · 보드 DL-W-05) */
+  isDueLinked: boolean;
   description: string;
 };
 
@@ -54,6 +57,7 @@ export default function GoalAddDrawer({ isOpen, onClose, projectId }: GoalAddDra
     tags: [],
     startDate: "",
     endDate: "",
+    isDueLinked: false,
     description: "",
   });
   const [form, setForm] = useState<FormState>(initial);
@@ -67,6 +71,9 @@ export default function GoalAddDrawer({ isOpen, onClose, projectId }: GoalAddDra
   });
   const project = projects.find((item) => item.id === form.projectId) ?? null;
   const today = toDateKey(new Date());
+  // 마감은 처음에 비어 있고, 끄면 프로젝트 마감까지만 · 켜면 프로젝트 마감 그대로 (CHANGES-1130 L)
+  const projectEnd = project?.endDate || "";
+  const isLinked = Boolean(projectEnd) && form.isDueLinked;
   const isDirty = JSON.stringify(form) !== JSON.stringify(initial());
 
   if (isOpen !== openedFor) {
@@ -99,7 +106,8 @@ export default function GoalAddDrawer({ isOpen, onClose, projectId }: GoalAddDra
         icon: "layout",
         tags: form.tags,
         startDate: form.startDate,
-        endDate: form.endDate,
+        endDate: isLinked ? projectEnd : form.endDate,
+        isDueLinked: isLinked,
       });
       toast(TOAST_TEXT.saved);
       onClose();
@@ -159,6 +167,7 @@ export default function GoalAddDrawer({ isOpen, onClose, projectId }: GoalAddDra
           <ProjectPicker
             value={form.projectId}
             onChange={(next) => update({ projectId: next, tags: [] })}
+            forAdding
           />
         </Field>
         <TagPicker
@@ -205,14 +214,25 @@ export default function GoalAddDrawer({ isOpen, onClose, projectId }: GoalAddDra
               <Field label="마감일">
                 <DateField
                   label="마감일"
-                  value={form.endDate}
+                  value={isLinked ? projectEnd : form.endDate}
                   min={form.startDate || today}
                   // 목표 마감은 프로젝트 마감을 넘지 않는다 (REBUILD 6 날짜 범위)
                   max={project?.endDate || undefined}
+                  linked={isLinked}
                   onChange={(endDate) => update({ endDate })}
                 />
               </Field>
             </div>
+            {projectEnd ? (
+              <DueLinkCheck
+                target="project"
+                targetEnd={projectEnd}
+                checked={form.isDueLinked}
+                onChange={(isDueLinked) => update({ isDueLinked })}
+                // 목표에서 켰을 때 문구는 아직 없다 (정할 것)
+                showLinkedHelp={false}
+              />
+            ) : null}
             <Field label="설명" htmlFor={descriptionId}>
               <TextArea
                 id={descriptionId}
