@@ -19,15 +19,15 @@ import { useToast } from "@/components/ui/Toast";
 
 import { BUTTON_LABEL, TOAST_TEXT } from "@/content/ui";
 import GoalPicker from "@/features/goals/pick/GoalPicker";
-import {
-  getProjectEditLockTip,
-  isProjectItemsLocked,
-} from "@/features/projects/utils/projectUtils";
 import { getProjects } from "@/features/projects/api/projects";
 import {
   getTaskLateDays,
   makeProjectStatusLookup,
 } from "@/features/projects/detail/projectOverviewModel";
+import {
+  getProjectEditLockTip,
+  isProjectItemsLocked,
+} from "@/features/projects/utils/projectUtils";
 import { useTaskMutations } from "@/features/tasks/hooks/useTaskMutations";
 import {
   TASK_PRIORITY_LABEL,

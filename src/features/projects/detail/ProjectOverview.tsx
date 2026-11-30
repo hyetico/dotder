@@ -11,16 +11,16 @@ import { collapseClassName, useDelayedComplete } from "@/components/ui/useDelaye
 import { TOAST_TEXT } from "@/content/ui";
 import { historyWideText } from "@/features/projects/detail/projectHistoryModel";
 import {
-  getProjectEditLockTip,
-  isProjectItemsLocked,
-} from "@/features/projects/utils/projectUtils";
-import {
   formatMonthDot,
   getNextTasks,
   getTaskLateDays,
 } from "@/features/projects/detail/projectOverviewModel";
 import ProjectProgressCard from "@/features/projects/detail/ProjectProgressCard";
 import ProjectScheduleCard from "@/features/projects/detail/ProjectScheduleCard";
+import {
+  getProjectEditLockTip,
+  isProjectItemsLocked,
+} from "@/features/projects/utils/projectUtils";
 import { useTaskMutations } from "@/features/tasks/hooks/useTaskMutations";
 
 import { cn } from "@/lib/cn";

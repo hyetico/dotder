@@ -9,8 +9,8 @@ import { useToast } from "@/components/ui/Toast";
 
 import { QUICK_ADD_PLACEHOLDER, TOAST_TEXT } from "@/content/ui";
 import { createMemo } from "@/features/memos/api/memos";
-import { getProjectAddLockTip } from "@/features/projects/utils/projectUtils";
 import { MemoCard, MemoComposer } from "@/features/memos/list/MemoParts";
+import { getProjectAddLockTip } from "@/features/projects/utils/projectUtils";
 
 import { memoQueryKeys, projectQueryKeys } from "@/lib/queryKeys";
 

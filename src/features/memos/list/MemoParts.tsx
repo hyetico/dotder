@@ -14,10 +14,10 @@ import { useToast } from "@/components/ui/Toast";
 
 import { BUTTON_LABEL, INLINE_SAVE_TEXT, TOAST_TEXT } from "@/content/ui";
 import { useGoalMutations } from "@/features/goals/hooks/useGoalMutations";
-import { getProjectAddLockTip } from "@/features/projects/utils/projectUtils";
 import { deleteMemo, registerMemo, restoreMemo, updateMemo } from "@/features/memos/api/memos";
 import { getProjects } from "@/features/projects/api/projects";
 import { formatMonthDot } from "@/features/projects/detail/projectOverviewModel";
+import { getProjectAddLockTip } from "@/features/projects/utils/projectUtils";
 import { useTaskMutations } from "@/features/tasks/hooks/useTaskMutations";
 
 import { cn } from "@/lib/cn";

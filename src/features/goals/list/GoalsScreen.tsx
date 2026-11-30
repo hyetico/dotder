@@ -29,7 +29,6 @@ import { useToast } from "@/components/ui/Toast";
 
 import { NOT_FOUND_TITLE, TOAST_TEXT } from "@/content/ui";
 import { getGoals } from "@/features/goals/api/goals";
-import { isProjectItemsLocked } from "@/features/projects/utils/projectUtils";
 import GoalAddDrawer from "@/features/goals/drawers/GoalAddDrawer";
 import GoalDetailDrawer from "@/features/goals/drawers/GoalDetailDrawer";
 import { useGoalMutations } from "@/features/goals/hooks/useGoalMutations";
@@ -41,6 +40,7 @@ import {
   GOAL_STATUS_BADGE,
   makeProjectStatusLookup,
 } from "@/features/projects/detail/projectOverviewModel";
+import { isProjectItemsLocked } from "@/features/projects/utils/projectUtils";
 import { getTasks } from "@/features/tasks/api/tasks";
 
 import { useIsClient } from "@/hooks/useIsClient";
