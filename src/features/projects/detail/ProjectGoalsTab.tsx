@@ -25,7 +25,7 @@ import {
   type GoalStatusFilter,
 } from "@/features/goals/list/goalListModel";
 import GoalRow from "@/features/goals/list/GoalRow";
-import { getProjectAddLockTip } from "@/features/projects/utils/projectUtils";
+import { getProjectAddLockTip, isProjectItemsLocked } from "@/features/projects/utils/projectUtils";
 
 import type { Goal } from "@/features/goals/types/goal";
 import type { Project } from "@/features/projects/types/project";
@@ -169,6 +169,7 @@ export default function ProjectGoalsTab({ project, goals, tasks, today }: Projec
               onOpen={() => setOpenGoalId(goal.id)}
               onComplete={() => void complete(goal)}
               onDelete={() => setDeleteTarget(goal)}
+              isLocked={isProjectItemsLocked(project)}
             />
           ))}
         </ul>

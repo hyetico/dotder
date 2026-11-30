@@ -25,9 +25,9 @@ export function getProjectVisualStatus(
 }
 
 /**
- * 새 목표 · 태스크를 막는 까닭을 툴팁 글로 돌려준다 (CHANGES-1130 B).
+ * 새 목표 · 태스크를 막는 까닭을 툴팁 글로 돌려준다 (CHANGES-1130 B · 상태표 ST-T-01 · docs/03 Notice).
  *
- * 보류 중 · 완료이거나 지연(진행 중인데 마감이 지남)이면 막는다 (완료는 D). 이미 있는 목표 · 태스크의 완료 · 수정 · 삭제는 막지 않는다.
+ * 보류 · 완료 · 지연(진행 중인데 마감이 지남) · 마감이 지난 계획이면 막는다. 메모 → 목표 · 태스크 바꾸기도 같이 막는다.
  *
  * @param project - 프로젝트. 없으면 막지 않는다
  * @returns 막으면 툴팁 글, 아니면 undefined
@@ -48,7 +48,29 @@ export function getProjectAddLockTip(
   if (isProjectDelayed(project, today)) {
     return "지연된 프로젝트에는 추가할 수 없어요";
   }
+  if (project.status === "PLANNED" && getProjectDaysAfterEnd(project.endDate, today) > 0) {
+    return "마감일이 지난 프로젝트에는 추가할 수 없어요";
+  }
   return undefined;
+}
+
+/** 보류 프로젝트의 목표 · 태스크를 고치려 할 때 툴팁 (docs/03 Notice) */
+export const HOLD_EDIT_LOCK_TIP = "보류 중인 프로젝트에서는 고칠 수 없어요";
+
+/**
+ * 이미 있는 목표 · 태스크를 고칠 수 없는 프로젝트인지 확인한다 (상태표 ST-T-01 「수정 · 완료」).
+ *
+ * 보류 · 완료 프로젝트는 보기만 한다 — 체크 · 상태 · 이름 · 설명 · 태그 · 우선순위 · 마감 · 삭제 모두. 프로젝트가 없으면 잠그지 않는다.
+ */
+export function isProjectItemsLocked(project: Pick<Project, "status"> | null | undefined) {
+  return project?.status === "ON_HOLD" || project?.status === "DONE";
+}
+
+/**
+ * 목표 · 태스크 수정을 막는 툴팁 글. 보류만 문구가 있다 (완료는 안내 띠가 읽기만이라고 알린다).
+ */
+export function getProjectEditLockTip(project: Pick<Project, "status"> | null | undefined) {
+  return project?.status === "ON_HOLD" ? HOLD_EDIT_LOCK_TIP : undefined;
 }
 
 /** 메인으로 고를 수 없을 때 툴팁 (CHANGES-1130 E) */

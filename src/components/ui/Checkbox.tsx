@@ -9,6 +9,10 @@ type CheckboxProps = {
   onChange: (checked: boolean) => void;
   /** 읽는 이름. 보이는 라벨이 감싸면 생략 */
   label?: string;
+  /** 고칠 수 없을 때 (보류 · 완료 프로젝트의 태스크). 흐리게 · `aria-disabled` · 눌러도 바뀌지 않음 */
+  disabled?: boolean;
+  /** 막힌 까닭 툴팁 (`disabled`일 때만). 예: 「보류 중인 프로젝트에서는 고칠 수 없어요」 */
+  disabledTip?: string;
 };
 
 /**
@@ -17,12 +21,15 @@ type CheckboxProps = {
  *
  * @example
  * <label className="flex items-center gap-2"><Checkbox checked={all} onChange={toggleAll} />전체 선택</label>
+ * <Checkbox checked={false} onChange={toggle} disabled disabledTip="보류 중인 프로젝트에서는 고칠 수 없어요" />
  */
 export default function Checkbox({
   checked,
   indeterminate = false,
   onChange,
   label,
+  disabled = false,
+  disabledTip,
 }: CheckboxProps) {
   const isOn = checked || indeterminate;
 
@@ -33,12 +40,19 @@ export default function Checkbox({
       role="checkbox"
       aria-checked={indeterminate ? "mixed" : checked}
       aria-label={label}
+      aria-disabled={disabled || undefined}
+      data-tip={disabled ? disabledTip : undefined}
       onClick={(event) => {
         event.preventDefault();
         event.stopPropagation();
-        onChange(!checked);
+        if (!disabled) {
+          onChange(!checked);
+        }
       }}
-      className="kit-focus group/cb -m-0.75 inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-xs)]"
+      className={cn(
+        "kit-focus group/cb -m-0.75 inline-flex size-6 shrink-0 items-center justify-center rounded-[var(--radius-xs)]",
+        disabled ? "cursor-default opacity-40" : "cursor-pointer",
+      )}
     >
       <span
         aria-hidden
@@ -46,7 +60,10 @@ export default function Checkbox({
           "inline-flex size-4.5 items-center justify-center rounded-[var(--radius-kbd)] border-[length:var(--line-dash)] transition-colors duration-150",
           isOn
             ? "border-[var(--primary)] bg-[var(--primary)] text-[var(--on-primary)]"
-            : "border-[var(--cb-line)] bg-[var(--surface)] group-hover/cb:border-[var(--input-line-h)]",
+            : cn(
+                "border-[var(--cb-line)] bg-[var(--surface)]",
+                !disabled && "group-hover/cb:border-[var(--input-line-h)]",
+              ),
         )}
       >
         {indeterminate ? (

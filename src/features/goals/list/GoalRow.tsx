@@ -17,6 +17,8 @@ type GoalRowProps = {
   onOpen: () => void;
   onComplete: () => void;
   onDelete: () => void;
+  /** 보류 · 완료 프로젝트의 목표 — ⋯ 완료 · 삭제를 막는다 (상태표 ST-T-02) */
+  isLocked?: boolean;
 };
 
 const barClassName = "block h-1.5 overflow-hidden rounded-full bg-[var(--track)]";
@@ -28,7 +30,14 @@ const fillClassName = "block h-full rounded-full bg-[var(--badge-info-dot)]";
  * 태블릿 · 모바일: 위 선 · 위아래 12 — 이름 500 + 상태 / 막대 + % + 「지연」.
  * 줄을 누르면 상세(04-b), ⋯는 상세 보기 · 완료 · 삭제(04-e).
  */
-export default function GoalRow({ goal, stats, onOpen, onComplete, onDelete }: GoalRowProps) {
+export default function GoalRow({
+  goal,
+  stats,
+  onOpen,
+  onComplete,
+  onDelete,
+  isLocked = false,
+}: GoalRowProps) {
   const badge = GOAL_STATUS_BADGE[goal.status];
 
   return (
@@ -84,7 +93,7 @@ export default function GoalRow({ goal, stats, onOpen, onComplete, onDelete }: G
                 </MenuItem>
                 <MenuItem
                   icon={<Check />}
-                  disabled={goal.status === "COMPLETED"}
+                  disabled={isLocked || goal.status === "COMPLETED"}
                   onSelect={() => {
                     close();
                     onComplete();
@@ -96,6 +105,7 @@ export default function GoalRow({ goal, stats, onOpen, onComplete, onDelete }: G
                 <MenuItem
                   danger
                   icon={<Trash2 />}
+                  disabled={isLocked}
                   onSelect={() => {
                     close();
                     onDelete();

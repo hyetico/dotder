@@ -43,7 +43,11 @@ import {
   getTaskLateDays,
   makeProjectStatusLookup,
 } from "@/features/projects/detail/projectOverviewModel";
-import { getProjectAddLockTip } from "@/features/projects/utils/projectUtils";
+import {
+  getProjectAddLockTip,
+  getProjectEditLockTip,
+  isProjectItemsLocked,
+} from "@/features/projects/utils/projectUtils";
 import { getTasks } from "@/features/tasks/api/tasks";
 import TaskAddDrawer from "@/features/tasks/drawers/TaskAddDrawer";
 import TaskDetailDrawer from "@/features/tasks/drawers/TaskDetailDrawer";
@@ -230,6 +234,10 @@ function TasksBody() {
 
   const handlers: TaskViewHandlers = {
     projectStatusOf: (task) => statusOfProject(task.projectId),
+    editLockOf: (task) => {
+      const project = projects.find((item) => item.id === task.projectId);
+      return isProjectItemsLocked(project) ? { tip: getProjectEditLockTip(project) } : null;
+    },
     onOpen: (task) => setOpenTaskId(task.id),
     onToggleDone: (task) => {
       const isCompleting = task.status !== "DONE";

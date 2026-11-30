@@ -29,6 +29,7 @@ import { useToast } from "@/components/ui/Toast";
 
 import { NOT_FOUND_TITLE, TOAST_TEXT } from "@/content/ui";
 import { getGoals } from "@/features/goals/api/goals";
+import { isProjectItemsLocked } from "@/features/projects/utils/projectUtils";
 import GoalAddDrawer from "@/features/goals/drawers/GoalAddDrawer";
 import GoalDetailDrawer from "@/features/goals/drawers/GoalDetailDrawer";
 import { useGoalMutations } from "@/features/goals/hooks/useGoalMutations";
@@ -450,6 +451,7 @@ function GoalsBody({ scope }: { scope: GoalsScope }) {
                   onOpen={() => setOpenGoal(goal.id)}
                   onComplete={() => void complete(goal)}
                   onDelete={() => setDeleteTarget(goal)}
+                  isLocked={isProjectItemsLocked(projectOf(goal))}
                 />
               ))}
             </ul>

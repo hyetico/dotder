@@ -27,7 +27,11 @@ import { useToast } from "@/components/ui/Toast";
 
 import { TOAST_TEXT } from "@/content/ui";
 import { getTaskLateDays } from "@/features/projects/detail/projectOverviewModel";
-import { getProjectAddLockTip } from "@/features/projects/utils/projectUtils";
+import {
+  getProjectAddLockTip,
+  getProjectEditLockTip,
+  isProjectItemsLocked,
+} from "@/features/projects/utils/projectUtils";
 import TaskAddDrawer from "@/features/tasks/drawers/TaskAddDrawer";
 import TaskDetailDrawer from "@/features/tasks/drawers/TaskDetailDrawer";
 import { useTaskMutations } from "@/features/tasks/hooks/useTaskMutations";
@@ -120,6 +124,8 @@ export default function ProjectTasksTab({ project, goals, tasks, today }: Projec
 
   const handlers: TaskViewHandlers = {
     projectStatusOf: () => project.status,
+    editLockOf: () =>
+      isProjectItemsLocked(project) ? { tip: getProjectEditLockTip(project) } : null,
     onOpen: (task) => setOpenTaskId(task.id),
     onToggleDone: (task) => {
       const isCompleting = task.status !== "DONE";

@@ -29,7 +29,11 @@ import {
   makeProjectStatusLookup,
 } from "@/features/projects/detail/projectOverviewModel";
 import ProjectPicker from "@/features/projects/pick/ProjectPicker";
-import { getProjectAddLockTip } from "@/features/projects/utils/projectUtils";
+import {
+  getProjectAddLockTip,
+  getProjectEditLockTip,
+  isProjectItemsLocked,
+} from "@/features/projects/utils/projectUtils";
 import { useTaskMutations } from "@/features/tasks/hooks/useTaskMutations";
 
 import { cn } from "@/lib/cn";
@@ -99,6 +103,10 @@ export default function GoalDetailDrawer({ goal, tasks, onClose }: GoalDetailDra
   const current = goal && draft ? { ...goal, ...draft } : null;
   const project = projects.find((item) => item.id === draft?.projectId) ?? null;
   const statusOfProject = makeProjectStatusLookup(projects);
+  // 보류 · 완료 프로젝트의 목표는 보기만 (상태표 ST-T-02 · CHANGES-1130 B). 저장된 연결 프로젝트를 본다
+  const goalProject = projects.find((item) => item.id === goal?.projectId);
+  const isLocked = isProjectItemsLocked(goalProject);
+  const lockTip = getProjectEditLockTip(goalProject);
   const stats = current
     ? getGoalStats(current, tasks, today, statusOfProject(current.projectId))
     : null;
@@ -199,7 +207,7 @@ export default function GoalDetailDrawer({ goal, tasks, onClose }: GoalDetailDra
                 <>
                   <MenuItem
                     icon={<Check />}
-                    disabled={goal?.status === "COMPLETED"}
+                    disabled={isLocked || goal?.status === "COMPLETED"}
                     onSelect={() => {
                       close();
                       void complete();
@@ -211,6 +219,7 @@ export default function GoalDetailDrawer({ goal, tasks, onClose }: GoalDetailDra
                   <MenuItem
                     danger
                     icon={<Trash2 />}
+                    disabled={isLocked}
                     onSelect={() => {
                       close();
                       setConfirm("delete");
@@ -235,20 +244,27 @@ export default function GoalDetailDrawer({ goal, tasks, onClose }: GoalDetailDra
           </>
         }
         footer={
-          <Button variant="primary" disabled={!isDirty || isUpdating} onClick={() => void save()}>
+          <Button
+            variant="primary"
+            disabled={isLocked || !isDirty || isUpdating}
+            lockedTip={lockTip}
+            onClick={() => void save()}
+          >
             {BUTTON_LABEL.save}
           </Button>
         }
       >
         {current && draft && stats ? (
-          <div className="flex flex-col gap-5">
+          <fieldset disabled={isLocked} className="flex min-w-0 flex-col gap-5">
             <div className="flex flex-wrap items-center gap-2">
-              <Segmented
-                label="목표 상태"
-                value={draft.status}
-                onChange={(status) => update({ status })}
-                items={STATUS_ITEMS}
-              />
+              <span data-tip={lockTip} className="inline-flex">
+                <Segmented
+                  label="목표 상태"
+                  value={draft.status}
+                  onChange={(status) => update({ status })}
+                  items={STATUS_ITEMS.map((item) => ({ ...item, disabled: isLocked }))}
+                />
+              </span>
               {stats.lateDays != null ? <Badge tone="bad">{stats.lateDays}일 지남</Badge> : null}
             </div>
 
@@ -376,6 +392,12 @@ export default function GoalDetailDrawer({ goal, tasks, onClose }: GoalDetailDra
                         checked={isDone}
                         onChange={() => void toggleTask(task)}
                         label={`‘${task.title}’ 완료`}
+                        disabled={isProjectItemsLocked(
+                          projects.find((item) => item.id === task.projectId),
+                        )}
+                        disabledTip={getProjectEditLockTip(
+                          projects.find((item) => item.id === task.projectId),
+                        )}
                       />
                       <span
                         className={cn(
@@ -402,7 +424,7 @@ export default function GoalDetailDrawer({ goal, tasks, onClose }: GoalDetailDra
                 />
               </div>
             </div>
-          </div>
+          </fieldset>
         ) : null}
       </Drawer>
       <DiscardConfirmDialog

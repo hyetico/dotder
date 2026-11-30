@@ -11,6 +11,10 @@ import { collapseClassName, useDelayedComplete } from "@/components/ui/useDelaye
 import { TOAST_TEXT } from "@/content/ui";
 import { historyWideText } from "@/features/projects/detail/projectHistoryModel";
 import {
+  getProjectEditLockTip,
+  isProjectItemsLocked,
+} from "@/features/projects/utils/projectUtils";
+import {
   formatMonthDot,
   getNextTasks,
   getTaskLateDays,
@@ -163,6 +167,8 @@ function NextTasksCard({
               late={getTaskLateDays(task, today, projectStatus)}
               index={index}
               onComplete={() => void complete(task)}
+              lockTip={getProjectEditLockTip({ status: projectStatus })}
+              isLocked={isProjectItemsLocked({ status: projectStatus })}
             />
           ))}
         </ul>
@@ -211,12 +217,17 @@ function NextTaskRow({
   late,
   index,
   onComplete,
+  isLocked,
+  lockTip,
 }: {
   task: Task;
   goal?: string;
   late: number | null;
   index: number;
   onComplete: () => void;
+  /** 보류 · 완료 프로젝트 — 체크를 막는다 (상태표 ST-T-03) */
+  isLocked: boolean;
+  lockTip?: string;
 }) {
   const { stage, start } = useDelayedComplete(onComplete);
   const looksDone = stage !== "idle";
@@ -231,7 +242,13 @@ function NextTaskRow({
             index > 0 && "border-t border-[var(--divider)]",
           )}
         >
-          <Checkbox checked={looksDone} onChange={start} label={`‘${task.title}’ 완료`} />
+          <Checkbox
+            checked={looksDone}
+            onChange={start}
+            label={`‘${task.title}’ 완료`}
+            disabled={isLocked}
+            disabledTip={lockTip}
+          />
           <span
             className={cn(
               "min-w-0 flex-1 truncate transition-colors duration-150",

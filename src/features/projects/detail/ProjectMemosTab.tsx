@@ -9,6 +9,7 @@ import { useToast } from "@/components/ui/Toast";
 
 import { QUICK_ADD_PLACEHOLDER, TOAST_TEXT } from "@/content/ui";
 import { createMemo } from "@/features/memos/api/memos";
+import { getProjectAddLockTip } from "@/features/projects/utils/projectUtils";
 import { MemoCard, MemoComposer } from "@/features/memos/list/MemoParts";
 
 import { memoQueryKeys, projectQueryKeys } from "@/lib/queryKeys";
@@ -36,6 +37,8 @@ export default function ProjectMemosTab({ project, memos, goals }: ProjectMemosT
       queryClient.invalidateQueries({ queryKey: memoQueryKeys.all }),
       queryClient.invalidateQueries({ queryKey: projectQueryKeys.all }),
     ]);
+  // 완료 프로젝트에는 메모도 더할 수 없다 (상태표 ST-T-01 · PRD 07 「완료」)
+  const addLockTip = project.status === "DONE" ? getProjectAddLockTip(project) : undefined;
   const create = useMutation({
     mutationFn: (title: string) => createMemo({ title, body: "", projectId: project.id }),
     onSuccess: refresh,
@@ -50,6 +53,7 @@ export default function ProjectMemosTab({ project, memos, goals }: ProjectMemosT
           size="sm"
           placeholder={QUICK_ADD_PLACEHOLDER.memo}
           ariaLabel="메모 적기"
+          lockedTip={addLockTip}
           onSubmit={(title) =>
             void create.mutateAsync(title).catch(() => toast(TOAST_TEXT.saveFailed))
           }
@@ -58,6 +62,7 @@ export default function ProjectMemosTab({ project, memos, goals }: ProjectMemosT
       {/* 태블릿 · 모바일 (보드 T · M 07): 쓰는 칸 + [저장] */}
       <MemoComposer
         placeholder="이 프로젝트에 대한 생각…"
+        lockedTip={addLockTip}
         onSave={(title) => create.mutateAsync(title).catch(() => toast(TOAST_TEXT.saveFailed))}
       />
       {memos.length === 0 ? (

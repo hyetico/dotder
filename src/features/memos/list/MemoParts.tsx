@@ -14,6 +14,7 @@ import { useToast } from "@/components/ui/Toast";
 
 import { BUTTON_LABEL, INLINE_SAVE_TEXT, TOAST_TEXT } from "@/content/ui";
 import { useGoalMutations } from "@/features/goals/hooks/useGoalMutations";
+import { getProjectAddLockTip } from "@/features/projects/utils/projectUtils";
 import { deleteMemo, registerMemo, restoreMemo, updateMemo } from "@/features/memos/api/memos";
 import { getProjects } from "@/features/projects/api/projects";
 import { formatMonthDot } from "@/features/projects/detail/projectOverviewModel";
@@ -40,9 +41,12 @@ export const memoWhen = (createdAt: string) => {
 export function MemoComposer({
   onSave,
   placeholder,
+  lockedTip,
 }: {
   onSave: (title: string) => Promise<unknown>;
   placeholder: string;
+  /** 메모를 더할 수 없는 까닭 (완료 프로젝트). 넘기면 쓰는 칸 · [저장]이 막힌다 */
+  lockedTip?: string;
 }) {
   const [text, setText] = useState("");
   const save = () => {
@@ -61,6 +65,7 @@ export function MemoComposer({
         rows={1}
         aria-label="메모 적기"
         placeholder={placeholder}
+        disabled={Boolean(lockedTip)}
         onChange={(event) => setText(event.target.value)}
         onKeyDown={(event) => {
           if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
@@ -71,7 +76,13 @@ export function MemoComposer({
         className="kit-input min-h-5.5 resize-none bg-transparent text-sm leading-5.5 outline-none placeholder:text-[var(--t3)]"
       />
       <div className="flex justify-end">
-        <Button variant="primary" size="xs" disabled={!text.trim()} onClick={save}>
+        <Button
+          variant="primary"
+          size="xs"
+          disabled={!text.trim()}
+          lockedTip={lockedTip}
+          onClick={save}
+        >
           {BUTTON_LABEL.save}
         </Button>
       </div>
@@ -112,6 +123,10 @@ export function MemoCard({
     queryFn: getProjects,
   });
   const project = projects.find((item) => item.id === memo.projectId) ?? null;
+  // 완료 프로젝트의 메모는 고칠 수 없고, 추가가 막힌 프로젝트(지연 · 보류 · 완료 · 마감 지난 계획)에서는
+  // 태스크 · 목표로 바꾸기도 막는다 (상태표 ST-T-01 · CHANGES-1130 G)
+  const isReadOnly = project?.status === "DONE";
+  const isConvertLocked = Boolean(getProjectAddLockTip(project));
   const { createTaskMutation } = useTaskMutations(project?.id ?? "all");
   const [linkQuery, setLinkQuery] = useState("");
   const linkedGoal =
@@ -210,7 +225,7 @@ export function MemoCard({
       // 웹 16/48/16/16 · 최소 128 · 사이 12, 태블릿 · 모바일 14 · 사이 6 (보드 07 · T 07)
       className="flex min-w-0 flex-col gap-1.5 py-3.5 pr-10 pl-3.5 lg:min-h-32 lg:gap-3 lg:py-4 lg:pr-12 lg:pl-4"
     >
-      {isEditing ? null : (
+      {isEditing || isReadOnly ? null : (
         <button
           type="button"
           onClick={() => setIsEditing(true)}
@@ -302,7 +317,7 @@ export function MemoCard({
             <>
               <MenuItem
                 icon={<ListChecks />}
-                disabled={memo.registration != null}
+                disabled={isConvertLocked || memo.registration != null}
                 onSelect={() => {
                   close();
                   void toTask();
@@ -312,7 +327,7 @@ export function MemoCard({
               </MenuItem>
               <MenuItem
                 icon={<Target />}
-                disabled={memo.registration != null}
+                disabled={isConvertLocked || memo.registration != null}
                 onSelect={() => {
                   close();
                   void toGoal();

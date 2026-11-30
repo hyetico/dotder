@@ -19,6 +19,10 @@ import { useToast } from "@/components/ui/Toast";
 
 import { BUTTON_LABEL, TOAST_TEXT } from "@/content/ui";
 import GoalPicker from "@/features/goals/pick/GoalPicker";
+import {
+  getProjectEditLockTip,
+  isProjectItemsLocked,
+} from "@/features/projects/utils/projectUtils";
 import { getProjects } from "@/features/projects/api/projects";
 import {
   getTaskLateDays,
@@ -101,6 +105,10 @@ export default function TaskDetailDrawer({
   const late = draft
     ? getTaskLateDays(draft, today, makeProjectStatusLookup(projects)(task?.projectId))
     : null;
+  // 보류 · 완료 프로젝트의 태스크는 보기만 (상태표 ST-T-03 · CHANGES-1130 B)
+  const taskProject = projects.find((project) => project.id === task?.projectId);
+  const isLocked = isProjectItemsLocked(taskProject);
+  const lockTip = getProjectEditLockTip(taskProject);
   const update = (next: Partial<Draft>) =>
     setDraft((value) => (value ? { ...value, ...next } : value));
   const requestClose = () => (isDirty ? setIsConfirmOpen(true) : onClose());
@@ -139,6 +147,7 @@ export default function TaskDetailDrawer({
                   <>
                     <MenuItem
                       icon={<Check />}
+                      disabled={isLocked}
                       onSelect={() => {
                         close();
                         onToggleDone(task);
@@ -151,6 +160,7 @@ export default function TaskDetailDrawer({
                     <MenuItem
                       danger
                       icon={<Trash2 />}
+                      disabled={isLocked}
                       onSelect={() => {
                         close();
                         onDelete(task);
@@ -178,7 +188,8 @@ export default function TaskDetailDrawer({
         footer={
           <Button
             variant="primary"
-            disabled={!isDirty || updateTaskMutation.isPending}
+            disabled={isLocked || !isDirty || updateTaskMutation.isPending}
+            lockedTip={lockTip}
             onClick={() => void save()}
           >
             {BUTTON_LABEL.save}
@@ -186,17 +197,20 @@ export default function TaskDetailDrawer({
         }
       >
         {draft ? (
-          <div className="flex flex-col gap-5">
+          <fieldset disabled={isLocked} className="flex min-w-0 flex-col gap-5">
             <div className="flex flex-wrap items-center gap-2">
-              <Segmented
-                label="태스크 상태"
-                value={draft.status}
-                onChange={(status) => update({ status })}
-                items={TASK_STATUS_ORDER.map((status) => ({
-                  value: status,
-                  label: TASK_STATUS_LABEL[status],
-                }))}
-              />
+              <span data-tip={lockTip} className="inline-flex">
+                <Segmented
+                  label="태스크 상태"
+                  value={draft.status}
+                  onChange={(status) => update({ status })}
+                  items={TASK_STATUS_ORDER.map((status) => ({
+                    value: status,
+                    label: TASK_STATUS_LABEL[status],
+                    disabled: isLocked,
+                  }))}
+                />
+              </span>
               {late != null ? <Badge tone="bad">{late}일 지남</Badge> : null}
             </div>
             <PropertyRow label="목표">
@@ -264,7 +278,7 @@ export default function TaskDetailDrawer({
                 onChange={(event) => update({ description: event.target.value })}
               />
             </Field>
-          </div>
+          </fieldset>
         ) : null}
       </Drawer>
       <DiscardConfirmDialog

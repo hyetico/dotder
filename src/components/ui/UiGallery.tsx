@@ -619,6 +619,16 @@ function MoreSections() {
           <Checkbox checked={false} indeterminate onChange={() => undefined} />
           일부
         </label>
+        <span className="flex items-center gap-2 text-sm">
+          <Checkbox
+            checked={false}
+            onChange={() => undefined}
+            label="막힘"
+            disabled
+            disabledTip="보류 중인 프로젝트에서는 고칠 수 없어요"
+          />
+          막힘 (보류)
+        </span>
       </Section>
 
       <Section id="radio" title="라디오 점 · 해제 · 선택">
