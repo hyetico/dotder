@@ -9,6 +9,8 @@ type CardProps = HTMLAttributes<HTMLElement> & {
   interactive?: boolean;
   /** 고치는 중(메모 바로 고치기 · 보드 07-a): 선 --primary + 1 링 */
   selected?: boolean;
+  /** 테두리 없이 옅은 그림자(다크는 1px 테두리 그림자) — 메모 카드 · 보드 카드 (CHANGES-1201 B · 보드 PR-LW-11) */
+  elevated?: boolean;
   ref?: Ref<HTMLElement>;
   children: ReactNode;
 };
@@ -19,11 +21,13 @@ type CardProps = HTMLAttributes<HTMLElement> & {
  *
  * @example
  * <Card as="li" interactive className="p-4">…</Card>
+ * <Card as="li" elevated className="p-4">…</Card>
  */
 export default function Card({
   as: Tag = "div",
   interactive = false,
   selected = false,
+  elevated = false,
   className,
   children,
   ...props
@@ -34,9 +38,12 @@ export default function Card({
         "relative isolate rounded-[var(--radius-md)] border bg-[var(--surface)]",
         selected
           ? "border-[var(--primary)] shadow-[0_0_0_1px_var(--primary)]"
-          : "border-[var(--border)]",
+          : elevated
+            ? "border-transparent shadow-[var(--shadow-soft)]"
+            : "border-[var(--border)]",
         interactive &&
           !selected &&
+          !elevated &&
           "transition-[box-shadow,border-color] duration-160 ease-out hover:border-[var(--border-2)] hover:shadow-[var(--shadow-card)] has-[:focus-visible]:shadow-[var(--shadow-card)]",
         className,
       )}

@@ -386,7 +386,6 @@ function DetailBody({ projectId }: { projectId: number }) {
         <ProjectMemosTab
           project={project}
           memos={memos.filter((memo) => memo.projectId === project.id)}
-          goals={goals}
         />
       ) : null}
       {tab === "history" ? <ProjectHistoryTab entries={history} /> : null}

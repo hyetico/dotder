@@ -22,6 +22,8 @@ function copyMemo(memo: Memo): Memo {
   return {
     ...memo,
     registration: memo.registration ? { ...memo.registration } : null,
+    addedTaskIds: memo.addedTaskIds ? [...memo.addedTaskIds] : undefined,
+    addedGoalIds: memo.addedGoalIds ? [...memo.addedGoalIds] : undefined,
   };
 }
 
@@ -145,7 +147,7 @@ export async function registerMemo(id: number, registration: MemoRegistration): 
 }
 
 /**
- * 메모 글 · 연결 프로젝트를 바꾼다 (보드 07-a 바로 고치기 · 07-b 연결 바꾸기).
+ * 메모 글을 바꾼다 (보드 07-a · 11-a 바로 고치기). 글을 바꾸면 `updatedAt`을 적는다.
  *
  * @throws 메모가 없으면
  */
@@ -161,6 +163,10 @@ export async function updateMemo(
   }
 
   Object.assign(memo, patch);
+  // 글을 고치면 카드 날짜가 「수정」으로 바뀐다 (CHANGES-1201 B)
+  if (patch.title !== undefined) {
+    memo.updatedAt = stampMemoCreatedAt();
+  }
   // 연결을 바꾸면 새 프로젝트에 남는다 (연결을 풀면 남지 않음)
   recordActivity({ projectId: memo.projectId, target: "memo", id, action: "edit" });
 

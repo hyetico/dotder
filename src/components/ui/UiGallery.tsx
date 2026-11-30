@@ -2,6 +2,7 @@
 
 import { Fragment, useId, useRef, useState, type ReactNode } from "react";
 
+import AddedLabel from "@/components/ui/AddedLabel";
 import Badge from "@/components/ui/Badge";
 import { badgeDotClassName } from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
@@ -619,6 +620,14 @@ function MoreSections() {
         </Card>
         <Card interactive selected className="w-60 p-4 text-sm">
           고르는 중
+        </Card>
+      </Section>
+
+      <Section id="added-label" title="추가한 것 라벨 · 테두리 없는 카드">
+        <AddedLabel kind="task" count={2} />
+        <AddedLabel kind="goal" count={1} />
+        <Card elevated className="w-60 p-4 text-sm">
+          테두리 없이 옅은 그림자 (다크는 1px 테두리 그림자)
         </Card>
       </Section>
 

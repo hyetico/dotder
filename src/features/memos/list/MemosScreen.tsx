@@ -14,11 +14,10 @@ import SearchField from "@/components/ui/SearchField";
 import { useToast } from "@/components/ui/Toast";
 
 import { BUTTON_LABEL, TOAST_TEXT } from "@/content/ui";
-import { getGoals } from "@/features/goals/api/goals";
 import { createMemo, getMemos } from "@/features/memos/api/memos";
 import { MemoCard, MemoComposer } from "@/features/memos/list/MemoParts";
 
-import { goalQueryKeys, memoQueryKeys, projectQueryKeys } from "@/lib/queryKeys";
+import { memoQueryKeys, projectQueryKeys } from "@/lib/queryKeys";
 
 // 처음에 보이는 카드 수. 나머지는 「이전 메모 N개 더 보기」 (보드 11)
 const PAGE_SIZE = 6;
@@ -38,10 +37,6 @@ export default function MemosScreen() {
   const { data: memos = [], isLoading } = useQuery({
     queryKey: memoQueryKeys.all,
     queryFn: getMemos,
-  });
-  const { data: goals = [] } = useQuery({
-    queryKey: goalQueryKeys.list("all"),
-    queryFn: () => getGoals("all"),
   });
   const refresh = () =>
     Promise.all([
@@ -138,15 +133,9 @@ export default function MemosScreen() {
           />
         ) : (
           <>
-            <ul className="grid grid-cols-1 gap-3 lg:grid-cols-3 lg:gap-4">
+            <ul className="grid grid-cols-1 gap-3 lg:grid-cols-4 lg:gap-5">
               {shown.map((memo) => (
-                <MemoCard
-                  key={memo.id}
-                  memo={memo}
-                  goals={goals}
-                  link="project"
-                  onChanged={refresh}
-                />
+                <MemoCard key={memo.id} memo={memo} onChanged={refresh} />
               ))}
             </ul>
             {visible.length > shown.length ? (
