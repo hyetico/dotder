@@ -121,16 +121,29 @@ export default function Drawer({
           aria-hidden
           className="mx-auto mt-2 h-1 w-9 shrink-0 rounded-[var(--radius-full)] bg-[var(--border-2)] md:hidden"
         />
-        <header className="flex h-13 shrink-0 items-center gap-1 pr-2 pl-5 md:h-14 md:border-b md:border-[var(--border)] md:pr-3 md:pl-6">
-          <div className="flex min-w-0 flex-1 flex-col">
+        {/* 위치 줄이 있는 상세 · 수정 드로어는 머리 72 — 위치 12/18 · 이름 18/26 600 · 사이 2 · 묶음은 세로 가운데,
+            오른쪽 버튼은 이름 줄 가운데에 맞춘다(위 여백 20). 위치 줄이 없는 추가 드로어는 56 (CHANGES-1201 E-1) */}
+        <header
+          className={cn(
+            "flex h-13 shrink-0 items-center gap-1 pr-2 pl-5 md:border-b md:border-[var(--border)] md:pr-3 md:pl-6",
+            kicker ? "md:h-18" : "md:h-14",
+          )}
+        >
+          <div className={cn("flex min-w-0 flex-1 flex-col", kicker && "md:gap-0.5")}>
             {/* 모바일 시트는 제목만 (보드 M 03-a · 03-g) */}
             {kicker ? (
-              <span className="truncate text-xs text-[var(--t3)] max-md:hidden">{kicker}</span>
+              <span className="truncate text-xs leading-4.5 text-[var(--t3)] max-md:hidden">
+                {kicker}
+              </span>
             ) : null}
             <h2
               className={cn(
                 "truncate font-semibold",
-                titleSize === "xl" ? "text-xl max-md:text-lg" : "text-lg",
+                kicker
+                  ? "text-lg md:leading-6.5"
+                  : titleSize === "xl"
+                    ? "text-xl max-md:text-lg"
+                    : "text-lg",
               )}
             >
               {title}
@@ -139,17 +152,19 @@ export default function Drawer({
               <span className="truncate text-xs text-[var(--t3)] max-md:hidden">{subtitle}</span>
             ) : null}
           </div>
-          {headerActions}
-          <Button
-            variant="ghost"
-            size="sm"
-            iconOnly
-            aria-label="닫기"
-            tip="닫기 · Esc"
-            onClick={onClose}
-          >
-            <X size={18} aria-hidden />
-          </Button>
+          <span className={cn("flex shrink-0 items-center gap-1", kicker && "md:pt-5")}>
+            {headerActions}
+            <Button
+              variant="ghost"
+              size="sm"
+              iconOnly
+              aria-label="닫기"
+              tip="닫기 · Esc"
+              onClick={onClose}
+            >
+              <X size={18} aria-hidden />
+            </Button>
+          </span>
         </header>
         {wrap ? wrap(inner) : inner}
       </aside>
