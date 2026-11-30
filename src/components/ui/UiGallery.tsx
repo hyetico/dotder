@@ -167,7 +167,7 @@ function Gallery() {
                     <Plus size={16} aria-hidden />
                     추가
                   </Button>
-                  {/* 보조 위험: 되돌릴 수 있는 가벼운 삭제 (즐겨찾기에서 빼기) */}
+                  {/* 보조 위험: 되돌릴 수 있는 가벼운 삭제 (즐겨찾기 해제) */}
                   <Button variant={variant} size={size}>
                     {variant === "secondaryDanger" ? "빼기" : "취소"}
                   </Button>
@@ -397,8 +397,8 @@ function Gallery() {
           <MoreMenu label="프로젝트 메뉴">
             {(close) => (
               <>
-                <MenuItem onSelect={close}>열기</MenuItem>
-                <MenuItem onSelect={close}>메인 프로젝트로 지정</MenuItem>
+                <MenuItem onSelect={close}>상세 보기</MenuItem>
+                <MenuItem onSelect={close}>메인 지정</MenuItem>
                 <MenuSeparator />
                 <MenuItem danger onSelect={close}>
                   삭제
@@ -473,7 +473,7 @@ function Gallery() {
               title="팀 업무와 목표와 일정과 담당자를 한곳에서 관리하는 전사 협업 워크스페이스 구축 프로젝트"
               titleAction={
                 <MoreMenu label="프로젝트 메뉴">
-                  {(close) => <MenuItem onSelect={close}>열기</MenuItem>}
+                  {(close) => <MenuItem onSelect={close}>상세 보기</MenuItem>}
                 </MoreMenu>
               }
               meta="~ 2026.09.01 · 목표 1/4 · 태스크 6/9 · 진행률 67%"

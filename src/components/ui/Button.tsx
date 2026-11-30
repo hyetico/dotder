@@ -58,7 +58,7 @@ const variantClassName: Record<ButtonVariant, string> = {
     "border-[var(--btn-primary)] bg-[var(--btn-primary)] text-[var(--btn-primary-fg)] hover:border-[var(--btn-primary-h)] hover:bg-[var(--btn-primary-h)] disabled:border-[var(--s3)] disabled:bg-[var(--s3)] disabled:text-[var(--t4)] aria-disabled:border-[var(--s3)] aria-disabled:bg-[var(--s3)] aria-disabled:text-[var(--t4)]",
   secondary:
     "border-[var(--border)] bg-[var(--surface)] text-[var(--text)] hover:border-[var(--btn-secondary-line-h)] hover:bg-[var(--s2)] active:bg-[var(--s3)] disabled:opacity-40 aria-disabled:opacity-40",
-  // 보조 버튼 모양 + 빨간 글자 (보드 02-c 「즐겨찾기에서 빼기」)
+  // 보조 버튼 모양 + 빨간 글자 (보드 02-c 「즐겨찾기 해제」)
   secondaryDanger:
     "border-[var(--border)] bg-[var(--surface)] text-[var(--bad)] hover:border-[var(--btn-secondary-line-h)] hover:bg-[var(--s2)] active:bg-[var(--s3)] disabled:opacity-40 aria-disabled:opacity-40",
   ghost:

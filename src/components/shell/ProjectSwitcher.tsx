@@ -172,8 +172,9 @@ export default function ProjectSwitcher({ isOpen, onClose, anchorRef }: ProjectS
           iconOnly
           data-crown={project.id}
           aria-pressed={project.isMain}
-          aria-label={`${project.isMain ? "메인 해제" : "메인으로 지정"}: ${project.name}`}
-          tip={project.isMain ? "메인 해제" : "메인으로 지정"}
+          // 이름표는 조사 없이 · aria-label은 「이름표: 대상」 (docs/03 17-1)
+          aria-label={`${project.isMain ? "메인 해제" : "메인 지정"}: ${project.name}`}
+          tip={project.isMain ? "메인 해제" : "메인 지정"}
           tipSide="bottom"
           // 계획 · 보류 · 완료 · 보관은 메인이 될 수 없다 (CHANGES-1130 E · 보드 CC-W-01 「QA 자동화 구축」)
           lockedTip={
@@ -219,7 +220,9 @@ export default function ProjectSwitcher({ isOpen, onClose, anchorRef }: ProjectS
             size="xs"
             iconOnly
             disabled={!canFavorite}
-            aria-label={isFavorite ? "즐겨찾기 해제" : "즐겨찾기"}
+            // 툴팁 「즐겨찾기 추가」 / 「즐겨찾기 해제」 (보드 MM-W-02 · docs/03 17-1)
+            aria-label={`${isFavorite ? "즐겨찾기 해제" : "즐겨찾기 추가"}: ${project.name}`}
+            tip={isFavorite ? "즐겨찾기 해제" : "즐겨찾기 추가"}
             aria-pressed={isFavorite}
             onClick={() => toggleFavoriteProjectId(project.id)}
           >

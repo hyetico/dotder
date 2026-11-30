@@ -17,7 +17,7 @@ type MenuItemProps = {
   icon?: ReactNode;
   /** 오른쪽 작은 글 (단축키 등, 12 --t3) */
   hint?: ReactNode;
-  /** 이름 아래 설명 (12/18 --t3 · 보드 03-e 「메인 프로젝트로 지정」) */
+  /** 이름 아래 설명 (12/18 --t3 · 보드 03-e 「메인 지정」) */
   help?: ReactNode;
   /** 지우기 같은 위험한 일 (--bad) */
   danger?: boolean;
@@ -140,7 +140,7 @@ type MoreMenuProps = {
  * ↑ ↓로 줄을 옮기고 Esc로 닫는다. 모바일은 아래 시트.
  *
  * @example
- * <MoreMenu label="프로젝트 메뉴" size="xs">{(close) => <MenuItem onSelect={() => { open(); close(); }}>열기</MenuItem>}</MoreMenu>
+ * <MoreMenu label="프로젝트 메뉴" size="xs">{(close) => <MenuItem onSelect={() => { open(); close(); }}>상세 보기</MenuItem>}</MoreMenu>
  */
 export function MoreMenu({
   label,
