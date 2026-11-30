@@ -35,6 +35,20 @@ function syncAutoGoalStatus(...goalIds: (number | undefined)[]) {
   }
 }
 
+/**
+ * 완료한 목표에 태스크가 들어오면 그 목표를 진행 중으로 되돌린다 — 직접 완료로 고른 목표도 (CHANGES-1130 L · 보드 DL-W-07).
+ *
+ * @param goalId - 태스크가 새로 들어간 목표 id (없으면 건너뜀)
+ */
+function reopenCompletedGoal(goalId: number | undefined) {
+  const index = mockGoals.findIndex((goal) => goal.id === goalId);
+  const goal = mockGoals[index];
+
+  if (goal?.status === "COMPLETED") {
+    mockGoals[index] = { ...goal, status: "IN_PROGRESS" };
+  }
+}
+
 export async function getTasks(scope: ProjectScope): Promise<Task[]> {
   await ensureDataLoaded();
   const result =
@@ -54,6 +68,7 @@ export async function createTask(newTask: Task): Promise<Task> {
   }
 
   replaceItems(mockTasks, [...mockTasks, newTask]);
+  reopenCompletedGoal(newTask.goalId);
   syncAutoGoalStatus(newTask.goalId);
   // 프로젝트 없는 태스크는 projectId 0
   recordActivity({
@@ -83,6 +98,10 @@ export async function updateTask(updatedTask: Task): Promise<Task> {
     mockTasks,
     mockTasks.map((task) => (task.id === updatedTask.id ? updatedTask : task)),
   );
+  // 다른 목표로 옮겨 넣은 것도 「태스크가 추가됨」으로 본다
+  if (previous?.goalId !== updatedTask.goalId) {
+    reopenCompletedGoal(updatedTask.goalId);
+  }
   syncAutoGoalStatus(previous?.goalId, updatedTask.goalId);
   recordActivity({
     projectId: updatedTask.projectId || null,

@@ -451,6 +451,9 @@ function Gallery() {
               팀 업무와 목표와 일정과 담당자를 한곳에서 관리하는 전사 협업 워크스페이스 구축
               프로젝트
             </PickRow>
+            <PickRow selected={picked === 2} onSelect={() => setPicked(2)} trailing="~ 12.20">
+              Board UI 고도화
+            </PickRow>
           </Popover>
         </Section>
 

@@ -81,6 +81,8 @@ type PickRowProps = {
   leading?: ReactNode;
   /** 못 고르는 까닭. 넘기면 흐리게 막고(`aria-disabled`) 올리면 이 글을 툴팁으로 (지연 · 보류 프로젝트) */
   disabledTip?: string;
+  /** 이름 오른쪽 작은 글 (12 --t3 · 목표 마감 「~ 12.20」 · 보드 DL-W-07) */
+  trailing?: ReactNode;
   children: ReactNode;
 };
 
@@ -91,7 +93,14 @@ type PickRowProps = {
  * @example
  * <PickRow selected={id === value} onSelect={() => pick(id)} leading={<ProjectDot color={color} />}>{name}</PickRow>
  */
-export function PickRow({ selected, onSelect, leading, disabledTip, children }: PickRowProps) {
+export function PickRow({
+  selected,
+  onSelect,
+  leading,
+  disabledTip,
+  trailing,
+  children,
+}: PickRowProps) {
   return (
     <button
       type="button"
@@ -111,6 +120,9 @@ export function PickRow({ selected, onSelect, leading, disabledTip, children }: 
       <span className="min-w-0 flex-1 leading-5.5 [overflow-wrap:anywhere] break-keep">
         {children}
       </span>
+      {trailing ? (
+        <span className="shrink-0 text-xs whitespace-nowrap text-[var(--t3)]">{trailing}</span>
+      ) : null}
       {selected ? (
         <Check size={16} aria-hidden className={cn("shrink-0", leading != null && "mt-0.75")} />
       ) : null}
