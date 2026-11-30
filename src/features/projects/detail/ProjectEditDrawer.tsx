@@ -5,11 +5,14 @@ import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { badgeDotClassName } from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import ColorSwatches from "@/components/ui/ColorSwatches";
-import { DeleteConfirmDialog, DiscardConfirmDialog } from "@/components/ui/ConfirmDialog";
+import ConfirmDialog, {
+  DeleteConfirmDialog,
+  DiscardConfirmDialog,
+} from "@/components/ui/ConfirmDialog";
 import DateField from "@/components/ui/DateField";
 import Drawer from "@/components/ui/Drawer";
 import Field from "@/components/ui/Field";
-import { CircleAlert, Trash2 } from "@/components/ui/icon";
+import { CircleAlert, Crown, Trash2 } from "@/components/ui/icon";
 import Segmented from "@/components/ui/Segmented";
 import TagField from "@/components/ui/TagField";
 import { GrowingInput, TextArea } from "@/components/ui/TextInput";
@@ -25,11 +28,17 @@ import {
 } from "@/features/projects/detail/projectShift";
 import { useProjectMutations } from "@/features/projects/hooks/useProjectMutations";
 import { PROJECT_STATUS_TONE } from "@/features/projects/list/ProjectCard";
-import { getProjectStatusLabel } from "@/features/projects/utils/projectUtils";
+import { useProjectActions } from "@/features/projects/list/useProjectActions";
+import {
+  canChangeProjectStatus,
+  getProjectStatusLabel,
+  getProjectStatusLockTip,
+} from "@/features/projects/utils/projectUtils";
 import { useTaskMutations } from "@/features/tasks/hooks/useTaskMutations";
 
 import { cn } from "@/lib/cn";
 import { getDayDelta, toDateKey } from "@/lib/date";
+import { projectColorVar } from "@/lib/projectPalette";
 
 import type { Goal } from "@/features/goals/types/goal";
 import type { Project, ProjectListItem, ProjectStatus } from "@/features/projects/types/project";
@@ -88,9 +97,10 @@ export default function ProjectEditDrawer({
   const [form, setForm] = useState<FormState>(initial);
   const [statusTouched, setStatusTouched] = useState(false);
   const [showNameError, setShowNameError] = useState(false);
-  const [confirm, setConfirm] = useState<"discard" | "delete" | null>(null);
+  const [confirm, setConfirm] = useState<"discard" | "delete" | "complete" | null>(null);
   const [openedFor, setOpenedFor] = useState(isOpen);
   const { updateProjectAsync, isUpdating } = useProjectMutations();
+  const actions = useProjectActions();
   const { updateGoalAsync } = useGoalMutations();
   const { updateTaskMutation } = useTaskMutations(project.id);
   const today = toDateKey(new Date());
@@ -127,7 +137,18 @@ export default function ProjectEditDrawer({
       ? getDayDelta(form.endDate, today)
       : null;
 
-  const submit = async (event?: FormEvent) => {
+  // 완료로 바꾸면 되돌릴 수 없어서 먼저 묻는다 (CHANGES-1130 D · 보드 ST-W-06)
+  const remainingGoals = goals.filter((goal) => goal.status !== "COMPLETED").length;
+  const remainingTasks = tasks.filter((task) => task.status !== "DONE").length;
+  const completeText = [
+    "완료하면 상태 · 내용 · 마감일을 다시 바꿀 수 없어요.",
+    `남은 목표 ${remainingGoals} · 태스크 ${remainingTasks}은 완료 안 된 채로 기록돼요.`,
+    project.isMain ? "메인 프로젝트에서도 해제돼요." : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  const submit = async (event?: FormEvent, isCompleteConfirmed = false) => {
     event?.preventDefault();
     const name = form.name.trim();
 
@@ -137,6 +158,11 @@ export default function ProjectEditDrawer({
     }
 
     if (!isDirty || isShiftBlocked) {
+      return;
+    }
+
+    if (form.status === "DONE" && project.status !== "DONE" && !isCompleteConfirmed) {
+      setConfirm("complete");
       return;
     }
 
@@ -150,6 +176,8 @@ export default function ProjectEditDrawer({
           isStatusManual: project.isStatusManual || statusTouched,
           completedAt:
             form.status === "DONE" ? (project.completedAt ?? today) : project.completedAt,
+          // 메인 프로젝트를 완료하면 메인에서 해제 (CHANGES-1130 E)
+          isMain: form.status === "DONE" ? false : project.isMain,
         },
       });
       if (shiftItems.length) {
@@ -249,7 +277,15 @@ export default function ProjectEditDrawer({
         </Field>
         <Field
           label="상태"
-          help="태스크 진행 상황에 따라 자동으로 변경돼요. 직접 선택하면 그 상태로 유지돼요."
+          help={
+            // 메인은 진행 중으로만 (CHANGES-1130 E · 보드 ST-W-08)
+            project.isMain
+              ? "메인 프로젝트는 진행 중으로만 둘 수 있어요. 계획 · 보류로 바꾸려면 먼저 메인을 해제해 주세요."
+              : project.status === "ON_HOLD"
+                ? // 보류는 계획으로 못 돌아간다 (보드 EX-W-05 · CHANGES-1130 J)
+                  "한 번 시작한 프로젝트는 계획으로 되돌릴 수 없어요."
+                : "태스크 진행 상황에 따라 자동으로 변경돼요. 직접 선택하면 그 상태로 유지돼요."
+          }
         >
           <Segmented
             label="상태"
@@ -261,6 +297,12 @@ export default function ProjectEditDrawer({
             }}
             items={STATUS_ORDER.map((status) => ({
               value: status,
+              // 상태 바꾸기 표 (CHANGES-1130 H) + 메인은 계획 · 보류 ✕ (E)
+              disabled:
+                !canChangeProjectStatus(project.status, status, project.isMain) ||
+                (project.isMain && status === "PLANNED"),
+              // 막힌 칸은 마우스 · 초점에 까닭 툴팁 (CHANGES-1130 M)
+              disabledTip: getProjectStatusLockTip(project.status, status, project.isMain),
               label: (
                 <>
                   <span
@@ -276,6 +318,27 @@ export default function ProjectEditDrawer({
             }))}
           />
         </Field>
+        {/* 메인일 때 상태 칸 아래 「메인 프로젝트」 줄 + [메인 해제] (보드 MM-W-01 · CHANGES-1130 K) */}
+        {project.isMain ? (
+          <Field label="메인 프로젝트">
+            <div className="flex min-h-10 items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--border)] pr-1 pl-3 text-sm">
+              <Crown
+                size={16}
+                aria-hidden
+                className="shrink-0 fill-current"
+                style={{ color: projectColorVar(project.color) }}
+              />
+              <span className="min-w-0 flex-1">이 프로젝트가 메인이에요</span>
+              <Button
+                variant="secondary"
+                size="xs"
+                onClick={() => void actions.toggleMain(project)}
+              >
+                메인 해제
+              </Button>
+            </div>
+          </Field>
+        ) : null}
         <div className="grid grid-cols-2 items-start gap-3">
           <Field label="시작일">
             <DateField
@@ -300,7 +363,13 @@ export default function ProjectEditDrawer({
               onChange={(endDate) => update({ endDate })}
             />
             {lateDays != null ? (
-              <span className="mt-1.5 inline-flex items-center gap-1 text-xs text-[var(--bad)]">
+              <span
+                className={cn(
+                  "mt-1.5 inline-flex items-center gap-1 text-xs",
+                  // 빨강은 진행 중(지연)만, 계획 · 보류는 회색 (CHANGES-1130 J · docs/03 DelayBadge)
+                  form.status === "IN_PROGRESS" ? "text-[var(--bad)]" : "text-[var(--t2)]",
+                )}
+              >
                 <CircleAlert size={12} aria-hidden />
                 {lateDays}일 지났어요
               </span>
@@ -341,6 +410,18 @@ export default function ProjectEditDrawer({
         onConfirm={() => {
           setConfirm(null);
           onClose();
+        }}
+      />
+      <ConfirmDialog
+        isOpen={confirm === "complete"}
+        withinRef={panelRef}
+        title="프로젝트를 완료할까요?"
+        text={completeText}
+        confirmLabel="완료하기"
+        onClose={() => setConfirm(null)}
+        onConfirm={() => {
+          setConfirm(null);
+          void submit(undefined, true);
         }}
       />
       <DeleteConfirmDialog

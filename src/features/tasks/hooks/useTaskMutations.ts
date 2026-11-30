@@ -45,7 +45,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { createTask, deleteTask, restoreTask, updateTask } from "@/features/tasks/api/tasks";
 
-import { projectQueryKeys, taskQueryKeys } from "@/lib/queryKeys";
+import { goalQueryKeys, projectQueryKeys, taskQueryKeys } from "@/lib/queryKeys";
 
 import type { Task } from "@/features/tasks/types/task";
 import type { ProjectScope } from "@/lib/projectRoutes";
@@ -88,6 +88,8 @@ export function useTaskMutations(projectScope: ProjectScope) {
       });
       // 저장하면 활동 표시가 남으니 활동 모자이크도 다시 읽는다
       queryClient.invalidateQueries({ queryKey: projectQueryKeys.activity });
+      // 태스크가 바뀌면 목표 상태가 저절로 바뀔 수 있다 (CHANGES-1130 I)
+      queryClient.invalidateQueries({ queryKey: goalQueryKeys.all });
     },
   });
 
@@ -154,6 +156,8 @@ export function useTaskMutations(projectScope: ProjectScope) {
       });
       // 저장하면 활동 표시가 남으니 활동 모자이크도 다시 읽는다
       queryClient.invalidateQueries({ queryKey: projectQueryKeys.activity });
+      // 태스크가 바뀌면 목표 상태가 저절로 바뀔 수 있다 (CHANGES-1130 I)
+      queryClient.invalidateQueries({ queryKey: goalQueryKeys.all });
     },
   });
 
@@ -174,6 +178,8 @@ export function useTaskMutations(projectScope: ProjectScope) {
       });
       // 저장하면 활동 표시가 남으니 활동 모자이크도 다시 읽는다
       queryClient.invalidateQueries({ queryKey: projectQueryKeys.activity });
+      // 태스크가 바뀌면 목표 상태가 저절로 바뀔 수 있다 (CHANGES-1130 I)
+      queryClient.invalidateQueries({ queryKey: goalQueryKeys.all });
     },
   });
 
@@ -184,6 +190,8 @@ export function useTaskMutations(projectScope: ProjectScope) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: tasksQueryKey });
       queryClient.invalidateQueries({ queryKey: projectQueryKeys.activity });
+      // 태스크가 바뀌면 목표 상태가 저절로 바뀔 수 있다 (CHANGES-1130 I)
+      queryClient.invalidateQueries({ queryKey: goalQueryKeys.all });
     },
   });
 

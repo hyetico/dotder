@@ -14,16 +14,20 @@ import { DeleteConfirmDialog } from "@/components/ui/ConfirmDialog";
 import EmptyState from "@/components/ui/EmptyState";
 import {
   Calendar,
+  CircleAlert,
+  CirclePause,
   Crown,
   Folder,
   History,
   Inbox,
   LayoutGrid,
+  Lock,
   ListChecks,
   Pencil,
   Star,
   Target,
 } from "@/components/ui/icon";
+import NoticeBand from "@/components/ui/NoticeBand";
 import PageTitle from "@/components/ui/PageTitle";
 import Tabs from "@/components/ui/Tabs";
 
@@ -44,9 +48,9 @@ import ProjectMemosTab from "@/features/projects/detail/ProjectMemosTab";
 import ProjectOverview from "@/features/projects/detail/ProjectOverview";
 import { formatMonthDot } from "@/features/projects/detail/projectOverviewModel";
 import ProjectTasksTab from "@/features/projects/detail/ProjectTasksTab";
-import { PROJECT_STATUS_TONE, getLateDays } from "@/features/projects/list/ProjectCard";
+import { useProjectMutations } from "@/features/projects/hooks/useProjectMutations";
+import { ProjectStatusBadge, getLateDays } from "@/features/projects/list/ProjectCard";
 import { useProjectActions } from "@/features/projects/list/useProjectActions";
-import { getProjectStatusLabel } from "@/features/projects/utils/projectUtils";
 import { getTasks } from "@/features/tasks/api/tasks";
 
 import { useIsClient } from "@/hooks/useIsClient";
@@ -93,6 +97,7 @@ function DetailBody({ projectId }: { projectId: number }) {
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [isDeadlineOpen, setIsDeadlineOpen] = useState(false);
   const actions = useProjectActions();
+  const { setProjectStatusAsync } = useProjectMutations();
   const favoriteIds = useFavoriteProjectIds();
 
   const { data: project, isLoading } = useQuery({
@@ -152,6 +157,7 @@ function DetailBody({ projectId }: { projectId: number }) {
 
   const today = toDateKey(new Date());
   const lateDays = getLateDays(project);
+  const isDone = project.status === "DONE";
   const isFavorite = isClient && favoriteIds.includes(project.id);
   const tabHref = (key: ProjectDetailTab) =>
     key === "overview" ? pathname : `${pathname}?tab=${key}`;
@@ -203,37 +209,46 @@ function DetailBody({ projectId }: { projectId: number }) {
     <div className="mx-auto flex w-full max-w-320 flex-col gap-3 px-4 pt-6 pb-8 md:px-6 md:pt-8 lg:gap-6 lg:px-10 lg:pt-10 lg:pb-16">
       <HeaderActions>
         <div className="flex items-center gap-2 max-lg:hidden">
-          <Button
-            variant="secondary"
-            size="sm"
-            iconOnly
-            aria-label="즐겨찾기"
-            aria-pressed={isFavorite}
-            onClick={toggleFavorite}
-          >
-            {starIcon}
-          </Button>
-          <Button variant="secondary" size="sm" onClick={() => setIsEditOpen(true)}>
-            <Pencil size={16} aria-hidden />
-            수정
-          </Button>
+          {/* 메인 프로젝트는 즐겨찾기에 넣지 않아서 ☆를 숨긴다 (CHANGES-1130 K · 보드 PR-L*-03) */}
+          {project.isMain ? null : (
+            <Button
+              variant="secondary"
+              size="sm"
+              iconOnly
+              aria-label="즐겨찾기"
+              aria-pressed={isFavorite}
+              onClick={toggleFavorite}
+            >
+              {starIcon}
+            </Button>
+          )}
+          {/* 완료한 프로젝트는 읽기만 · 수정 버튼 없음 (보드 ST-W-07) */}
+          {isDone ? null : (
+            <Button variant="secondary" size="sm" onClick={() => setIsEditOpen(true)}>
+              <Pencil size={16} aria-hidden />
+              수정
+            </Button>
+          )}
           <ProjectDetailMenu {...menuProps} variant="secondary" />
         </div>
         <div className="flex items-center lg:hidden">
-          <Button
-            variant="ghost"
-            size="sm"
-            iconOnly
-            aria-label="즐겨찾기"
-            aria-pressed={isFavorite}
-            onClick={toggleFavorite}
-          >
-            {starIcon}
-          </Button>
+          {/* 메인 프로젝트는 즐겨찾기에 넣지 않아서 ☆를 숨긴다 (CHANGES-1130 K · 보드 PR-L*-03) */}
+          {project.isMain ? null : (
+            <Button
+              variant="ghost"
+              size="sm"
+              iconOnly
+              aria-label="즐겨찾기"
+              aria-pressed={isFavorite}
+              onClick={toggleFavorite}
+            >
+              {starIcon}
+            </Button>
+          )}
           <ProjectDetailMenu
             {...menuProps}
             variant="ghost"
-            showEdit
+            showEdit={!isDone}
             onEdit={() => setIsEditOpen(true)}
           />
         </div>
@@ -253,10 +268,7 @@ function DetailBody({ projectId }: { projectId: number }) {
               메인 프로젝트
             </Badge>
           ) : null}
-          <Badge tone={PROJECT_STATUS_TONE[project.status]} dot>
-            {getProjectStatusLabel(project.status)}
-          </Badge>
-          {lateDays != null ? <Badge tone="bad">{lateDays}일 지연</Badge> : null}
+          <ProjectStatusBadge project={project} />
         </div>
         <PageTitle>{project.name}</PageTitle>
         {project.description ? <ProjectDescription text={project.description} /> : null}
@@ -290,10 +302,7 @@ function DetailBody({ projectId }: { projectId: number }) {
       {/* 다른 탭에서는 배지 · 기간 줄 없이 탭부터 (보드 T · M 04) */}
       <div className={cn("flex flex-col gap-3 lg:hidden", tab !== "overview" && "hidden")}>
         <div className="flex items-center gap-1.5">
-          <Badge tone={PROJECT_STATUS_TONE[project.status]} dot>
-            {getProjectStatusLabel(project.status)}
-          </Badge>
-          {lateDays != null ? <Badge tone="bad">{lateDays}일 지연</Badge> : null}
+          <ProjectStatusBadge project={project} />
         </div>
         <span className="text-xs text-[var(--t3)]">
           {[
@@ -306,6 +315,45 @@ function DetailBody({ projectId }: { projectId: number }) {
             .join(" · ")}
         </span>
       </div>
+
+      {/* 맨 위 안내 띠 (CHANGES-1130 B · 보드 ST-W-01 · 05): 보류 노랑 [진행 재개] · 지연 빨강 [마감일 변경] */}
+      {project.status === "ON_HOLD" ? (
+        <NoticeBand
+          tone="warn"
+          icon={<CirclePause size={18} />}
+          title="보류 중인 프로젝트예요."
+          action={
+            <Button
+              size="sm"
+              onClick={() =>
+                void setProjectStatusAsync({ projectId: project.id, status: "IN_PROGRESS" })
+              }
+            >
+              진행 재개
+            </Button>
+          }
+        >
+          목표 · 태스크를 추가하거나 고칠 수 없어요.
+        </NoticeBand>
+      ) : isDone ? (
+        <NoticeBand tone="n" icon={<Lock size={14} />} title="완료한 프로젝트예요.">
+          보기만 할 수 있어요. 보관 · 복제 · 삭제는 ⋯ 메뉴에서 할 수 있어요.
+        </NoticeBand>
+      ) : lateDays != null ? (
+        <NoticeBand
+          tone="bad"
+          icon={<CircleAlert size={18} />}
+          title={`마감일이 ${lateDays}일 지났어요.`}
+          action={
+            <Button size="sm" onClick={() => setIsDeadlineOpen(true)}>
+              마감일 변경
+            </Button>
+          }
+        >
+          지연된 프로젝트에는 새 목표 · 태스크를 추가할 수 없어요. 남은 일을 끝내거나 마감일을 바꿔
+          주세요.
+        </NoticeBand>
+      ) : null}
 
       <Tabs
         label="프로젝트 보기"

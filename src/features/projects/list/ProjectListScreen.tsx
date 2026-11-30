@@ -9,7 +9,7 @@ import { HeaderActions } from "@/components/shell/HeaderActions";
 import { usePageMeta } from "@/components/shell/PageMeta";
 import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
-import { Archive, Folder, Plus, Search } from "@/components/ui/icon";
+import { Archive, CheckCircle2, Folder, Plus, Search } from "@/components/ui/icon";
 import PageTitle from "@/components/ui/PageTitle";
 import Tabs from "@/components/ui/Tabs";
 
@@ -55,7 +55,7 @@ const SCOPE_TABS = [
 
 /**
  * 프로젝트 목록 (REBUILD 3-2 · 보드 01 · 01-j · 02 ~ 02-d · 01-h · T · M 01).
- * 웹: 본문 최대 1280 · 32/40/64, 제목 24/32 700 + 「N개 중 N개 진행 중 · N개 마감 지남」, 오른쪽 「보관함 N」,
+ * 웹: 본문 최대 1280 · 32/40/64, 제목 24/32 700 + 「N개 중 N개 진행 중 · N개 지연」(지연 0이면 뒤 없음, 보드 PR-LW-01), 오른쪽 「보관함 N」,
  * 탭 → 도구 줄 → 카드(1280 이상 3열 · 768–1279 2열 · 767 이하 1열, 사이 24) 또는 목록.
  * 태블릿 · 모바일은 제목을 헤더로 올린다(`usePageMeta`).
  */
@@ -115,8 +115,23 @@ export default function ProjectListScreen({ scope }: { scope: ProjectListScope }
     [projects],
   );
   const subtitle = `${counts.all}개 중 ${counts.IN_PROGRESS}개 진행 중`;
+  // 「15개 중 2개 진행 중 · 3개 지연」 — 지연 0이면 뒤 없음. 웹 제목 · 태블릿 · 모바일 헤더가 같은 문구 (보드 PR-LW-01 · PR-LT-01 · PR-LM-01)
+  const summary = useMemo(
+    () => (
+      <>
+        {subtitle}
+        {counts.DELAYED > 0 ? (
+          <>
+            {" · "}
+            <span className="text-[var(--bad)]">{counts.DELAYED}개 지연</span>
+          </>
+        ) : null}
+      </>
+    ),
+    [counts.DELAYED, subtitle],
+  );
 
-  usePageMeta("프로젝트", subtitle);
+  usePageMeta("프로젝트", summary);
 
   return (
     // 루트 배경은 목표 · 메모 화면과 같은 --bg (11.26)
@@ -141,17 +156,7 @@ export default function ProjectListScreen({ scope }: { scope: ProjectListScope }
 
         <PageTitle
           className="max-lg:hidden"
-          summary={
-            <>
-              {subtitle}
-              {counts.late > 0 ? (
-                <>
-                  {" · "}
-                  <span className="text-[var(--bad)]">{counts.late}개 마감 지남</span>
-                </>
-              ) : null}
-            </>
-          }
+          summary={summary}
           aside={
             archived.length > 0 ? (
               <Button variant="ghost" size="sm" onClick={() => setIsArchiveOpen(true)}>
@@ -202,6 +207,13 @@ export default function ProjectListScreen({ scope }: { scope: ProjectListScope }
                       프로젝트 추가
                     </Button>
                   }
+                />
+              ) : !isLoading && visible.length === 0 && query.status === "DELAYED" ? (
+                // 「지연」 칸이 비었을 때 (보드 ST-W-00)
+                <EmptyState
+                  icon={<CheckCircle2 size={24} />}
+                  title="지연된 프로젝트가 없어요"
+                  text="마감일이 지난 프로젝트가 생기면 여기에 모여요"
                 />
               ) : !isLoading && visible.length === 0 ? (
                 <EmptyState

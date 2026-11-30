@@ -10,7 +10,7 @@ import { DiscardConfirmDialog } from "@/components/ui/ConfirmDialog";
 import DateField from "@/components/ui/DateField";
 import Drawer from "@/components/ui/Drawer";
 import Field from "@/components/ui/Field";
-import { Check, ChevronDown, Maximize2, Minimize2, Trash2 } from "@/components/ui/icon";
+import { Check, ChevronDown, Lock, Maximize2, Minimize2, Trash2 } from "@/components/ui/icon";
 import { MenuItem, MenuSeparator, MoreMenu, PickRow } from "@/components/ui/Menu";
 import Popover from "@/components/ui/Popover";
 import Segmented from "@/components/ui/Segmented";
@@ -20,7 +20,15 @@ import { useToast } from "@/components/ui/Toast";
 import { BUTTON_LABEL, TOAST_TEXT } from "@/content/ui";
 import GoalPicker from "@/features/goals/pick/GoalPicker";
 import { getProjects } from "@/features/projects/api/projects";
-import { getTaskLateDays } from "@/features/projects/detail/projectOverviewModel";
+import {
+  getTaskLateDays,
+  makeDueFallbackLookup,
+  makeProjectStatusLookup,
+} from "@/features/projects/detail/projectOverviewModel";
+import {
+  getProjectEditLockTip,
+  isProjectItemsLocked,
+} from "@/features/projects/utils/projectUtils";
 import { useTaskMutations } from "@/features/tasks/hooks/useTaskMutations";
 import {
   TASK_PRIORITY_LABEL,
@@ -95,7 +103,18 @@ export default function TaskDetailDrawer({
     projects.find((project) => project.id === task?.projectId)?.endDate ||
     undefined;
   const isDirty = task && draft ? JSON.stringify(draft) !== JSON.stringify(toDraft(task)) : false;
-  const late = draft ? getTaskLateDays(draft, today) : null;
+  const late = draft
+    ? getTaskLateDays(
+        draft,
+        today,
+        makeProjectStatusLookup(projects)(task?.projectId),
+        task ? makeDueFallbackLookup(projects, goals).task({ ...task, goalId: draft.goalId }) : "",
+      )
+    : null;
+  // 보류 · 완료 프로젝트의 태스크는 보기만 (상태표 ST-T-03 · CHANGES-1130 B)
+  const taskProject = projects.find((project) => project.id === task?.projectId);
+  const isLocked = isProjectItemsLocked(taskProject);
+  const lockTip = getProjectEditLockTip(taskProject);
   const update = (next: Partial<Draft>) =>
     setDraft((value) => (value ? { ...value, ...next } : value));
   const requestClose = () => (isDirty ? setIsConfirmOpen(true) : onClose());
@@ -106,7 +125,12 @@ export default function TaskDetailDrawer({
     }
 
     try {
-      await updateTaskMutation.mutateAsync({ ...task, ...draft });
+      await updateTaskMutation.mutateAsync({
+        ...task,
+        ...draft,
+        // 마감을 직접 바꾸면 연동을 푼다 — 안 풀면 기준 마감이 바뀔 때 덮어쓴다 (CHANGES-1130 L)
+        isDueLinked: draft.dueDate === task.dueDate ? task.isDueLinked : false,
+      });
       await queryClient.invalidateQueries({ queryKey: projectQueryKeys.all });
       toast(TOAST_TEXT.saved);
       onClose();
@@ -134,6 +158,7 @@ export default function TaskDetailDrawer({
                   <>
                     <MenuItem
                       icon={<Check />}
+                      disabled={isLocked}
                       onSelect={() => {
                         close();
                         onToggleDone(task);
@@ -146,6 +171,7 @@ export default function TaskDetailDrawer({
                     <MenuItem
                       danger
                       icon={<Trash2 />}
+                      disabled={isLocked}
                       onSelect={() => {
                         close();
                         onDelete(task);
@@ -173,7 +199,8 @@ export default function TaskDetailDrawer({
         footer={
           <Button
             variant="primary"
-            disabled={!isDirty || updateTaskMutation.isPending}
+            disabled={isLocked || !isDirty || updateTaskMutation.isPending}
+            lockedTip={lockTip}
             onClick={() => void save()}
           >
             {BUTTON_LABEL.save}
@@ -181,17 +208,30 @@ export default function TaskDetailDrawer({
         }
       >
         {draft ? (
-          <div className="flex flex-col gap-5">
+          <fieldset disabled={isLocked} className="flex min-w-0 flex-col gap-5">
+            {/* 보류 프로젝트: 맨 위 주황 줄 (보드 EX-W-04 · CHANGES-1130 J) */}
+            {lockTip ? (
+              <p
+                role="status"
+                className="flex items-center gap-2 rounded-[var(--radius-sm)] bg-[var(--warn-bg)] px-3 py-2.5 text-sm text-[var(--warn)]"
+              >
+                <Lock size={16} aria-hidden className="shrink-0" />
+                {lockTip}
+              </p>
+            ) : null}
             <div className="flex flex-wrap items-center gap-2">
-              <Segmented
-                label="태스크 상태"
-                value={draft.status}
-                onChange={(status) => update({ status })}
-                items={TASK_STATUS_ORDER.map((status) => ({
-                  value: status,
-                  label: TASK_STATUS_LABEL[status],
-                }))}
-              />
+              <span data-tip={lockTip} className="inline-flex">
+                <Segmented
+                  label="태스크 상태"
+                  value={draft.status}
+                  onChange={(status) => update({ status })}
+                  items={TASK_STATUS_ORDER.map((status) => ({
+                    value: status,
+                    label: TASK_STATUS_LABEL[status],
+                    disabled: isLocked,
+                  }))}
+                />
+              </span>
               {late != null ? <Badge tone="bad">{late}일 지남</Badge> : null}
             </div>
             <PropertyRow label="목표">
@@ -259,7 +299,7 @@ export default function TaskDetailDrawer({
                 onChange={(event) => update({ description: event.target.value })}
               />
             </Field>
-          </div>
+          </fieldset>
         ) : null}
       </Drawer>
       <DiscardConfirmDialog

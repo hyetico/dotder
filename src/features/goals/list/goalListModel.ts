@@ -1,6 +1,7 @@
-import { getDayDelta } from "@/lib/date";
+import { getGoalLateDays } from "@/features/projects/detail/projectOverviewModel";
 
 import type { Goal, GoalStatus } from "@/features/goals/types/goal";
+import type { ProjectStatus } from "@/features/projects/types/project";
 import type { Task } from "@/features/tasks/types/task";
 
 export type GoalStatusFilter = "all" | GoalStatus;
@@ -18,16 +19,24 @@ export type GoalStats = {
   done: number;
   /** 0–100. 완료한 목표는 100 */
   percent: number;
-  /** 지연 일수. 지연이 아니면 null */
+  /** 마감 지남 일수. 표시하지 않으면 null (진행 중 프로젝트 · 프로젝트 없음일 때만) */
   lateDays: number | null;
 };
 
 /**
- * 목표의 태스크 진행률 · 지연을 계산한다 (프로토타입 gstat).
+ * 목표의 태스크 진행률 · 마감 지남을 계산한다 (프로토타입 gstat · 상태표 ST-T-02).
  *
  * @param today - `YYYY-MM-DD`
+ * @param projectStatus - 목표가 연결된 프로젝트 상태. 프로젝트가 없으면 null
+ * @param fallbackDue - 마감이 빈 목표의 「지남」 판단에 쓸 프로젝트 마감
  */
-export function getGoalStats(goal: Goal, tasks: Task[], today: string): GoalStats {
+export function getGoalStats(
+  goal: Goal,
+  tasks: Task[],
+  today: string,
+  projectStatus: ProjectStatus | null,
+  fallbackDue = "",
+): GoalStats {
   const own = tasks.filter((task) => task.goalId === goal.id);
   const done = own.filter((task) => task.status === "DONE").length;
   const isDone = goal.status === "COMPLETED";
@@ -36,8 +45,7 @@ export function getGoalStats(goal: Goal, tasks: Task[], today: string): GoalStat
     total: own.length,
     done,
     percent: isDone ? 100 : own.length ? Math.round((done / own.length) * 100) : 0,
-    lateDays:
-      !isDone && goal.endDate && goal.endDate < today ? getDayDelta(goal.endDate, today) : null,
+    lateDays: getGoalLateDays(goal, today, projectStatus, fallbackDue),
   };
 }
 

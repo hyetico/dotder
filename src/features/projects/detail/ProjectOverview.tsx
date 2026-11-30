@@ -14,16 +14,25 @@ import {
   formatMonthDot,
   getNextTasks,
   getTaskLateDays,
+  makeDueFallbackLookup,
 } from "@/features/projects/detail/projectOverviewModel";
 import ProjectProgressCard from "@/features/projects/detail/ProjectProgressCard";
 import ProjectScheduleCard from "@/features/projects/detail/ProjectScheduleCard";
+import {
+  getProjectEditLockTip,
+  isProjectItemsLocked,
+} from "@/features/projects/utils/projectUtils";
 import { useTaskMutations } from "@/features/tasks/hooks/useTaskMutations";
 
 import { cn } from "@/lib/cn";
 import { projectQueryKeys } from "@/lib/queryKeys";
 
 import type { Goal } from "@/features/goals/types/goal";
-import type { ProjectDeadlineChange, ProjectListItem } from "@/features/projects/types/project";
+import type {
+  ProjectDeadlineChange,
+  ProjectListItem,
+  ProjectStatus,
+} from "@/features/projects/types/project";
 import type { Task } from "@/features/tasks/types/task";
 import type { ProjectHistoryEntry } from "@/lib/mock/projectHistory";
 
@@ -57,7 +66,17 @@ export default function ProjectOverview({
   tabHref,
 }: ProjectOverviewProps) {
   const lateTaskIds = new Set(
-    tasks.filter((task) => getTaskLateDays(task, today) != null).map((task) => task.id),
+    tasks
+      .filter(
+        (task) =>
+          getTaskLateDays(
+            task,
+            today,
+            project.status,
+            makeDueFallbackLookup([project], goals).task(task),
+          ) != null,
+      )
+      .map((task) => task.id),
   );
 
   return (
@@ -80,6 +99,8 @@ export default function ProjectOverview({
       <div className="grid items-start gap-6 lg:grid-cols-[2fr_1fr]">
         <NextTasksCard
           projectId={project.id}
+          projectStatus={project.status}
+          projectEnd={project.endDate}
           tasks={tasks}
           goals={goals}
           today={today}
@@ -95,12 +116,17 @@ export default function ProjectOverview({
 
 function NextTasksCard({
   projectId,
+  projectStatus,
+  projectEnd,
   tasks,
   goals,
   today,
   href,
 }: {
   projectId: number;
+  projectStatus: ProjectStatus;
+  /** 마감이 빈 태스크의 「지남」 판단에 쓸 프로젝트 마감 */
+  projectEnd: string;
   tasks: Task[];
   goals: Goal[];
   today: string;
@@ -151,9 +177,16 @@ function NextTasksCard({
               key={task.id}
               task={task}
               goal={goalName(task)}
-              late={getTaskLateDays(task, today)}
+              late={getTaskLateDays(
+                task,
+                today,
+                projectStatus,
+                goals.find((goal) => goal.id === task.goalId)?.endDate || projectEnd,
+              )}
               index={index}
               onComplete={() => void complete(task)}
+              lockTip={getProjectEditLockTip({ status: projectStatus })}
+              isLocked={isProjectItemsLocked({ status: projectStatus })}
             />
           ))}
         </ul>
@@ -202,12 +235,17 @@ function NextTaskRow({
   late,
   index,
   onComplete,
+  isLocked,
+  lockTip,
 }: {
   task: Task;
   goal?: string;
   late: number | null;
   index: number;
   onComplete: () => void;
+  /** 보류 · 완료 프로젝트 — 체크를 막는다 (상태표 ST-T-03) */
+  isLocked: boolean;
+  lockTip?: string;
 }) {
   const { stage, start } = useDelayedComplete(onComplete);
   const looksDone = stage !== "idle";
@@ -222,7 +260,13 @@ function NextTaskRow({
             index > 0 && "border-t border-[var(--divider)]",
           )}
         >
-          <Checkbox checked={looksDone} onChange={start} label={`‘${task.title}’ 완료`} />
+          <Checkbox
+            checked={looksDone}
+            onChange={start}
+            label={`‘${task.title}’ 완료`}
+            disabled={isLocked}
+            disabledTip={lockTip}
+          />
           <span
             className={cn(
               "min-w-0 flex-1 truncate transition-colors duration-150",

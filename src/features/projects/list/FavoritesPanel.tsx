@@ -41,7 +41,7 @@ type FavoritesPanelProps = {
 /**
  * 즐겨찾기 탭 (보드 02 · 02-a · 02-b · 02-c · 02-d).
  * 안내 줄 「★ 즐겨찾기 n / 3 · 사이드바 ⇅ 프로젝트 전환에도 보여요」 · [순서 바꾸기] · [선택].
- * 카드 + 폴더 모양 「즐겨찾기 추가」 카드(3개면 숨김 · 선택 모드는 비활성) → + 아이콘 아래 340 팝오버. 선택 모드는 체크 · 「즐겨찾기에서 빼기 (n)」 · [완료].
+ * 카드 + 폴더 모양 「즐겨찾기 추가」 카드(3개면 숨김 · 선택 모드는 비활성) → + 아이콘 아래 340 팝오버. 선택 모드는 체크 · 「즐겨찾기 해제 (n)」 · [완료].
  * 비면 EmptyState(목록 페이지) + [즐겨찾기 추가] · [전체 프로젝트 보기] (보드 02-a).
  */
 export default function FavoritesPanel({ projects, activity, onShowAll }: FavoritesPanelProps) {
@@ -153,7 +153,7 @@ export default function FavoritesPanel({ projects, activity, onShowAll }: Favori
                 disabled={selected.length === 0}
                 onClick={removeSelected}
               >
-                즐겨찾기에서 빼기 ({selected.length})
+                즐겨찾기 해제 ({selected.length})
               </Button>
               <Button variant="primary" size="sm" onClick={finishSelect}>
                 완료
@@ -271,7 +271,7 @@ export default function FavoritesPanel({ projects, activity, onShowAll }: Favori
             onClick={removeSelected}
             className="w-full"
           >
-            즐겨찾기에서 빼기 ({selected.length})
+            즐겨찾기 해제 ({selected.length})
           </Button>
         </div>
       ) : null}
@@ -304,7 +304,8 @@ function AddFavoritePopover({
   const keyword = query.trim().toLowerCase();
   const recentIds = getRecentProjectIds();
   const candidates = projects
-    .filter((project) => !favoriteIds.includes(project.id))
+    // 메인 프로젝트는 즐겨찾기 후보로 나오지 않는다 (CHANGES-1130 M 5 · 보드 PR-L*-02d)
+    .filter((project) => !project.isMain && !favoriteIds.includes(project.id))
     .filter((project) => !keyword || project.name.toLowerCase().includes(keyword))
     .sort((a, b) => rank(recentIds, a.id) - rank(recentIds, b.id));
 
@@ -342,8 +343,9 @@ function AddFavoritePopover({
                 <span className="flex min-w-0 flex-1 flex-col text-sm">
                   <span className="[overflow-wrap:anywhere] break-keep">{project.name}</span>
                   <span className="text-xs text-[var(--t3)]">
-                    {getProjectStatusLabel(project.status)} ·{" "}
-                    {lateDays != null ? `${lateDays}일 지연` : `${project.progress}%`}
+                    {lateDays != null
+                      ? `지연 · ${lateDays}일`
+                      : `${getProjectStatusLabel(project.status)} · ${project.progress}%`}
                   </span>
                 </span>
                 <Button

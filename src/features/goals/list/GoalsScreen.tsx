@@ -36,7 +36,12 @@ import GoalFilterPopover from "@/features/goals/list/GoalFilterPopover";
 import { getGoalStats, type GoalStatusFilter } from "@/features/goals/list/goalListModel";
 import GoalRow from "@/features/goals/list/GoalRow";
 import { getProjects } from "@/features/projects/api/projects";
-import { GOAL_STATUS_BADGE } from "@/features/projects/detail/projectOverviewModel";
+import {
+  GOAL_STATUS_BADGE,
+  makeDueFallbackLookup,
+  makeProjectStatusLookup,
+} from "@/features/projects/detail/projectOverviewModel";
+import { isProjectItemsLocked } from "@/features/projects/utils/projectUtils";
 import { getTasks } from "@/features/tasks/api/tasks";
 
 import { useIsClient } from "@/hooks/useIsClient";
@@ -114,6 +119,8 @@ function GoalsBody({ scope }: { scope: GoalsScope }) {
 
   const today = toDateKey(new Date());
   const projectOf = (goal: Goal) => projects.find((project) => project.id === goal.projectId);
+  const statusOfProject = makeProjectStatusLookup(projects);
+  const dueFallback = makeDueFallbackLookup(projects, goals);
   const scoped = goals.filter((goal) => {
     if (scope === "main") {
       return Boolean(projectOf(goal)?.isMain);
@@ -123,7 +130,9 @@ function GoalsBody({ scope }: { scope: GoalsScope }) {
     }
     return true;
   });
-  const lateOf = (goal: Goal) => getGoalStats(goal, tasks, today).lateDays;
+  const lateOf = (goal: Goal) =>
+    getGoalStats(goal, tasks, today, statusOfProject(goal.projectId), dueFallback.goal(goal))
+      .lateDays;
   const count = (key: GoalStatusFilter) =>
     scoped.filter((goal) => key === "all" || goal.status === key).length;
   const lateCount = scoped.filter((goal) => lateOf(goal) != null).length;
@@ -441,10 +450,17 @@ function GoalsBody({ scope }: { scope: GoalsScope }) {
                 <GoalRow
                   key={goal.id}
                   goal={goal}
-                  stats={getGoalStats(goal, tasks, today)}
+                  stats={getGoalStats(
+                    goal,
+                    tasks,
+                    today,
+                    statusOfProject(goal.projectId),
+                    dueFallback.goal(goal),
+                  )}
                   onOpen={() => setOpenGoal(goal.id)}
                   onComplete={() => void complete(goal)}
                   onDelete={() => setDeleteTarget(goal)}
+                  isLocked={isProjectItemsLocked(projectOf(goal))}
                 />
               ))}
             </ul>

@@ -34,7 +34,7 @@ import { parseDateKey, toDateKey } from "@/lib/date";
 import { projectColorVar } from "@/lib/projectPalette";
 
 import type { Goal } from "@/features/goals/types/goal";
-import type { Project } from "@/features/projects/types/project";
+import type { Project, ProjectStatus } from "@/features/projects/types/project";
 import type { Task, TaskStatus } from "@/features/tasks/types/task";
 
 export type TaskViewHandlers = {
@@ -43,6 +43,17 @@ export type TaskViewHandlers = {
   onDelete: (task: Task) => void;
   onMove: (task: Task, status: TaskStatus) => void;
   onAdd: (preset: { status?: TaskStatus; dueDate?: string }) => void;
+  /** 태스크가 연결된 프로젝트 상태 (없으면 null). 계획 · 보류 · 완료 프로젝트면 「n일 지남」 · 「마감 지남」 묶음에서 뺀다 (CHANGES-1130 G) */
+  projectStatusOf: (task: Task) => ProjectStatus | null;
+  /** 마감이 빈 태스크의 「지남」 판단에 쓸 목표 · 프로젝트 마감 (CHANGES-1130 L) */
+  dueFallbackOf?: (task: Task) => string;
+  /**
+   * 이 태스크를 고칠 수 없는지 (보류 · 완료 프로젝트, 상태표 ST-T-01). 막으면 체크 · 끌어 옮기기 · ⋯ 완료 · 삭제가 비활성.
+   * `tip`은 툴팁 글(보류만)
+   */
+  editLockOf?: (task: Task) => { tip?: string } | null;
+  /** 새 태스크를 막는 까닭 (지연 · 보류 · 완료 프로젝트). 넘기면 추가 버튼이 모두 흐리게 막히고 이 글을 툴팁으로 (CHANGES-1130 B) */
+  addLockTip?: string;
 };
 
 type TaskViewProps = TaskViewHandlers & {
@@ -57,7 +68,10 @@ export function TaskMenu({
   onOpen,
   onToggleDone,
   onDelete,
-}: { task: Task } & Pick<TaskViewHandlers, "onOpen" | "onToggleDone" | "onDelete">) {
+  editLockOf,
+}: { task: Task } & Pick<TaskViewHandlers, "onOpen" | "onToggleDone" | "onDelete" | "editLockOf">) {
+  const isLocked = Boolean(editLockOf?.(task));
+
   return (
     <MoreMenu label={`‘${task.title}’ 메뉴`} title="태스크" size="xs">
       {(close) => (
@@ -73,6 +87,7 @@ export function TaskMenu({
           </MenuItem>
           <MenuItem
             icon={<Check />}
+            disabled={isLocked}
             onSelect={() => {
               close();
               onToggleDone(task);
@@ -84,6 +99,7 @@ export function TaskMenu({
           <MenuItem
             danger
             icon={<Trash2 />}
+            disabled={isLocked}
             onSelect={() => {
               close();
               onDelete(task);
@@ -113,7 +129,7 @@ export function TaskBoardView({ tasks, goals, today, ...handlers }: TaskViewProp
     setDragOver(null);
     const task = tasks.find((item) => String(item.id) === event.dataTransfer.getData("text/plain"));
 
-    if (task && task.status !== status) {
+    if (task && task.status !== status && !handlers.editLockOf?.(task)) {
       handlers.onMove(task, status);
     }
   };
@@ -148,13 +164,19 @@ export function TaskBoardView({ tasks, goals, today, ...handlers }: TaskViewProp
                 size="xs"
                 iconOnly
                 aria-label={`${TASK_STATUS_LABEL[status]}에 태스크 추가`}
+                lockedTip={handlers.addLockTip}
                 onClick={() => handlers.onAdd({ status })}
               >
                 <Plus size={16} aria-hidden />
               </Button>
             </div>
             {shown.map((task) => {
-              const late = getTaskLateDays(task, today);
+              const late = getTaskLateDays(
+                task,
+                today,
+                handlers.projectStatusOf(task),
+                handlers.dueFallbackOf?.(task),
+              );
               const goal = goalName(goals, task);
               const isDone = task.status === "DONE";
 
@@ -163,9 +185,13 @@ export function TaskBoardView({ tasks, goals, today, ...handlers }: TaskViewProp
                   as="article"
                   interactive
                   key={task.id}
-                  draggable
+                  // 보류 · 완료 프로젝트의 태스크는 열을 옮길 수 없다 (상태표 ST-T-01)
+                  draggable={!handlers.editLockOf?.(task)}
                   onDragStart={(event) => event.dataTransfer.setData("text/plain", String(task.id))}
-                  className="flex cursor-grab flex-col gap-2 p-3"
+                  className={cn(
+                    "flex flex-col gap-2 p-3",
+                    !handlers.editLockOf?.(task) && "cursor-grab",
+                  )}
                 >
                   <button
                     type="button"
@@ -220,6 +246,7 @@ export function TaskBoardView({ tasks, goals, today, ...handlers }: TaskViewProp
               variant="ghost"
               size="sm"
               className="justify-start"
+              lockedTip={handlers.addLockTip}
               onClick={() => handlers.onAdd({ status })}
             >
               <Plus size={16} aria-hidden />
@@ -240,7 +267,8 @@ function dueText(task: Task, today: string) {
   if (task.dueDate === today) {
     return "오늘";
   }
-  const bucket = getTaskBucket(task, today);
+  // 「이번 주」인지만 본다 (지난 날짜는 프로젝트 상태와 상관없이 날짜만)
+  const bucket = getTaskBucket(task, today, null);
   const date = parseDateKey(task.dueDate);
   return bucket === "week" && date
     ? `${formatMonthDot(task.dueDate)} (${WEEKDAYS[date.getDay()]})`
@@ -263,9 +291,15 @@ function TaskRow({
   project?: ListProject;
   showProject: boolean;
 } & TaskViewHandlers) {
-  const late = getTaskLateDays(task, today);
+  const late = getTaskLateDays(
+    task,
+    today,
+    handlers.projectStatusOf(task),
+    handlers.dueFallbackOf?.(task),
+  );
   const goal = goalName(goals, task);
   const isDone = task.status === "DONE";
+  const editLock = handlers.editLockOf?.(task) ?? null;
   // 체크하면 1초 동안 체크 + 취소선을 보여 준 뒤 접히며 완료 (보드 S5)
   const { stage, start } = useDelayedComplete(() => handlers.onToggleDone(task));
   const looksDone = isDone || stage !== "idle";
@@ -296,6 +330,8 @@ function TaskRow({
               checked={looksDone}
               onChange={() => (isDone ? handlers.onToggleDone(task) : start())}
               label={`‘${task.title}’ 완료`}
+              disabled={Boolean(editLock)}
+              disabledTip={editLock?.tip}
             />
           </span>
           {/* 1024 ~ 1279: 이름 · 프로젝트 두 줄, 위아래 6 · 사이 2 (보드 10r, 줄 53) */}
@@ -422,7 +458,15 @@ export function TaskListView({
           key: bucket.key,
           label: bucket.label,
           bad: bucket.tone === "bad",
-          items: tasks.filter((task) => getTaskBucket(task, today) === bucket.key),
+          items: tasks.filter(
+            (task) =>
+              getTaskBucket(
+                task,
+                today,
+                handlers.projectStatusOf(task),
+                handlers.dueFallbackOf?.(task),
+              ) === bucket.key,
+          ),
           canAdd: bucket.key !== "done",
         }));
 
@@ -481,6 +525,7 @@ export function TaskListView({
                     iconOnly
                     aria-label="태스크 추가"
                     className="max-lg:hidden"
+                    lockedTip={handlers.addLockTip}
                     onClick={() => handlers.onAdd({ dueDate: dueOf(group.key) })}
                   >
                     <Plus size={16} aria-hidden />
@@ -583,7 +628,13 @@ export function TaskCalendarView({
               </span>
               {items.slice(0, 2).map((task) => {
                 const isDone = task.status === "DONE";
-                const isLate = getTaskLateDays(task, today) != null;
+                const isLate =
+                  getTaskLateDays(
+                    task,
+                    today,
+                    handlers.projectStatusOf(task),
+                    handlers.dueFallbackOf?.(task),
+                  ) != null;
                 return (
                   <span
                     key={task.id}

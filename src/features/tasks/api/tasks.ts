@@ -1,3 +1,7 @@
+import { getAutoGoalStatus } from "@/features/goals/utils/goalUtils";
+import { getProjectAddLockTip } from "@/features/projects/utils/projectUtils";
+
+import { mockGoals } from "@/lib/mock/goals";
 import { recordProjectHistory } from "@/lib/mock/projectHistory";
 import { mockProjects } from "@/lib/mock/projects";
 import { mockTasks } from "@/lib/mock/tasks";
@@ -6,6 +10,44 @@ import { ensureDataLoaded, replaceItems, saveData } from "@/lib/storage/dotderDa
 
 import type { Task } from "@/features/tasks/types/task";
 import type { ProjectScope } from "@/lib/projectRoutes";
+
+/**
+ * 태스크가 바뀐 목표의 상태를 태스크에 맞춘다 (CHANGES-1130 I). 직접 고른 목표(`isStatusManual`가 false가 아님)는 그대로 둔다.
+ *
+ * 상태는 계산값이라 기록 · 활동으로 남기지 않는다.
+ *
+ * @param goalIds - 태스크가 붙었거나 떨어진 목표 id (없으면 건너뜀)
+ */
+function syncAutoGoalStatus(...goalIds: (number | undefined)[]) {
+  for (const goalId of new Set(goalIds)) {
+    const index = mockGoals.findIndex((goal) => goal.id === goalId);
+    const goal = mockGoals[index];
+
+    if (!goal || goal.isStatusManual !== false) {
+      continue;
+    }
+
+    const status = getAutoGoalStatus(mockTasks.filter((task) => task.goalId === goal.id));
+
+    if (status !== goal.status) {
+      mockGoals[index] = { ...goal, status };
+    }
+  }
+}
+
+/**
+ * 완료한 목표에 태스크가 들어오면 그 목표를 진행 중으로 되돌린다 — 직접 완료로 고른 목표도 (CHANGES-1130 L · 보드 DL-W-07).
+ *
+ * @param goalId - 태스크가 새로 들어간 목표 id (없으면 건너뜀)
+ */
+function reopenCompletedGoal(goalId: number | undefined) {
+  const index = mockGoals.findIndex((goal) => goal.id === goalId);
+  const goal = mockGoals[index];
+
+  if (goal?.status === "COMPLETED") {
+    mockGoals[index] = { ...goal, status: "IN_PROGRESS" };
+  }
+}
 
 export async function getTasks(scope: ProjectScope): Promise<Task[]> {
   await ensureDataLoaded();
@@ -19,11 +61,15 @@ export async function createTask(newTask: Task): Promise<Task> {
   await ensureDataLoaded();
   const project = mockProjects.find((item) => item.id === newTask.projectId);
 
-  if (project?.status === "ON_HOLD") {
-    throw new Error("보류 중인 프로젝트에는 태스크를 추가할 수 없습니다.");
+  // 지연 · 보류 프로젝트에는 새 태스크를 막는다 (CHANGES-1130 B)
+  const lockTip = getProjectAddLockTip(project);
+  if (lockTip) {
+    throw new Error(lockTip);
   }
 
   replaceItems(mockTasks, [...mockTasks, newTask]);
+  reopenCompletedGoal(newTask.goalId);
+  syncAutoGoalStatus(newTask.goalId);
   // 프로젝트 없는 태스크는 projectId 0
   recordActivity({
     projectId: newTask.projectId || null,
@@ -52,6 +98,11 @@ export async function updateTask(updatedTask: Task): Promise<Task> {
     mockTasks,
     mockTasks.map((task) => (task.id === updatedTask.id ? updatedTask : task)),
   );
+  // 다른 목표로 옮겨 넣은 것도 「태스크가 추가됨」으로 본다
+  if (previous?.goalId !== updatedTask.goalId) {
+    reopenCompletedGoal(updatedTask.goalId);
+  }
+  syncAutoGoalStatus(previous?.goalId, updatedTask.goalId);
   recordActivity({
     projectId: updatedTask.projectId || null,
     target: "task",
@@ -83,6 +134,7 @@ export async function deleteTask(taskId: number): Promise<number> {
     mockTasks,
     mockTasks.filter((task) => task.id !== taskId),
   );
+  syncAutoGoalStatus(removed?.goalId);
   recordActivity({
     projectId: removed?.projectId || null,
     target: "task",
@@ -113,6 +165,7 @@ export async function restoreTask(task: Task): Promise<Task> {
   if (!mockTasks.some((item) => item.id === task.id)) {
     replaceItems(mockTasks, [...mockTasks, task]);
   }
+  syncAutoGoalStatus(task.goalId);
   forgetActivity({
     projectId: task.projectId || null,
     target: "task",

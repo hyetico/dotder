@@ -1,3 +1,5 @@
+import { syncLinkedDueDates } from "@/features/projects/api/dueLink";
+import { getProjectAddLockTip } from "@/features/projects/utils/projectUtils";
 import { unlinkTasksFromGoal } from "@/features/tasks/api/tasks";
 
 import { mockGoals } from "@/lib/mock/goals";
@@ -64,8 +66,10 @@ export async function createGoal(input: CreateGoalInput): Promise<Goal> {
   await ensureDataLoaded();
   const project = mockProjects.find((item) => item.id === input.projectId);
 
-  if (project?.status === "ON_HOLD") {
-    throw new Error("보류 중인 프로젝트에는 목표를 추가할 수 없습니다.");
+  // 지연 · 보류 프로젝트에는 새 목표를 막는다 (CHANGES-1130 B)
+  const lockTip = getProjectAddLockTip(project);
+  if (lockTip) {
+    throw new Error(lockTip);
   }
 
   const nextId = mockGoals.reduce((maxId, goal) => Math.max(maxId, goal.id), 0) + 1;
@@ -76,6 +80,8 @@ export async function createGoal(input: CreateGoalInput): Promise<Goal> {
 
   const newGoal: Goal = {
     ...goalFields,
+    // 새 목표는 태스크에 따라 저절로 (CHANGES-1130 I)
+    isStatusManual: false,
     id: nextId,
     completedTasks: 0,
     totalTasks: 0,
@@ -174,6 +180,8 @@ export async function updateGoal(input: UpdateGoalInput): Promise<Goal> {
   const updatedGoal: Goal = {
     ...currentGoal,
     ...goalFields,
+    // 상태를 직접 바꾸면 그 값을 유지한다 (CHANGES-1130 I)
+    isStatusManual: goalFields.status !== currentGoal.status ? true : currentGoal.isStatusManual,
     completedTasks: currentGoal.completedTasks,
     totalTasks: currentGoal.totalTasks,
     progress: currentGoal.progress,
@@ -181,6 +189,10 @@ export async function updateGoal(input: UpdateGoalInput): Promise<Goal> {
   };
 
   mockGoals[goalIndex] = updatedGoal;
+  // 목표 마감을 연동한 태스크도 같이 바뀐다 (CHANGES-1130 L)
+  if (currentGoal.endDate !== updatedGoal.endDate) {
+    syncLinkedDueDates();
+  }
   recordActivity({
     projectId: updatedGoal.projectId,
     target: "goal",

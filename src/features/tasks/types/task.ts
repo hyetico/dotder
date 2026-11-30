@@ -19,6 +19,12 @@ export type Task = {
 
   dueDate: string;
 
+  /**
+   * 마감일 연동 (CHANGES-1130 L). true면 마감일 = 목표 마감(목표가 있을 때) 또는 프로젝트 마감이고, 그 마감이 바뀌면 같이 바뀐다.
+   * 값이 없는 예전 태스크는 연동하지 않은 것으로 본다
+   */
+  isDueLinked?: boolean;
+
   createdBy: number;
 
   order: number;

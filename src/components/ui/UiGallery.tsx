@@ -19,6 +19,7 @@ import FolderCard, { FolderAddCard } from "@/components/ui/FolderCard";
 import {
   Archive,
   CircleAlert,
+  CirclePause,
   ChevronDown,
   Folder,
   LayoutGrid,
@@ -36,6 +37,7 @@ import {
 import { MenuItem, MenuSeparator, MoreMenu, PickRow } from "@/components/ui/Menu";
 import Modal from "@/components/ui/Modal";
 import Mosaic from "@/components/ui/Mosaic";
+import NoticeBand from "@/components/ui/NoticeBand";
 import PageTitle from "@/components/ui/PageTitle";
 import PillGroup from "@/components/ui/PillGroup";
 import Popover from "@/components/ui/Popover";
@@ -165,7 +167,7 @@ function Gallery() {
                     <Plus size={16} aria-hidden />
                     추가
                   </Button>
-                  {/* 보조 위험: 되돌릴 수 있는 가벼운 삭제 (즐겨찾기에서 빼기) */}
+                  {/* 보조 위험: 되돌릴 수 있는 가벼운 삭제 (즐겨찾기 해제) */}
                   <Button variant={variant} size={size}>
                     {variant === "secondaryDanger" ? "빼기" : "취소"}
                   </Button>
@@ -223,6 +225,27 @@ function Gallery() {
               { value: "all", label: "전체", count: 15 },
               { value: "plan", label: "계획", count: 2 },
               { value: "active", label: "진행 중", count: 5 },
+            ]}
+          />
+          {/* 칸 하나만 막힘 (메인 프로젝트 수정의 「계획」 · 「보류」) */}
+          <Segmented
+            label="칸 하나 막힘"
+            value="active"
+            onChange={() => undefined}
+            items={[
+              {
+                value: "plan",
+                label: "계획",
+                disabled: true,
+                disabledTip: "진행 중인 프로젝트는 계획으로 돌릴 수 없어요",
+              },
+              { value: "active", label: "진행 중" },
+              {
+                value: "hold",
+                label: "보류",
+                disabled: true,
+                disabledTip: "메인 프로젝트는 보류할 수 없어요",
+              },
             ]}
           />
           <Chip
@@ -343,6 +366,29 @@ function Gallery() {
           />
         </Section>
 
+        <Section
+          id="notice"
+          title="안내 띠 · 지연 빨강 · 보류 노랑 · 완료 회색 (보드 ST-W-01 · 05 · 07)"
+        >
+          <NoticeBand
+            tone="bad"
+            icon={<CircleAlert size={18} />}
+            title="마감일이 3일 지났어요."
+            action={<Button size="sm">마감일 변경</Button>}
+          >
+            지연된 프로젝트에는 새 목표 · 태스크를 추가할 수 없어요.
+          </NoticeBand>
+          <NoticeBand
+            tone="warn"
+            icon={<CirclePause size={18} />}
+            title="보류 중인 프로젝트예요."
+            action={<Button size="sm">진행 재개</Button>}
+          >
+            새 목표 · 태스크를 추가할 수 없어요.
+          </NoticeBand>
+          <Button lockedTip="지연된 프로젝트에는 추가할 수 없어요">추가</Button>
+        </Section>
+
         <Section id="swatch" title="색 칸 · 28 · 한 줄 10개">
           <span id={colorLabelId} className="sr-only">
             색상
@@ -361,8 +407,8 @@ function Gallery() {
           <MoreMenu label="프로젝트 메뉴">
             {(close) => (
               <>
-                <MenuItem onSelect={close}>열기</MenuItem>
-                <MenuItem onSelect={close}>메인 프로젝트로 지정</MenuItem>
+                <MenuItem onSelect={close}>상세 보기</MenuItem>
+                <MenuItem onSelect={close}>메인 지정</MenuItem>
                 <MenuSeparator />
                 <MenuItem danger onSelect={close}>
                   삭제
@@ -415,6 +461,9 @@ function Gallery() {
               팀 업무와 목표와 일정과 담당자를 한곳에서 관리하는 전사 협업 워크스페이스 구축
               프로젝트
             </PickRow>
+            <PickRow selected={picked === 2} onSelect={() => setPicked(2)} trailing="~ 12.20">
+              Board UI 고도화
+            </PickRow>
           </Popover>
         </Section>
 
@@ -437,7 +486,7 @@ function Gallery() {
               title="팀 업무와 목표와 일정과 담당자를 한곳에서 관리하는 전사 협업 워크스페이스 구축 프로젝트"
               titleAction={
                 <MoreMenu label="프로젝트 메뉴">
-                  {(close) => <MenuItem onSelect={close}>열기</MenuItem>}
+                  {(close) => <MenuItem onSelect={close}>상세 보기</MenuItem>}
                 </MoreMenu>
               }
               meta="~ 2026.09.01 · 목표 1/4 · 태스크 6/9 · 진행률 67%"
@@ -583,6 +632,16 @@ function MoreSections() {
           <Checkbox checked={false} indeterminate onChange={() => undefined} />
           일부
         </label>
+        <span className="flex items-center gap-2 text-sm">
+          <Checkbox
+            checked={false}
+            onChange={() => undefined}
+            label="막힘"
+            disabled
+            disabledTip="보류 중인 프로젝트에서는 고칠 수 없어요"
+          />
+          막힘 (보류)
+        </span>
       </Section>
 
       <Section id="radio" title="라디오 점 · 해제 · 선택">
@@ -606,7 +665,7 @@ function MoreSections() {
         <Switch label="끔" checked={isOff} onChange={setIsOff} />
       </Section>
 
-      <Section id="datefield" title="날짜 · 비어 있음 · 값 · 속성 줄 · 비활성 · 오류">
+      <Section id="datefield" title="날짜 · 비어 있음 · 값 · 속성 줄 · 비활성 · 오류 · 연동">
         <div className="w-50">
           <DateField label="시작일" value={start} onChange={setStart} />
         </div>
@@ -621,6 +680,9 @@ function MoreSections() {
         </div>
         <div className="w-50">
           <DateField label="마감일" value="" onChange={() => undefined} invalid />
+        </div>
+        <div className="w-50">
+          <DateField label="마감일" value="2026-12-31" onChange={() => undefined} linked />
         </div>
       </Section>
 

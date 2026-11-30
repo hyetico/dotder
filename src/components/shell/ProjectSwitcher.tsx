@@ -21,8 +21,12 @@ import { MenuHeader, MenuSeparator } from "@/components/ui/Menu";
 import Popover from "@/components/ui/Popover";
 import SearchField from "@/components/ui/SearchField";
 
-import { getProjects } from "@/features/projects/api/projects";
+import { getArchivedProjectListItems, getProjects } from "@/features/projects/api/projects";
 import { useProjectMutations } from "@/features/projects/hooks/useProjectMutations";
+import {
+  canBeMainProject,
+  MAIN_ONLY_IN_PROGRESS_TIP,
+} from "@/features/projects/utils/projectUtils";
 
 import { cn } from "@/lib/cn";
 import { formatRelativeTime } from "@/lib/date";
@@ -79,6 +83,11 @@ export default function ProjectSwitcher({ isOpen, onClose, anchorRef }: ProjectS
   // 왕관을 누른 뒤 그 줄이 다른 칸(메인 ↔ 최근)으로 옮겨 가도 초점을 그 왕관에 둔다
   const listRef = useRef<HTMLDivElement>(null);
   const pendingFocusId = useRef<number | null>(null);
+  const { data: archived = [] } = useQuery({
+    queryKey: projectQueryKeys.archived,
+    queryFn: getArchivedProjectListItems,
+    enabled: isOpen && query.trim() !== "",
+  });
   const { data: projects = [], isLoading } = useQuery({
     queryKey: projectQueryKeys.all,
     queryFn: getProjects,
@@ -163,9 +172,14 @@ export default function ProjectSwitcher({ isOpen, onClose, anchorRef }: ProjectS
           iconOnly
           data-crown={project.id}
           aria-pressed={project.isMain}
-          aria-label={`${project.isMain ? "메인 해제" : "메인으로 지정"}: ${project.name}`}
-          tip={project.isMain ? "메인 해제" : "메인으로 지정"}
+          // 이름표는 조사 없이 · aria-label은 「이름표: 대상」 (docs/03 17-1)
+          aria-label={`${project.isMain ? "메인 해제" : "메인 지정"}: ${project.name}`}
+          tip={project.isMain ? "메인 해제" : "메인 지정"}
           tipSide="bottom"
+          // 계획 · 보류 · 완료 · 보관은 메인이 될 수 없다 (CHANGES-1130 E · 보드 CC-W-01 「QA 자동화 구축」)
+          lockedTip={
+            project.isMain || canBeMainProject(project) ? undefined : MAIN_ONLY_IN_PROGRESS_TIP
+          }
           onClick={() => toggleMain(project)}
           className={cn("group -ml-1.5 shrink-0", wrap && "-my-1")}
         >
@@ -206,7 +220,9 @@ export default function ProjectSwitcher({ isOpen, onClose, anchorRef }: ProjectS
             size="xs"
             iconOnly
             disabled={!canFavorite}
-            aria-label={isFavorite ? "즐겨찾기 해제" : "즐겨찾기"}
+            // 툴팁 「즐겨찾기 추가」 / 「즐겨찾기 해제」 (보드 MM-W-02 · docs/03 17-1)
+            aria-label={`${isFavorite ? "즐겨찾기 해제" : "즐겨찾기 추가"}: ${project.name}`}
+            tip={isFavorite ? "즐겨찾기 해제" : "즐겨찾기 추가"}
             aria-pressed={isFavorite}
             onClick={() => toggleFavoriteProjectId(project.id)}
           >
@@ -221,9 +237,38 @@ export default function ProjectSwitcher({ isOpen, onClose, anchorRef }: ProjectS
     );
   };
 
-  const results = keyword
+  const activeResults = keyword
     ? projects.filter((project) => project.name.toLowerCase().includes(keyword))
     : [];
+  // 보관한 프로젝트도 검색에는 나온다 (CHANGES-1130 F · 보드 PR-LW-01c 세 번째 줄)
+  const archivedResults = keyword
+    ? archived.filter((project) => project.name.toLowerCase().includes(keyword))
+    : [];
+  const results = [...activeResults, ...archivedResults];
+
+  // 보관한 프로젝트 줄: 글자 · 왕관 흐리게, 왕관은 누를 수 없고 별 없음, 오른쪽 「보관됨」. 줄을 누르면 그 프로젝트로 간다
+  const archivedRow = (project: Project) => (
+    <div
+      key={`archived-${project.id}`}
+      className={cn(projectRowClassName, "pr-2")}
+      onMouseEnter={(event) =>
+        followPointer(event.currentTarget.querySelector<HTMLElement>("[data-switcher-row]"))
+      }
+    >
+      <span aria-hidden className="-ml-1.5 inline-flex size-7 shrink-0 items-center justify-center">
+        <Crown size={16} className="text-[var(--t4)]" />
+      </span>
+      <button
+        type="button"
+        data-switcher-row
+        onClick={() => go(getProjectDetailPath(project.id))}
+        className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-left text-[var(--t3)] outline-none"
+      >
+        <span className="min-w-0 flex-1 truncate">{highlight(project.name, keyword)}</span>
+        <span className="shrink-0 text-xs">보관됨</span>
+      </button>
+    </div>
+  );
   const main = projects.find((project) => project.isMain);
   const favorites = favoriteIds
     .map((id) => byId.get(id))
@@ -276,7 +321,8 @@ export default function ProjectSwitcher({ isOpen, onClose, anchorRef }: ProjectS
             {results.length > 0 ? (
               <>
                 <MenuHeader>검색 결과 {results.length}</MenuHeader>
-                {results.map((project) => row(project))}
+                {activeResults.map((project) => row(project))}
+                {archivedResults.map((project) => archivedRow(project))}
               </>
             ) : (
               // 검색 결과 없음 (보드 MS-W-02): 회색 한 줄 → 구분선 → 「모든 프로젝트 보기」만
