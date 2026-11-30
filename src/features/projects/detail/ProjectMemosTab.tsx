@@ -35,8 +35,11 @@ export default function ProjectMemosTab({ project, memos }: ProjectMemosTabProps
       queryClient.invalidateQueries({ queryKey: memoQueryKeys.all }),
       queryClient.invalidateQueries({ queryKey: projectQueryKeys.all }),
     ]);
-  // 완료 프로젝트에는 메모도 더할 수 없다 (상태표 ST-T-01 · PRD 07 「완료」)
-  const addLockTip = project.status === "DONE" ? getProjectAddLockTip(project) : undefined;
+  // 보류 · 완료 프로젝트에는 메모도 더할 수 없다 (상태표 ST-T-01 · CHANGES-1201 D 「보류: 메모도 잠금」)
+  const addLockTip =
+    project.status === "DONE" || project.status === "ON_HOLD"
+      ? getProjectAddLockTip(project)
+      : undefined;
   const create = useMutation({
     mutationFn: (title: string) => createMemo({ title, body: "", projectId: project.id }),
     onSuccess: refresh,

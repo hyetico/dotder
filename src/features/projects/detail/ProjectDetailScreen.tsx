@@ -333,7 +333,7 @@ function DetailBody({ projectId }: { projectId: number }) {
             </Button>
           }
         >
-          목표 · 태스크를 추가하거나 고칠 수 없어요.
+          목표 · 태스크 · 메모를 추가하거나 고칠 수 없어요.
         </NoticeBand>
       ) : isDone ? (
         <NoticeBand tone="n" icon={<Lock size={14} />} title="완료한 프로젝트예요.">

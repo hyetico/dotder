@@ -102,7 +102,8 @@ export function MemoCard({ memo, onChanged }: { memo: Memo; onChanged: () => Pro
   const { project, addLockTip, canAdd, addTask, addGoal, remove } = useMemoActions(memo, onChanged);
   // 완료 프로젝트의 메모는 고칠 수 없다 (상태표 ST-T-01). 추가가 막힌 프로젝트(지연 · 보류 · 완료 · 마감 지난 계획)는
   // 「태스크 추가」 · 「목표 추가」를 흐리게 + 까닭 툴팁 (CHANGES-1201 정할 것 4)
-  const isReadOnly = project?.status === "DONE";
+  // 보류 프로젝트의 메모도 잠근다 (CHANGES-1201 D)
+  const isReadOnly = project?.status === "DONE" || project?.status === "ON_HOLD";
   // 제목은 내용 첫 줄 (메모는 글 하나 · CHANGES-1201 E-2)
   const heading = memo.title.split("\n")[0];
   // 추가한 개수: 새 목록 + 예전 한 번 등록(registration)

@@ -1,5 +1,6 @@
 "use client";
 
+import { Archive, Calendar, Copy, Crown, Pencil, Star, Trash2 } from "@/components/ui/icon";
 import { MenuItem, MenuSeparator, MoreMenu } from "@/components/ui/Menu";
 
 import { canBeMainProject } from "@/features/projects/utils/projectUtils";
@@ -51,8 +52,13 @@ export default function ProjectDetailMenu({
 
         return (
           <>
-            {showEdit && onEdit ? <MenuItem onSelect={run(onEdit)}>수정</MenuItem> : null}
+            {showEdit && onEdit ? (
+              <MenuItem icon={<Pencil />} onSelect={run(onEdit)}>
+                수정
+              </MenuItem>
+            ) : null}
             <MenuItem
+              icon={<Crown />}
               onSelect={run(onToggleMain)}
               // 진행 중인 프로젝트만 메인 (CHANGES-1130 E). 해제는 늘 된다
               disabled={!project.isMain && !canBeMainProject(project)}
@@ -62,18 +68,24 @@ export default function ProjectDetailMenu({
             </MenuItem>
             {/* 메인 프로젝트는 즐겨찾기에 넣지 않아서 숨긴다 (CHANGES-1130 K · 보드 PR-LW-03e) */}
             {project.isMain ? null : (
-              <MenuItem onSelect={run(onToggleFavorite)}>
+              <MenuItem icon={<Star />} onSelect={run(onToggleFavorite)}>
                 {isFavorite ? "즐겨찾기 해제" : "즐겨찾기 추가"}
               </MenuItem>
             )}
-            <MenuItem onSelect={run(onDuplicate)}>복제</MenuItem>
+            <MenuItem icon={<Copy />} onSelect={run(onDuplicate)}>
+              복제
+            </MenuItem>
             {/* 완료한 프로젝트는 마감일을 바꿀 수 없다 (CHANGES-1130 D) */}
             {project.status === "DONE" ? null : (
-              <MenuItem onSelect={run(onChangeDeadline)}>마감일 변경</MenuItem>
+              <MenuItem icon={<Calendar />} onSelect={run(onChangeDeadline)}>
+                마감일 변경
+              </MenuItem>
             )}
             <MenuSeparator />
-            <MenuItem onSelect={run(onArchive)}>보관</MenuItem>
-            <MenuItem danger onSelect={run(onDelete)}>
+            <MenuItem icon={<Archive />} onSelect={run(onArchive)}>
+              보관
+            </MenuItem>
+            <MenuItem danger icon={<Trash2 />} onSelect={run(onDelete)}>
               삭제
             </MenuItem>
           </>
