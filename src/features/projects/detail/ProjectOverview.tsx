@@ -14,6 +14,7 @@ import {
   formatMonthDot,
   getNextTasks,
   getTaskLateDays,
+  makeDueFallbackLookup,
 } from "@/features/projects/detail/projectOverviewModel";
 import ProjectProgressCard from "@/features/projects/detail/ProjectProgressCard";
 import ProjectScheduleCard from "@/features/projects/detail/ProjectScheduleCard";
@@ -66,7 +67,15 @@ export default function ProjectOverview({
 }: ProjectOverviewProps) {
   const lateTaskIds = new Set(
     tasks
-      .filter((task) => getTaskLateDays(task, today, project.status) != null)
+      .filter(
+        (task) =>
+          getTaskLateDays(
+            task,
+            today,
+            project.status,
+            makeDueFallbackLookup([project], goals).task(task),
+          ) != null,
+      )
       .map((task) => task.id),
   );
 
@@ -91,6 +100,7 @@ export default function ProjectOverview({
         <NextTasksCard
           projectId={project.id}
           projectStatus={project.status}
+          projectEnd={project.endDate}
           tasks={tasks}
           goals={goals}
           today={today}
@@ -107,6 +117,7 @@ export default function ProjectOverview({
 function NextTasksCard({
   projectId,
   projectStatus,
+  projectEnd,
   tasks,
   goals,
   today,
@@ -114,6 +125,8 @@ function NextTasksCard({
 }: {
   projectId: number;
   projectStatus: ProjectStatus;
+  /** 마감이 빈 태스크의 「지남」 판단에 쓸 프로젝트 마감 */
+  projectEnd: string;
   tasks: Task[];
   goals: Goal[];
   today: string;
@@ -164,7 +177,12 @@ function NextTasksCard({
               key={task.id}
               task={task}
               goal={goalName(task)}
-              late={getTaskLateDays(task, today, projectStatus)}
+              late={getTaskLateDays(
+                task,
+                today,
+                projectStatus,
+                goals.find((goal) => goal.id === task.goalId)?.endDate || projectEnd,
+              )}
               index={index}
               onComplete={() => void complete(task)}
               lockTip={getProjectEditLockTip({ status: projectStatus })}

@@ -652,7 +652,7 @@ function MoreSections() {
         <Switch label="끔" checked={isOff} onChange={setIsOff} />
       </Section>
 
-      <Section id="datefield" title="날짜 · 비어 있음 · 값 · 속성 줄 · 비활성 · 오류">
+      <Section id="datefield" title="날짜 · 비어 있음 · 값 · 속성 줄 · 비활성 · 오류 · 연동">
         <div className="w-50">
           <DateField label="시작일" value={start} onChange={setStart} />
         </div>
@@ -667,6 +667,9 @@ function MoreSections() {
         </div>
         <div className="w-50">
           <DateField label="마감일" value="" onChange={() => undefined} invalid />
+        </div>
+        <div className="w-50">
+          <DateField label="마감일" value="2026-12-31" onChange={() => undefined} linked />
         </div>
       </Section>
 

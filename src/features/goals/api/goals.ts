@@ -1,3 +1,4 @@
+import { syncLinkedDueDates } from "@/features/projects/api/dueLink";
 import { getProjectAddLockTip } from "@/features/projects/utils/projectUtils";
 import { unlinkTasksFromGoal } from "@/features/tasks/api/tasks";
 
@@ -188,6 +189,10 @@ export async function updateGoal(input: UpdateGoalInput): Promise<Goal> {
   };
 
   mockGoals[goalIndex] = updatedGoal;
+  // 목표 마감을 연동한 태스크도 같이 바뀐다 (CHANGES-1130 L)
+  if (currentGoal.endDate !== updatedGoal.endDate) {
+    syncLinkedDueDates();
+  }
   recordActivity({
     projectId: updatedGoal.projectId,
     target: "goal",

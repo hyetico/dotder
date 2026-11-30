@@ -55,18 +55,20 @@ export const TASK_BUCKETS: { key: TaskBucket; label: string; tone?: BadgeTone }[
  *
  * @param today - `YYYY-MM-DD`
  * @param projectStatus - 태스크가 연결된 프로젝트 상태. 프로젝트가 없으면 null
+ * @param fallbackDue - 마감이 빈 태스크의 「지남」 판단에 쓸 목표 · 프로젝트 마감 (CHANGES-1130 L)
  */
 export function getTaskBucket(
   task: Pick<Task, "status" | "dueDate">,
   today: string,
   projectStatus: ProjectStatus | null,
+  fallbackDue = "",
 ): TaskBucket {
   if (task.status === "DONE") {
     return "done";
   }
 
   if (!task.dueDate) {
-    return "later";
+    return getTaskLateDays(task, today, projectStatus, fallbackDue) != null ? "late" : "later";
   }
 
   const days = getDayDelta(today, task.dueDate);

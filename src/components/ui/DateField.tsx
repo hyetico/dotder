@@ -3,7 +3,7 @@
 import { useMemo, useRef, useState, type ReactNode } from "react";
 
 import Button from "@/components/ui/Button";
-import { Calendar, ChevronLeft, ChevronRight } from "@/components/ui/icon";
+import { Calendar, ChevronLeft, ChevronRight, Link } from "@/components/ui/icon";
 import Popover from "@/components/ui/Popover";
 
 import { cn } from "@/lib/cn";
@@ -22,6 +22,8 @@ type DateFieldProps = {
   invalid?: boolean;
   /** 바꿀 수 없는 칸 (보드 03-g 「지금 마감일」) */
   disabled?: boolean;
+  /** 마감일 연동으로 잠긴 칸 (보드 DL-W-02 · 08): 비활성 + 달력 대신 연결 아이콘 14 */
+  linked?: boolean;
   /** field: 입력칸 · row: 상세 드로어 속성 줄(테두리 없음 · 요일 붙임 · 보드 05-b) */
   variant?: "field" | "row";
   /** row 오른쪽 끝 작은 글 (「87일 지남」) */
@@ -38,6 +40,7 @@ const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
  *
  * @example
  * <DateField label="시작일" value={start} onChange={setStart} min={todayKey} />
+ * <DateField label="마감일" value={project.endDate} onChange={setDue} linked />
  */
 export default function DateField({
   value,
@@ -47,6 +50,7 @@ export default function DateField({
   max,
   invalid = false,
   disabled = false,
+  linked = false,
   variant = "field",
   trailing,
   id,
@@ -88,7 +92,7 @@ export default function DateField({
         type="button"
         aria-haspopup="dialog"
         aria-expanded={isOpen}
-        disabled={disabled}
+        disabled={disabled || linked}
         aria-label={`${label} ${value ? formatDate(value) : "날짜 선택"}`}
         onClick={() => setIsOpen((open) => !open)}
         className={cn(
@@ -105,7 +109,11 @@ export default function DateField({
               ),
         )}
       >
-        <Calendar size={16} aria-hidden className="shrink-0 text-[var(--t3)]" />
+        {linked ? (
+          <Link size={14} aria-hidden className="shrink-0 text-[var(--t3)]" />
+        ) : (
+          <Calendar size={16} aria-hidden className="shrink-0 text-[var(--t3)]" />
+        )}
         <span
           className={cn(
             "min-w-0 truncate",

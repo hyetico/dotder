@@ -165,7 +165,7 @@ export default function ProjectGoalsTab({ project, goals, tasks, today }: Projec
             <GoalRow
               key={goal.id}
               goal={goal}
-              stats={getGoalStats(goal, tasks, today, project.status)}
+              stats={getGoalStats(goal, tasks, today, project.status, project.endDate)}
               onOpen={() => setOpenGoalId(goal.id)}
               onComplete={() => void complete(goal)}
               onDelete={() => setDeleteTarget(goal)}

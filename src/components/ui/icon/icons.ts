@@ -105,6 +105,7 @@ export {
   FlaskConical,
   Gauge,
   KeyRound,
+  Link,
   Link2,
   LogOut,
   MessageSquare,

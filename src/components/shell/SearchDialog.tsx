@@ -19,6 +19,7 @@ import { getProjects } from "@/features/projects/api/projects";
 import {
   GOAL_STATUS_BADGE,
   getTaskLateDays,
+  makeDueFallbackLookup,
   makeProjectStatusLookup,
 } from "@/features/projects/detail/projectOverviewModel";
 import { PROJECT_STATUS_TONE } from "@/features/projects/list/ProjectCard";
@@ -179,7 +180,12 @@ export default function SearchDialog({
         ...tasks
           .filter((task) => has(task.title))
           .map((task): Row => {
-            const late = getTaskLateDays(task, today, statusOfProject(task.projectId));
+            const late = getTaskLateDays(
+              task,
+              today,
+              statusOfProject(task.projectId),
+              makeDueFallbackLookup(projects, goals).task(task),
+            );
             return {
               key: `t${task.id}`,
               kind: "task",

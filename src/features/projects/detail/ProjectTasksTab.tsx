@@ -26,7 +26,10 @@ import Segmented from "@/components/ui/Segmented";
 import { useToast } from "@/components/ui/Toast";
 
 import { TOAST_TEXT } from "@/content/ui";
-import { getTaskLateDays } from "@/features/projects/detail/projectOverviewModel";
+import {
+  getTaskLateDays,
+  makeDueFallbackLookup,
+} from "@/features/projects/detail/projectOverviewModel";
 import {
   getProjectAddLockTip,
   getProjectEditLockTip,
@@ -124,6 +127,7 @@ export default function ProjectTasksTab({ project, goals, tasks, today }: Projec
 
   const handlers: TaskViewHandlers = {
     projectStatusOf: () => project.status,
+    dueFallbackOf: (task) => makeDueFallbackLookup([project], goals).task(task),
     editLockOf: () =>
       isProjectItemsLocked(project) ? { tip: getProjectEditLockTip(project) } : null,
     onOpen: (task) => setOpenTaskId(task.id),
@@ -297,7 +301,12 @@ export default function ProjectTasksTab({ project, goals, tasks, today }: Projec
           {tasks
             .filter((task) => task.status === compactStatus)
             .map((task) => {
-              const late = getTaskLateDays(task, today, project.status);
+              const late = getTaskLateDays(
+                task,
+                today,
+                project.status,
+                makeDueFallbackLookup([project], goals).task(task),
+              );
               const goal = goals.find((item) => item.id === task.goalId);
               return (
                 <li key={task.id}>

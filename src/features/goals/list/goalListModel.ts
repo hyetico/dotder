@@ -28,12 +28,14 @@ export type GoalStats = {
  *
  * @param today - `YYYY-MM-DD`
  * @param projectStatus - 목표가 연결된 프로젝트 상태. 프로젝트가 없으면 null
+ * @param fallbackDue - 마감이 빈 목표의 「지남」 판단에 쓸 프로젝트 마감
  */
 export function getGoalStats(
   goal: Goal,
   tasks: Task[],
   today: string,
   projectStatus: ProjectStatus | null,
+  fallbackDue = "",
 ): GoalStats {
   const own = tasks.filter((task) => task.goalId === goal.id);
   const done = own.filter((task) => task.status === "DONE").length;
@@ -43,7 +45,7 @@ export function getGoalStats(
     total: own.length,
     done,
     percent: isDone ? 100 : own.length ? Math.round((done / own.length) * 100) : 0,
-    lateDays: getGoalLateDays(goal, today, projectStatus),
+    lateDays: getGoalLateDays(goal, today, projectStatus, fallbackDue),
   };
 }
 

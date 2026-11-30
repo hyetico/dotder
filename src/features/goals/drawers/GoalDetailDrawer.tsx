@@ -26,6 +26,7 @@ import { getGoalStats } from "@/features/goals/list/goalListModel";
 import { getProjects } from "@/features/projects/api/projects";
 import {
   getTaskLateDays,
+  makeDueFallbackLookup,
   makeProjectStatusLookup,
 } from "@/features/projects/detail/projectOverviewModel";
 import ProjectPicker from "@/features/projects/pick/ProjectPicker";
@@ -103,12 +104,19 @@ export default function GoalDetailDrawer({ goal, tasks, onClose }: GoalDetailDra
   const current = goal && draft ? { ...goal, ...draft } : null;
   const project = projects.find((item) => item.id === draft?.projectId) ?? null;
   const statusOfProject = makeProjectStatusLookup(projects);
+  const dueFallback = makeDueFallbackLookup(projects, goal ? [goal] : []);
   // 보류 · 완료 프로젝트의 목표는 보기만 (상태표 ST-T-02 · CHANGES-1130 B). 저장된 연결 프로젝트를 본다
   const goalProject = projects.find((item) => item.id === goal?.projectId);
   const isLocked = isProjectItemsLocked(goalProject);
   const lockTip = getProjectEditLockTip(goalProject);
   const stats = current
-    ? getGoalStats(current, tasks, today, statusOfProject(current.projectId))
+    ? getGoalStats(
+        current,
+        tasks,
+        today,
+        statusOfProject(current.projectId),
+        dueFallback.goal(current),
+      )
     : null;
   const ownTasks = goal ? tasks.filter((task) => task.goalId === goal.id) : [];
   const isDirty = goal && draft ? JSON.stringify(draft) !== JSON.stringify(toDraft(goal)) : false;
@@ -123,7 +131,13 @@ export default function GoalDetailDrawer({ goal, tasks, onClose }: GoalDetailDra
     }
 
     try {
-      await updateGoalAsync({ ...goal, ...draft, teamId: project?.teamId ?? null });
+      await updateGoalAsync({
+        ...goal,
+        ...draft,
+        // 마감을 직접 바꾸면 연동을 푼다 — 안 풀면 프로젝트 마감이 바뀔 때 덮어쓴다 (CHANGES-1130 L)
+        isDueLinked: draft.endDate === goal.endDate ? goal.isDueLinked : false,
+        teamId: project?.teamId ?? null,
+      });
       await refreshProjects();
       toast(TOAST_TEXT.saved);
       onClose();
@@ -386,7 +400,12 @@ export default function GoalDetailDrawer({ goal, tasks, onClose }: GoalDetailDra
               <strong className="text-sm">태스크 {ownTasks.length}</strong>
               <ul>
                 {ownTasks.map((task) => {
-                  const late = getTaskLateDays(task, today, statusOfProject(task.projectId));
+                  const late = getTaskLateDays(
+                    task,
+                    today,
+                    statusOfProject(task.projectId),
+                    dueFallback.task(task),
+                  );
                   const isDone = task.status === "DONE";
 
                   return (

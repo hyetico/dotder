@@ -22,6 +22,7 @@ import GoalPicker from "@/features/goals/pick/GoalPicker";
 import { getProjects } from "@/features/projects/api/projects";
 import {
   getTaskLateDays,
+  makeDueFallbackLookup,
   makeProjectStatusLookup,
 } from "@/features/projects/detail/projectOverviewModel";
 import {
@@ -103,7 +104,12 @@ export default function TaskDetailDrawer({
     undefined;
   const isDirty = task && draft ? JSON.stringify(draft) !== JSON.stringify(toDraft(task)) : false;
   const late = draft
-    ? getTaskLateDays(draft, today, makeProjectStatusLookup(projects)(task?.projectId))
+    ? getTaskLateDays(
+        draft,
+        today,
+        makeProjectStatusLookup(projects)(task?.projectId),
+        task ? makeDueFallbackLookup(projects, goals).task({ ...task, goalId: draft.goalId }) : "",
+      )
     : null;
   // 보류 · 완료 프로젝트의 태스크는 보기만 (상태표 ST-T-03 · CHANGES-1130 B)
   const taskProject = projects.find((project) => project.id === task?.projectId);
@@ -119,7 +125,12 @@ export default function TaskDetailDrawer({
     }
 
     try {
-      await updateTaskMutation.mutateAsync({ ...task, ...draft });
+      await updateTaskMutation.mutateAsync({
+        ...task,
+        ...draft,
+        // 마감을 직접 바꾸면 연동을 푼다 — 안 풀면 기준 마감이 바뀔 때 덮어쓴다 (CHANGES-1130 L)
+        isDueLinked: draft.dueDate === task.dueDate ? task.isDueLinked : false,
+      });
       await queryClient.invalidateQueries({ queryKey: projectQueryKeys.all });
       toast(TOAST_TEXT.saved);
       onClose();

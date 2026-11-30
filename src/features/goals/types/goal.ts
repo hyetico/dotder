@@ -23,6 +23,8 @@ export type Goal = {
   tags: string[];
   startDate: string;
   endDate: string;
+  /** 프로젝트 마감일 연동 (CHANGES-1130 L). true면 마감일 = 프로젝트 마감이고 같이 바뀐다. 값이 없으면 연동 안 함 */
+  isDueLinked?: boolean;
   completedTasks: number;
   totalTasks: number;
   progress: number;

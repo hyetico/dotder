@@ -58,6 +58,7 @@ export {
   Layers,
   LayoutDashboard,
   LayoutGrid,
+  Link,
   Link2,
   List,
   ListChecks,

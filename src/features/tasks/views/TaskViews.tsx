@@ -45,6 +45,8 @@ export type TaskViewHandlers = {
   onAdd: (preset: { status?: TaskStatus; dueDate?: string }) => void;
   /** 태스크가 연결된 프로젝트 상태 (없으면 null). 계획 · 보류 · 완료 프로젝트면 「n일 지남」 · 「마감 지남」 묶음에서 뺀다 (CHANGES-1130 G) */
   projectStatusOf: (task: Task) => ProjectStatus | null;
+  /** 마감이 빈 태스크의 「지남」 판단에 쓸 목표 · 프로젝트 마감 (CHANGES-1130 L) */
+  dueFallbackOf?: (task: Task) => string;
   /**
    * 이 태스크를 고칠 수 없는지 (보류 · 완료 프로젝트, 상태표 ST-T-01). 막으면 체크 · 끌어 옮기기 · ⋯ 완료 · 삭제가 비활성.
    * `tip`은 툴팁 글(보류만)
@@ -169,7 +171,12 @@ export function TaskBoardView({ tasks, goals, today, ...handlers }: TaskViewProp
               </Button>
             </div>
             {shown.map((task) => {
-              const late = getTaskLateDays(task, today, handlers.projectStatusOf(task));
+              const late = getTaskLateDays(
+                task,
+                today,
+                handlers.projectStatusOf(task),
+                handlers.dueFallbackOf?.(task),
+              );
               const goal = goalName(goals, task);
               const isDone = task.status === "DONE";
 
@@ -284,7 +291,12 @@ function TaskRow({
   project?: ListProject;
   showProject: boolean;
 } & TaskViewHandlers) {
-  const late = getTaskLateDays(task, today, handlers.projectStatusOf(task));
+  const late = getTaskLateDays(
+    task,
+    today,
+    handlers.projectStatusOf(task),
+    handlers.dueFallbackOf?.(task),
+  );
   const goal = goalName(goals, task);
   const isDone = task.status === "DONE";
   const editLock = handlers.editLockOf?.(task) ?? null;
@@ -447,7 +459,13 @@ export function TaskListView({
           label: bucket.label,
           bad: bucket.tone === "bad",
           items: tasks.filter(
-            (task) => getTaskBucket(task, today, handlers.projectStatusOf(task)) === bucket.key,
+            (task) =>
+              getTaskBucket(
+                task,
+                today,
+                handlers.projectStatusOf(task),
+                handlers.dueFallbackOf?.(task),
+              ) === bucket.key,
           ),
           canAdd: bucket.key !== "done",
         }));
@@ -610,7 +628,13 @@ export function TaskCalendarView({
               </span>
               {items.slice(0, 2).map((task) => {
                 const isDone = task.status === "DONE";
-                const isLate = getTaskLateDays(task, today, handlers.projectStatusOf(task)) != null;
+                const isLate =
+                  getTaskLateDays(
+                    task,
+                    today,
+                    handlers.projectStatusOf(task),
+                    handlers.dueFallbackOf?.(task),
+                  ) != null;
                 return (
                   <span
                     key={task.id}

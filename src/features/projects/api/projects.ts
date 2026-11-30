@@ -1,5 +1,6 @@
 import { getGoals, removeGoalsOfProject, restoreGoals } from "@/features/goals/api/goals";
 import { getMemos, removeMemosOfProject, restoreMemos } from "@/features/memos/api/memos";
+import { syncLinkedDueDates } from "@/features/projects/api/dueLink";
 import { decodeActivityCounts, type ActivityDay } from "@/features/projects/utils/activityMosaic";
 import { getProjectInitial } from "@/features/projects/utils/projectDisplay";
 import {
@@ -304,6 +305,10 @@ export async function updateProject(
   }
 
   mockProjects[projectIndex] = { ...updatedProject, updatedAt: new Date().toISOString() };
+  // 마감일을 연동한 목표 · 태스크도 같이 바뀐다 (CHANGES-1130 L)
+  if (currentProject.endDate !== updatedProject.endDate) {
+    syncLinkedDueDates();
+  }
   // 상태 · 마감 변경도 edit. 완료로 바꾼 저장만 done
   recordActivity({
     projectId: updatedProject.id,

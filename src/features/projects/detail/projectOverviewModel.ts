@@ -150,55 +150,76 @@ export function makeProjectStatusLookup(projects: readonly Pick<Project, "id" | 
 }
 
 /**
- * 태스크 마감 지남 일수 (「n일 지남」). 끝나지 않았고(할 일 포함) 자기 마감이 지났을 때만.
+ * 마감이 빈 목표 · 태스크의 「지남」 판단에 쓸 기준 마감을 찾는 함수를 만든다 (CHANGES-1130 L).
+ *
+ * 태스크 → 목표 마감, 없으면 프로젝트 마감 · 목표 → 프로젝트 마감. 기준도 없으면 빈 글자.
+ */
+export function makeDueFallbackLookup(
+  projects: readonly Pick<Project, "id" | "endDate">[],
+  goals: readonly Pick<Goal, "id" | "endDate">[],
+) {
+  const projectEnd = new Map(projects.map((project) => [project.id, project.endDate]));
+  const goalEnd = new Map(goals.map((goal) => [goal.id, goal.endDate]));
+
+  return {
+    task: (task: Pick<Task, "projectId" | "goalId">) =>
+      (task.goalId ? goalEnd.get(task.goalId) : "") ||
+      (task.projectId ? projectEnd.get(task.projectId) : "") ||
+      "",
+    goal: (goal: Pick<Goal, "projectId">) =>
+      (goal.projectId ? projectEnd.get(goal.projectId) : "") || "",
+  };
+}
+
+/**
+ * 태스크 마감 지남 일수 (「n일 지남」). 끝나지 않았고(할 일 포함) 마감이 지났을 때만.
  *
  * 프로젝트가 계획 · 보류 · 완료이면 붙지 않는다 — 목표 안에 있어도 프로젝트 상태를 따른다 (상태표 ST-T-03).
+ * 마감이 비어 있으면 `fallbackDue`(목표 · 프로젝트 마감)로 판단한다 (CHANGES-1130 L).
  *
  * @param today - `YYYY-MM-DD`
  * @param projectStatus - 태스크가 연결된 프로젝트 상태. 프로젝트가 없으면 null
+ * @param fallbackDue - 마감이 빈 태스크에 쓸 기준 마감 (`makeDueFallbackLookup`)
  * @returns 지난 일수. 표시하지 않으면 null
  */
 export function getTaskLateDays(
   task: Pick<Task, "status" | "dueDate">,
   today: string,
   projectStatus: ProjectStatus | null,
+  fallbackDue = "",
 ) {
-  if (
-    !canShowDueMark(projectStatus) ||
-    task.status === "DONE" ||
-    !task.dueDate ||
-    task.dueDate >= today
-  ) {
+  const due = task.dueDate || fallbackDue;
+
+  if (!canShowDueMark(projectStatus) || task.status === "DONE" || !due || due >= today) {
     return null;
   }
 
-  return getDayDelta(task.dueDate, today);
+  return getDayDelta(due, today);
 }
 
 /**
  * 목표 마감 지남 일수. 끝나지 않았고(계획 포함) 마감이 지났을 때만.
  *
- * 프로젝트가 계획 · 보류 · 완료이면 붙지 않는다 (상태표 ST-T-02).
+ * 프로젝트가 계획 · 보류 · 완료이면 붙지 않는다 (상태표 ST-T-02). 마감이 비어 있으면 `fallbackDue`(프로젝트 마감)로 판단한다.
  *
  * @param today - `YYYY-MM-DD`
  * @param projectStatus - 목표가 연결된 프로젝트 상태. 프로젝트가 없으면 null
+ * @param fallbackDue - 마감이 빈 목표에 쓸 프로젝트 마감
  * @returns 지난 일수. 표시하지 않으면 null
  */
 export function getGoalLateDays(
   goal: Pick<Goal, "status" | "endDate">,
   today: string,
   projectStatus: ProjectStatus | null,
+  fallbackDue = "",
 ) {
-  if (
-    !canShowDueMark(projectStatus) ||
-    goal.status === "COMPLETED" ||
-    !goal.endDate ||
-    goal.endDate >= today
-  ) {
+  const due = goal.endDate || fallbackDue;
+
+  if (!canShowDueMark(projectStatus) || goal.status === "COMPLETED" || !due || due >= today) {
     return null;
   }
 
-  return getDayDelta(goal.endDate, today);
+  return getDayDelta(due, today);
 }
 
 /**

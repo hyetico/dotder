@@ -43,6 +43,7 @@ import { getGoals } from "@/features/goals/api/goals";
 import { getProjects } from "@/features/projects/api/projects";
 import {
   getTaskLateDays,
+  makeDueFallbackLookup,
   makeProjectStatusLookup,
 } from "@/features/projects/detail/projectOverviewModel";
 import {
@@ -172,6 +173,7 @@ function TasksBody({ scope }: { scope: TasksScope }) {
   const { updateTaskMutation, deleteTaskMutation, createTaskMutation, restoreTaskMutation } =
     useTaskMutations("all");
   const statusOfProject = makeProjectStatusLookup(projects);
+  const dueFallback = makeDueFallbackLookup(projects, goals);
   // 메인 프로젝트 탭 = 메인 프로젝트의 태스크만 · 즐겨찾기 탭 = 즐겨찾기 프로젝트의 태스크 (보드 MM-W-04)
   const tasks = allTasks.filter((task) => {
     if (scope === "main") {
@@ -184,7 +186,8 @@ function TasksBody({ scope }: { scope: TasksScope }) {
   });
 
   const lateCount = tasks.filter(
-    (task) => getTaskLateDays(task, today, statusOfProject(task.projectId)) != null,
+    (task) =>
+      getTaskLateDays(task, today, statusOfProject(task.projectId), dueFallback.task(task)) != null,
   ).length;
   const todayCount = tasks.filter(
     (task) => task.status !== "DONE" && task.dueDate === today,
@@ -192,7 +195,10 @@ function TasksBody({ scope }: { scope: TasksScope }) {
   const visible = tasks
     .filter((task) => projectFilter === "all" || task.projectId === projectFilter)
     .filter(
-      (task) => !lateOnly || getTaskLateDays(task, today, statusOfProject(task.projectId)) != null,
+      (task) =>
+        !lateOnly ||
+        getTaskLateDays(task, today, statusOfProject(task.projectId), dueFallback.task(task)) !=
+          null,
     )
     .filter((task) => statuses.length === 0 || statuses.includes(task.status))
     .filter((task) => priorities.length === 0 || priorities.includes(task.priority));
@@ -260,6 +266,7 @@ function TasksBody({ scope }: { scope: TasksScope }) {
 
   const handlers: TaskViewHandlers = {
     projectStatusOf: (task) => statusOfProject(task.projectId),
+    dueFallbackOf: (task) => dueFallback.task(task),
     editLockOf: (task) => {
       const project = projects.find((item) => item.id === task.projectId);
       return isProjectItemsLocked(project) ? { tip: getProjectEditLockTip(project) } : null;
@@ -644,7 +651,13 @@ function TasksBody({ scope }: { scope: TasksScope }) {
             label="마감 지남만"
             count={
               tasks.filter(
-                (task) => getTaskLateDays(task, today, statusOfProject(task.projectId)) != null,
+                (task) =>
+                  getTaskLateDays(
+                    task,
+                    today,
+                    statusOfProject(task.projectId),
+                    dueFallback.task(task),
+                  ) != null,
               ).length
             }
             checked={lateOnly}
