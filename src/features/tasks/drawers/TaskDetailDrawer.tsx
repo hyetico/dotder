@@ -10,7 +10,7 @@ import { DiscardConfirmDialog } from "@/components/ui/ConfirmDialog";
 import DateField from "@/components/ui/DateField";
 import Drawer from "@/components/ui/Drawer";
 import Field from "@/components/ui/Field";
-import { Check, ChevronDown, Maximize2, Minimize2, Trash2 } from "@/components/ui/icon";
+import { Check, ChevronDown, Lock, Maximize2, Minimize2, Trash2 } from "@/components/ui/icon";
 import { MenuItem, MenuSeparator, MoreMenu, PickRow } from "@/components/ui/Menu";
 import Popover from "@/components/ui/Popover";
 import Segmented from "@/components/ui/Segmented";
@@ -198,6 +198,16 @@ export default function TaskDetailDrawer({
       >
         {draft ? (
           <fieldset disabled={isLocked} className="flex min-w-0 flex-col gap-5">
+            {/* 보류 프로젝트: 맨 위 주황 줄 (보드 EX-W-04 · CHANGES-1130 J) */}
+            {lockTip ? (
+              <p
+                role="status"
+                className="flex items-center gap-2 rounded-[var(--radius-sm)] bg-[var(--warn-bg)] px-3 py-2.5 text-sm text-[var(--warn)]"
+              >
+                <Lock size={16} aria-hidden className="shrink-0" />
+                {lockTip}
+              </p>
+            ) : null}
             <div className="flex flex-wrap items-center gap-2">
               <span data-tip={lockTip} className="inline-flex">
                 <Segmented

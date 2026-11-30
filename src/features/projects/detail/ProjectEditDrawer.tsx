@@ -277,7 +277,10 @@ export default function ProjectEditDrawer({
             // 메인은 진행 중으로만 (CHANGES-1130 E · 보드 ST-W-08)
             project.isMain
               ? "메인 프로젝트는 진행 중으로만 둘 수 있어요. 계획 · 보류로 바꾸려면 먼저 메인을 해제해 주세요."
-              : "태스크 진행 상황에 따라 자동으로 변경돼요. 직접 선택하면 그 상태로 유지돼요."
+              : project.status === "ON_HOLD"
+                ? // 보류는 계획으로 못 돌아간다 (보드 EX-W-05 · CHANGES-1130 J)
+                  "한 번 시작한 프로젝트는 계획으로 되돌릴 수 없어요."
+                : "태스크 진행 상황에 따라 자동으로 변경돼요. 직접 선택하면 그 상태로 유지돼요."
           }
         >
           <Segmented
@@ -333,7 +336,13 @@ export default function ProjectEditDrawer({
               onChange={(endDate) => update({ endDate })}
             />
             {lateDays != null ? (
-              <span className="mt-1.5 inline-flex items-center gap-1 text-xs text-[var(--bad)]">
+              <span
+                className={cn(
+                  "mt-1.5 inline-flex items-center gap-1 text-xs",
+                  // 빨강은 진행 중(지연)만, 계획 · 보류는 회색 (CHANGES-1130 J · docs/03 DelayBadge)
+                  form.status === "IN_PROGRESS" ? "text-[var(--bad)]" : "text-[var(--t2)]",
+                )}
+              >
                 <CircleAlert size={12} aria-hidden />
                 {lateDays}일 지났어요
               </span>
