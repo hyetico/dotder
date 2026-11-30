@@ -138,7 +138,7 @@ export default function ProjectScheduleCard({
   const clamp = (value: number) => Math.min(100, Math.max(0, value));
   const inRange = (key: string) => key >= range.from && key <= range.to;
 
-  const statsOf = (goal: Goal) => getGoalStats(goal, tasks, today);
+  const statsOf = (goal: Goal) => getGoalStats(goal, tasks, today, project.status);
   const order = (goal: Goal) => {
     if (!goal.startDate && !goal.endDate) return 3;
     if (statsOf(goal).lateDays != null) return 0;
@@ -468,7 +468,7 @@ export default function ProjectScheduleCard({
                   {isFolded
                     ? null
                     : children.map((task) => {
-                        const late = getTaskLateDays(task, today);
+                        const late = getTaskLateDays(task, today, project.status);
                         return row({
                           key: `t${task.id}`,
                           height: "sm",
@@ -623,7 +623,7 @@ export default function ProjectScheduleCard({
                 }
               />
               {tasksOf(goal).map((task) => {
-                const late = getTaskLateDays(task, today);
+                const late = getTaskLateDays(task, today, project.status);
                 return (
                   <button
                     key={task.id}

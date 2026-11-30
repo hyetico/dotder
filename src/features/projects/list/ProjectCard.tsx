@@ -6,6 +6,7 @@ import Mosaic from "@/components/ui/Mosaic";
 
 import ProjectCardMenu from "@/features/projects/list/ProjectCardMenu";
 import {
+  getProjectDaysAfterEnd,
   getProjectScheduleMark,
   getProjectStatusLabel,
 } from "@/features/projects/utils/projectUtils";
@@ -32,15 +33,28 @@ export function getLateDays(project: ProjectListItem) {
   return project.isDelayed && mark?.tone === "delayed" ? mark.days : null;
 }
 
-/** 상태 배지 옆 표시 (CHANGES-1130 A · docs/03 DelayBadge). 진행 중 + 마감 지남 = 「지연 · N일」 */
-export function getProjectDelayMark(project: ProjectListItem) {
+/**
+ * 상태 배지 옆 표시 (CHANGES-1130 A · docs/03 DelayBadge). 저장하지 않고 마감일 · 상태로 계산한다.
+ *
+ * 진행 중 + 마감 지남 = 빨간 「지연 · N일」 · 계획 · 보류 + 마감 지남 = 회색 「N일 지남」(「지연 n」 숫자에 안 셈) · 완료는 없음.
+ */
+export function getProjectDelayMark(project: ProjectListItem, today: Date = new Date()) {
   const lateDays = getLateDays(project);
 
-  return lateDays != null ? { tone: "bad" as const, label: `지연 · ${lateDays}일` } : null;
+  if (lateDays != null) {
+    return { tone: "bad" as const, label: `지연 · ${lateDays}일` };
+  }
+
+  const days = getProjectDaysAfterEnd(project.endDate, today);
+
+  return (project.status === "PLANNED" || project.status === "ON_HOLD") && days > 0
+    ? { tone: "n" as const, label: `${days}일 지남` }
+    : null;
 }
 
 /**
- * 상태 배지 + 지연 표시 (보드 ST-W-01 · PR-LW-03). 지연은 상태가 아니라 옆에 따로 붙는 danger 배지(점 없음).
+ * 상태 배지 + 지연 표시 (보드 ST-W-01 · PR-LW-03 · 상태표 ST-T-01). 지연은 상태가 아니라 옆에 따로 붙는 배지(점 없음) —
+ * 진행 중은 danger 「지연 · N일」, 계획 · 보류는 회색 「N일 지남」.
  */
 export function ProjectStatusBadge({ project }: { project: ProjectListItem }) {
   const mark = getProjectDelayMark(project);
@@ -55,7 +69,10 @@ export function ProjectStatusBadge({ project }: { project: ProjectListItem }) {
   );
 }
 
-/** 카드 상태 줄 (보드 PR-LW-01 · docs/03 StatusText): 점 6 + 상태 12 500 · 사이 10 · 지연이면 빨간 글자 「지연 · 81일」 600 */
+/**
+ * 카드 상태 줄 (보드 PR-LW-01 · docs/03 StatusText): 점 6 + 상태 12 500 · 사이 10 ·
+ * 지연이면 빨간 글자 「지연 · 81일」 600, 계획 · 보류 마감 지남은 --t2 「294일 지남」 600.
+ */
 export function ProjectStatusLine({ project }: { project: ProjectListItem }) {
   const mark = getProjectDelayMark(project);
 
@@ -71,7 +88,16 @@ export function ProjectStatusLine({ project }: { project: ProjectListItem }) {
         />
         {getProjectStatusLabel(project.status)}
       </span>
-      {mark ? <b className="font-semibold text-[var(--late)]">{mark.label}</b> : null}
+      {mark ? (
+        <b
+          className={cn(
+            "font-semibold",
+            mark.tone === "bad" ? "text-[var(--late)]" : "text-[var(--t2)]",
+          )}
+        >
+          {mark.label}
+        </b>
+      ) : null}
     </>
   );
 }

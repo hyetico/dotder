@@ -1,6 +1,9 @@
+import { getTaskLateDays } from "@/features/projects/detail/projectOverviewModel";
+
 import { getDayDelta } from "@/lib/date";
 
 import type { BadgeTone } from "@/components/ui/Badge";
+import type { ProjectStatus } from "@/features/projects/types/project";
 import type { Task, TaskPriority, TaskStatus } from "@/features/tasks/types/task";
 
 export const TASK_STATUS_ORDER: TaskStatus[] = ["TODO", "IN_PROGRESS", "DONE"];
@@ -48,9 +51,16 @@ export const TASK_BUCKETS: { key: TaskBucket; label: string; tone?: BadgeTone }[
 /**
  * 태스크가 목록 보기의 어느 묶음인지 정한다 (프로토타입 bucket).
  *
+ * 「마감 지남」 묶음은 표시가 보이는 것만 (CHANGES-1130 G). 계획 · 보류 · 완료 프로젝트 안에서 마감이 지난 태스크는 「나중」에 둔다.
+ *
  * @param today - `YYYY-MM-DD`
+ * @param projectStatus - 태스크가 연결된 프로젝트 상태. 프로젝트가 없으면 null
  */
-export function getTaskBucket(task: Pick<Task, "status" | "dueDate">, today: string): TaskBucket {
+export function getTaskBucket(
+  task: Pick<Task, "status" | "dueDate">,
+  today: string,
+  projectStatus: ProjectStatus | null,
+): TaskBucket {
   if (task.status === "DONE") {
     return "done";
   }
@@ -62,7 +72,7 @@ export function getTaskBucket(task: Pick<Task, "status" | "dueDate">, today: str
   const days = getDayDelta(today, task.dueDate);
 
   if (days < 0) {
-    return "late";
+    return getTaskLateDays(task, today, projectStatus) != null ? "late" : "later";
   }
 
   return days === 0 ? "today" : days <= 7 ? "week" : "later";

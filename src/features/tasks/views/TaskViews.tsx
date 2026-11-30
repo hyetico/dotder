@@ -34,7 +34,7 @@ import { parseDateKey, toDateKey } from "@/lib/date";
 import { projectColorVar } from "@/lib/projectPalette";
 
 import type { Goal } from "@/features/goals/types/goal";
-import type { Project } from "@/features/projects/types/project";
+import type { Project, ProjectStatus } from "@/features/projects/types/project";
 import type { Task, TaskStatus } from "@/features/tasks/types/task";
 
 export type TaskViewHandlers = {
@@ -43,6 +43,8 @@ export type TaskViewHandlers = {
   onDelete: (task: Task) => void;
   onMove: (task: Task, status: TaskStatus) => void;
   onAdd: (preset: { status?: TaskStatus; dueDate?: string }) => void;
+  /** 태스크가 연결된 프로젝트 상태 (없으면 null). 계획 · 보류 · 완료 프로젝트면 「n일 지남」 · 「마감 지남」 묶음에서 뺀다 (CHANGES-1130 G) */
+  projectStatusOf: (task: Task) => ProjectStatus | null;
   /** 새 태스크를 막는 까닭 (지연 · 보류 · 완료 프로젝트). 넘기면 추가 버튼이 모두 흐리게 막히고 이 글을 툴팁으로 (CHANGES-1130 B) */
   addLockTip?: string;
 };
@@ -157,7 +159,7 @@ export function TaskBoardView({ tasks, goals, today, ...handlers }: TaskViewProp
               </Button>
             </div>
             {shown.map((task) => {
-              const late = getTaskLateDays(task, today);
+              const late = getTaskLateDays(task, today, handlers.projectStatusOf(task));
               const goal = goalName(goals, task);
               const isDone = task.status === "DONE";
 
@@ -244,7 +246,8 @@ function dueText(task: Task, today: string) {
   if (task.dueDate === today) {
     return "오늘";
   }
-  const bucket = getTaskBucket(task, today);
+  // 「이번 주」인지만 본다 (지난 날짜는 프로젝트 상태와 상관없이 날짜만)
+  const bucket = getTaskBucket(task, today, null);
   const date = parseDateKey(task.dueDate);
   return bucket === "week" && date
     ? `${formatMonthDot(task.dueDate)} (${WEEKDAYS[date.getDay()]})`
@@ -267,7 +270,7 @@ function TaskRow({
   project?: ListProject;
   showProject: boolean;
 } & TaskViewHandlers) {
-  const late = getTaskLateDays(task, today);
+  const late = getTaskLateDays(task, today, handlers.projectStatusOf(task));
   const goal = goalName(goals, task);
   const isDone = task.status === "DONE";
   // 체크하면 1초 동안 체크 + 취소선을 보여 준 뒤 접히며 완료 (보드 S5)
@@ -426,7 +429,9 @@ export function TaskListView({
           key: bucket.key,
           label: bucket.label,
           bad: bucket.tone === "bad",
-          items: tasks.filter((task) => getTaskBucket(task, today) === bucket.key),
+          items: tasks.filter(
+            (task) => getTaskBucket(task, today, handlers.projectStatusOf(task)) === bucket.key,
+          ),
           canAdd: bucket.key !== "done",
         }));
 
@@ -588,7 +593,7 @@ export function TaskCalendarView({
               </span>
               {items.slice(0, 2).map((task) => {
                 const isDone = task.status === "DONE";
-                const isLate = getTaskLateDays(task, today) != null;
+                const isLate = getTaskLateDays(task, today, handlers.projectStatusOf(task)) != null;
                 return (
                   <span
                     key={task.id}

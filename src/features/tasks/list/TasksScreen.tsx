@@ -39,7 +39,10 @@ import { useToast } from "@/components/ui/Toast";
 import { QUICK_ADD_PLACEHOLDER, TOAST_TEXT } from "@/content/ui";
 import { getGoals } from "@/features/goals/api/goals";
 import { getProjects } from "@/features/projects/api/projects";
-import { getTaskLateDays } from "@/features/projects/detail/projectOverviewModel";
+import {
+  getTaskLateDays,
+  makeProjectStatusLookup,
+} from "@/features/projects/detail/projectOverviewModel";
 import { getProjectAddLockTip } from "@/features/projects/utils/projectUtils";
 import { getTasks } from "@/features/tasks/api/tasks";
 import TaskAddDrawer from "@/features/tasks/drawers/TaskAddDrawer";
@@ -148,14 +151,19 @@ function TasksBody() {
   });
   const { updateTaskMutation, deleteTaskMutation, createTaskMutation, restoreTaskMutation } =
     useTaskMutations("all");
+  const statusOfProject = makeProjectStatusLookup(projects);
 
-  const lateCount = tasks.filter((task) => getTaskLateDays(task, today) != null).length;
+  const lateCount = tasks.filter(
+    (task) => getTaskLateDays(task, today, statusOfProject(task.projectId)) != null,
+  ).length;
   const todayCount = tasks.filter(
     (task) => task.status !== "DONE" && task.dueDate === today,
   ).length;
   const visible = tasks
     .filter((task) => projectFilter === "all" || task.projectId === projectFilter)
-    .filter((task) => !lateOnly || getTaskLateDays(task, today) != null)
+    .filter(
+      (task) => !lateOnly || getTaskLateDays(task, today, statusOfProject(task.projectId)) != null,
+    )
     .filter((task) => statuses.length === 0 || statuses.includes(task.status))
     .filter((task) => priorities.length === 0 || priorities.includes(task.priority));
   const currentProject = projects.find((project) => project.id === projectFilter);
@@ -221,6 +229,7 @@ function TasksBody() {
   usePageMeta("태스크", `오늘 할 일 ${todayCount}개`);
 
   const handlers: TaskViewHandlers = {
+    projectStatusOf: (task) => statusOfProject(task.projectId),
     onOpen: (task) => setOpenTaskId(task.id),
     onToggleDone: (task) => {
       const isCompleting = task.status !== "DONE";
@@ -591,7 +600,11 @@ function TasksBody() {
           <MenuSeparator />
           <FilterSwitchRow
             label="마감 지남만"
-            count={tasks.filter((task) => getTaskLateDays(task, today) != null).length}
+            count={
+              tasks.filter(
+                (task) => getTaskLateDays(task, today, statusOfProject(task.projectId)) != null,
+              ).length
+            }
             checked={lateOnly}
             onChange={setLateOnly}
           />

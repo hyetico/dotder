@@ -2,6 +2,7 @@ import { getDayDelta, parseDateKey, toDateKey } from "@/lib/date";
 
 import type { BadgeTone } from "@/components/ui/Badge";
 import type { Goal, GoalStatus } from "@/features/goals/types/goal";
+import type { Project, ProjectStatus } from "@/features/projects/types/project";
 import type { ActivityDay } from "@/features/projects/utils/activityMosaic";
 import type { Task } from "@/features/tasks/types/task";
 
@@ -126,13 +127,48 @@ export function getActivityInRange(activity: ActivityDay[], range: TimelineRange
 }
 
 /**
- * 태스크 지연 일수. 끝나지 않았고 마감이 지났을 때만.
+ * 마감 지남 표시를 붙일 수 있는 프로젝트 상태인지 확인한다 (CHANGES-1130 G · 상태표 ST-T-02 · 03).
+ *
+ * 연결된 프로젝트가 진행 중(지연 포함)이거나 프로젝트가 없을 때만. 계획 · 보류 · 완료 프로젝트 안의 목표 · 태스크는 날짜만 보여 준다.
+ *
+ * @param projectStatus - 연결된 프로젝트 상태. 프로젝트가 없으면 null
+ */
+export function canShowDueMark(projectStatus: ProjectStatus | null) {
+  return projectStatus == null || projectStatus === "IN_PROGRESS";
+}
+
+/**
+ * 프로젝트 id → 상태를 찾는 함수를 만든다. 목록 화면에서 목표 · 태스크마다 프로젝트 상태를 볼 때 쓴다.
+ *
+ * @returns 프로젝트가 없거나(0 · null) 목록에 없으면 null
+ */
+export function makeProjectStatusLookup(projects: readonly Pick<Project, "id" | "status">[]) {
+  const map = new Map(projects.map((project) => [project.id, project.status]));
+
+  return (projectId: number | null | undefined): ProjectStatus | null =>
+    projectId ? (map.get(projectId) ?? null) : null;
+}
+
+/**
+ * 태스크 마감 지남 일수 (「n일 지남」). 끝나지 않았고(할 일 포함) 자기 마감이 지났을 때만.
+ *
+ * 프로젝트가 계획 · 보류 · 완료이면 붙지 않는다 — 목표 안에 있어도 프로젝트 상태를 따른다 (상태표 ST-T-03).
  *
  * @param today - `YYYY-MM-DD`
- * @returns 지난 일수. 지연이 아니면 null
+ * @param projectStatus - 태스크가 연결된 프로젝트 상태. 프로젝트가 없으면 null
+ * @returns 지난 일수. 표시하지 않으면 null
  */
-export function getTaskLateDays(task: Pick<Task, "status" | "dueDate">, today: string) {
-  if (task.status === "DONE" || !task.dueDate || task.dueDate >= today) {
+export function getTaskLateDays(
+  task: Pick<Task, "status" | "dueDate">,
+  today: string,
+  projectStatus: ProjectStatus | null,
+) {
+  if (
+    !canShowDueMark(projectStatus) ||
+    task.status === "DONE" ||
+    !task.dueDate ||
+    task.dueDate >= today
+  ) {
     return null;
   }
 
@@ -140,13 +176,25 @@ export function getTaskLateDays(task: Pick<Task, "status" | "dueDate">, today: s
 }
 
 /**
- * 목표 지연 일수. 끝나지 않았고 마감이 지났을 때만.
+ * 목표 마감 지남 일수. 끝나지 않았고(계획 포함) 마감이 지났을 때만.
+ *
+ * 프로젝트가 계획 · 보류 · 완료이면 붙지 않는다 (상태표 ST-T-02).
  *
  * @param today - `YYYY-MM-DD`
- * @returns 지난 일수. 지연이 아니면 null
+ * @param projectStatus - 목표가 연결된 프로젝트 상태. 프로젝트가 없으면 null
+ * @returns 지난 일수. 표시하지 않으면 null
  */
-export function getGoalLateDays(goal: Pick<Goal, "status" | "endDate">, today: string) {
-  if (goal.status === "COMPLETED" || !goal.endDate || goal.endDate >= today) {
+export function getGoalLateDays(
+  goal: Pick<Goal, "status" | "endDate">,
+  today: string,
+  projectStatus: ProjectStatus | null,
+) {
+  if (
+    !canShowDueMark(projectStatus) ||
+    goal.status === "COMPLETED" ||
+    !goal.endDate ||
+    goal.endDate >= today
+  ) {
     return null;
   }
 

@@ -24,7 +24,10 @@ import { BUTTON_LABEL, GOAL_TAG_TEXT, QUICK_ADD_PLACEHOLDER, TOAST_TEXT } from "
 import { useGoalMutations } from "@/features/goals/hooks/useGoalMutations";
 import { getGoalStats } from "@/features/goals/list/goalListModel";
 import { getProjects } from "@/features/projects/api/projects";
-import { getTaskLateDays } from "@/features/projects/detail/projectOverviewModel";
+import {
+  getTaskLateDays,
+  makeProjectStatusLookup,
+} from "@/features/projects/detail/projectOverviewModel";
 import ProjectPicker from "@/features/projects/pick/ProjectPicker";
 import { getProjectAddLockTip } from "@/features/projects/utils/projectUtils";
 import { useTaskMutations } from "@/features/tasks/hooks/useTaskMutations";
@@ -95,7 +98,10 @@ export default function GoalDetailDrawer({ goal, tasks, onClose }: GoalDetailDra
   const today = toDateKey(new Date());
   const current = goal && draft ? { ...goal, ...draft } : null;
   const project = projects.find((item) => item.id === draft?.projectId) ?? null;
-  const stats = current ? getGoalStats(current, tasks, today) : null;
+  const statusOfProject = makeProjectStatusLookup(projects);
+  const stats = current
+    ? getGoalStats(current, tasks, today, statusOfProject(current.projectId))
+    : null;
   const ownTasks = goal ? tasks.filter((task) => task.goalId === goal.id) : [];
   const isDirty = goal && draft ? JSON.stringify(draft) !== JSON.stringify(toDraft(goal)) : false;
   const update = (next: Partial<Draft>) =>
@@ -358,7 +364,7 @@ export default function GoalDetailDrawer({ goal, tasks, onClose }: GoalDetailDra
               <strong className="text-sm">태스크 {ownTasks.length}</strong>
               <ul>
                 {ownTasks.map((task) => {
-                  const late = getTaskLateDays(task, today);
+                  const late = getTaskLateDays(task, today, statusOfProject(task.projectId));
                   const isDone = task.status === "DONE";
 
                   return (

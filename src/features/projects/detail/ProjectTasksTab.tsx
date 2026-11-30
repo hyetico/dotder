@@ -119,6 +119,7 @@ export default function ProjectTasksTab({ project, goals, tasks, today }: Projec
   const refresh = () => queryClient.invalidateQueries({ queryKey: projectQueryKeys.all });
 
   const handlers: TaskViewHandlers = {
+    projectStatusOf: () => project.status,
     onOpen: (task) => setOpenTaskId(task.id),
     onToggleDone: (task) => {
       const isCompleting = task.status !== "DONE";
@@ -290,7 +291,7 @@ export default function ProjectTasksTab({ project, goals, tasks, today }: Projec
           {tasks
             .filter((task) => task.status === compactStatus)
             .map((task) => {
-              const late = getTaskLateDays(task, today);
+              const late = getTaskLateDays(task, today, project.status);
               const goal = goals.find((item) => item.id === task.goalId);
               return (
                 <li key={task.id}>

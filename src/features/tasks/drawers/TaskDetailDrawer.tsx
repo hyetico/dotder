@@ -20,7 +20,10 @@ import { useToast } from "@/components/ui/Toast";
 import { BUTTON_LABEL, TOAST_TEXT } from "@/content/ui";
 import GoalPicker from "@/features/goals/pick/GoalPicker";
 import { getProjects } from "@/features/projects/api/projects";
-import { getTaskLateDays } from "@/features/projects/detail/projectOverviewModel";
+import {
+  getTaskLateDays,
+  makeProjectStatusLookup,
+} from "@/features/projects/detail/projectOverviewModel";
 import { useTaskMutations } from "@/features/tasks/hooks/useTaskMutations";
 import {
   TASK_PRIORITY_LABEL,
@@ -95,7 +98,9 @@ export default function TaskDetailDrawer({
     projects.find((project) => project.id === task?.projectId)?.endDate ||
     undefined;
   const isDirty = task && draft ? JSON.stringify(draft) !== JSON.stringify(toDraft(task)) : false;
-  const late = draft ? getTaskLateDays(draft, today) : null;
+  const late = draft
+    ? getTaskLateDays(draft, today, makeProjectStatusLookup(projects)(task?.projectId))
+    : null;
   const update = (next: Partial<Draft>) =>
     setDraft((value) => (value ? { ...value, ...next } : value));
   const requestClose = () => (isDirty ? setIsConfirmOpen(true) : onClose());

@@ -23,7 +23,11 @@ import { cn } from "@/lib/cn";
 import { projectQueryKeys } from "@/lib/queryKeys";
 
 import type { Goal } from "@/features/goals/types/goal";
-import type { ProjectDeadlineChange, ProjectListItem } from "@/features/projects/types/project";
+import type {
+  ProjectDeadlineChange,
+  ProjectListItem,
+  ProjectStatus,
+} from "@/features/projects/types/project";
 import type { Task } from "@/features/tasks/types/task";
 import type { ProjectHistoryEntry } from "@/lib/mock/projectHistory";
 
@@ -57,7 +61,9 @@ export default function ProjectOverview({
   tabHref,
 }: ProjectOverviewProps) {
   const lateTaskIds = new Set(
-    tasks.filter((task) => getTaskLateDays(task, today) != null).map((task) => task.id),
+    tasks
+      .filter((task) => getTaskLateDays(task, today, project.status) != null)
+      .map((task) => task.id),
   );
 
   return (
@@ -80,6 +86,7 @@ export default function ProjectOverview({
       <div className="grid items-start gap-6 lg:grid-cols-[2fr_1fr]">
         <NextTasksCard
           projectId={project.id}
+          projectStatus={project.status}
           tasks={tasks}
           goals={goals}
           today={today}
@@ -95,12 +102,14 @@ export default function ProjectOverview({
 
 function NextTasksCard({
   projectId,
+  projectStatus,
   tasks,
   goals,
   today,
   href,
 }: {
   projectId: number;
+  projectStatus: ProjectStatus;
   tasks: Task[];
   goals: Goal[];
   today: string;
@@ -151,7 +160,7 @@ function NextTasksCard({
               key={task.id}
               task={task}
               goal={goalName(task)}
-              late={getTaskLateDays(task, today)}
+              late={getTaskLateDays(task, today, projectStatus)}
               index={index}
               onComplete={() => void complete(task)}
             />
