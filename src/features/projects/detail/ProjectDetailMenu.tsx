@@ -2,6 +2,8 @@
 
 import { MenuItem, MenuSeparator, MoreMenu } from "@/components/ui/Menu";
 
+import { canBeMainProject } from "@/features/projects/utils/projectUtils";
+
 import type { ButtonVariant } from "@/components/ui/Button";
 import type { Project } from "@/features/projects/types/project";
 
@@ -23,8 +25,8 @@ type ProjectDetailMenuProps = {
 
 /**
  * 상세 ⋯ 메뉴 (보드 03-e · 프로토타입 pmenu). 메뉴 280, 모바일은 아래 시트 「프로젝트」.
- * (태블릿 · 모바일만 수정) · 메인 프로젝트로 지정(설명 한 줄)/해제 · 즐겨찾기에 추가/빼기 · 복제 · 마감일 변경(03-g · 프로토타입) ·
- * ─ · 보관하기 · 삭제(빨강).
+ * (태블릿 · 모바일만 수정) · 메인 지정(설명 한 줄)/해제 · 즐겨찾기 추가/해제(메인이면 숨김) · 복제 · 마감일 변경(03-g · 프로토타입) ·
+ * ─ · 보관 · 삭제(빨강).
  */
 export default function ProjectDetailMenu({
   project,
@@ -52,19 +54,25 @@ export default function ProjectDetailMenu({
             {showEdit && onEdit ? <MenuItem onSelect={run(onEdit)}>수정</MenuItem> : null}
             <MenuItem
               onSelect={run(onToggleMain)}
-              help={
-                project.isMain ? undefined : "사이드바 맨 위 · 프로젝트 전환 첫 줄에 고정돼요 (1개)"
-              }
+              // 진행 중인 프로젝트만 메인 (CHANGES-1130 E). 해제는 늘 된다
+              disabled={!project.isMain && !canBeMainProject(project)}
+              help={project.isMain ? undefined : "사이드바 맨 위 메인 프로젝트 칸에 고정돼요 (1개)"}
             >
-              {project.isMain ? "메인 프로젝트 해제" : "메인 프로젝트로 지정"}
+              {project.isMain ? "메인 해제" : "메인 지정"}
             </MenuItem>
-            <MenuItem onSelect={run(onToggleFavorite)}>
-              {isFavorite ? "즐겨찾기에서 빼기" : "즐겨찾기에 추가"}
-            </MenuItem>
+            {/* 메인 프로젝트는 즐겨찾기에 넣지 않아서 숨긴다 (CHANGES-1130 K · 보드 PR-LW-03e) */}
+            {project.isMain ? null : (
+              <MenuItem onSelect={run(onToggleFavorite)}>
+                {isFavorite ? "즐겨찾기 해제" : "즐겨찾기 추가"}
+              </MenuItem>
+            )}
             <MenuItem onSelect={run(onDuplicate)}>복제</MenuItem>
-            <MenuItem onSelect={run(onChangeDeadline)}>마감일 변경</MenuItem>
+            {/* 완료한 프로젝트는 마감일을 바꿀 수 없다 (CHANGES-1130 D) */}
+            {project.status === "DONE" ? null : (
+              <MenuItem onSelect={run(onChangeDeadline)}>마감일 변경</MenuItem>
+            )}
             <MenuSeparator />
-            <MenuItem onSelect={run(onArchive)}>보관하기</MenuItem>
+            <MenuItem onSelect={run(onArchive)}>보관</MenuItem>
             <MenuItem danger onSelect={run(onDelete)}>
               삭제
             </MenuItem>

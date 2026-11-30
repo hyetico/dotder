@@ -17,6 +17,7 @@ import { useToast } from "@/components/ui/Toast";
 import { BUTTON_LABEL, TOAST_TEXT } from "@/content/ui";
 import GoalPicker from "@/features/goals/pick/GoalPicker";
 import { getProjects } from "@/features/projects/api/projects";
+import DueLinkCheck from "@/features/projects/pick/DueLinkCheck";
 import ProjectPicker from "@/features/projects/pick/ProjectPicker";
 import { useTaskMutations } from "@/features/tasks/hooks/useTaskMutations";
 import {
@@ -39,6 +40,8 @@ type FormState = {
   /** 전체 태스크에서 만들 때만 고른다 (상세에서는 그 프로젝트) */
   projectId: number | null;
   dueDate: string;
+  /** 마감일 연동 — 목표를 골랐으면 목표 마감, 아니면 프로젝트 마감 (CHANGES-1130 L) */
+  isDueLinked: boolean;
   priority: TaskPriority;
   description: string;
 };
@@ -81,6 +84,7 @@ export default function TaskAddDrawer({
     goalId: null,
     projectId,
     dueDate: preset?.dueDate ?? "",
+    isDueLinked: false,
     priority: "MEDIUM",
     description: "",
   });
@@ -94,10 +98,15 @@ export default function TaskAddDrawer({
     queryKey: projectQueryKeys.all,
     queryFn: getProjects,
   });
-  const dueLimit =
-    goalOptions.find((goal) => goal.id === form.goalId)?.endDate ||
-    projects.find((project) => project.id === form.projectId)?.endDate ||
-    undefined;
+  const goalEnd = goalOptions.find((goal) => goal.id === form.goalId)?.endDate || "";
+  const projectEnd = projects.find((project) => project.id === form.projectId)?.endDate || "";
+  // 마감은 처음에 비어 있고, 끄면 기준 마감까지만 · 켜면 기준 마감 그대로 (CHANGES-1130 L · 보드 DL-W-01 ~ 08).
+  // 기준은 목표를 골랐으면 목표 마감, 아니면 프로젝트 마감. 프로젝트가 없으면 아무 날이나 · 체크 없음 (DL-W-03)
+  const linkTarget = form.goalId != null ? "goal" : "project";
+  const linkEnd = form.goalId != null ? goalEnd : projectEnd;
+  const canLink = form.projectId != null && Boolean(linkEnd);
+  const isLinked = canLink && form.isDueLinked;
+  const dueLimit = goalEnd || projectEnd || undefined;
   const isDirty = JSON.stringify(form) !== JSON.stringify(initial());
 
   if (preset !== openedFor) {
@@ -127,7 +136,8 @@ export default function TaskAddDrawer({
       description: form.description.trim(),
       status: form.status,
       priority: form.priority,
-      dueDate: form.dueDate,
+      dueDate: isLinked ? linkEnd : form.dueDate,
+      isDueLinked: isLinked,
       createdBy: 0,
       order: count,
     };
@@ -219,7 +229,8 @@ export default function TaskAddDrawer({
           <Field label="프로젝트">
             <ProjectPicker
               value={form.projectId}
-              onChange={(next) => update({ projectId: next, goalId: null })}
+              onChange={(next) => update({ projectId: next, goalId: null, isDueLinked: false })}
+              forAdding
             />
           </Field>
         ) : null}
@@ -229,18 +240,29 @@ export default function TaskAddDrawer({
               goals={goalOptions}
               value={form.goalId}
               onChange={(goalId) => update({ goalId })}
+              // 프로젝트를 먼저 골라야 목표를 고를 수 있다 (보드 DL-W-03)
+              disabled={form.projectId == null}
             />
           </Field>
           <Field label="마감일">
             <DateField
               label="마감일"
-              value={form.dueDate}
+              value={isLinked ? linkEnd : form.dueDate}
               // 태스크 마감 ≤ 목표 마감 ≤ 프로젝트 마감 (REBUILD 6 날짜 범위)
               max={dueLimit}
+              linked={isLinked}
               onChange={(dueDate) => update({ dueDate })}
             />
           </Field>
         </div>
+        {canLink ? (
+          <DueLinkCheck
+            target={linkTarget}
+            targetEnd={linkEnd}
+            checked={form.isDueLinked}
+            onChange={(isDueLinked) => update({ isDueLinked })}
+          />
+        ) : null}
         <Button
           variant="ghost"
           size="sm"

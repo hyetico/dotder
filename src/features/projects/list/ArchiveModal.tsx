@@ -50,7 +50,7 @@ export default function ArchiveModal({
           className="my-2"
           icon={<Archive size={24} />}
           title="보관한 프로젝트가 없어요"
-          text="⋯ 메뉴의 ‘보관하기’로 목록에서 숨길 수 있어요."
+          text="⋯ 메뉴의 ‘보관’으로 목록에서 숨길 수 있어요."
         />
       ) : (
         <ul className="flex flex-col">

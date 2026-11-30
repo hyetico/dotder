@@ -2,8 +2,11 @@ import { computeProjectStats } from "@/features/projects/utils/projectUtils";
 
 import type { ProjectListItem, ProjectStatus } from "@/features/projects/types/project";
 
-/** 상태 칸 (보드 01): 전체 · 계획 · 진행 중 · 보류 · 완료 */
-export type ProjectStatusFilter = "all" | ProjectStatus;
+/**
+ * 상태 칸 (보드 01 · ST-W-00): 전체 · 계획 · 진행 중 · 지연 · 보류 · 완료.
+ * 「지연」은 저장하지 않는 자동 상태(진행 중인데 마감이 지남)라서, 「진행 중」 칸은 지연을 뺀 수다.
+ */
+export type ProjectStatusFilter = "all" | ProjectStatus | "DELAYED";
 
 /** 정렬 (보드 01-j): 최근 수정순 · 마감 빠른순 · 이름순 */
 export type ProjectSort = "updated" | "due" | "name";
@@ -18,6 +21,7 @@ export const PROJECT_STATUS_OPTIONS: { value: ProjectStatusFilter; label: string
   { value: "all", label: "전체" },
   { value: "PLANNED", label: "계획" },
   { value: "IN_PROGRESS", label: "진행 중" },
+  { value: "DELAYED", label: "지연" },
   { value: "ON_HOLD", label: "보류" },
   { value: "DONE", label: "완료" },
 ];
@@ -45,7 +49,8 @@ export function getProjectCounts(projects: ProjectListItem[]) {
   return {
     all: stats.total,
     PLANNED: stats.planned,
-    IN_PROGRESS: stats.inProgress,
+    IN_PROGRESS: stats.inProgress - stats.delayed,
+    DELAYED: stats.delayed,
     ON_HOLD: stats.onHold,
     DONE: stats.done,
     late: stats.delayed,
@@ -53,6 +58,19 @@ export function getProjectCounts(projects: ProjectListItem[]) {
 }
 
 const byName = new Intl.Collator("ko");
+
+function matchesStatus(project: ProjectListItem, status: ProjectStatusFilter) {
+  if (status === "all") {
+    return true;
+  }
+  if (status === "DELAYED") {
+    return isLateProject(project);
+  }
+  if (status === "IN_PROGRESS") {
+    return project.status === "IN_PROGRESS" && !isLateProject(project);
+  }
+  return project.status === status;
+}
 
 /**
  * 상태 · 마감 지남만 · 검색어 · 태그로 거르고 정렬한다.
@@ -64,7 +82,7 @@ export function selectProjects(projects: ProjectListItem[], query: ProjectListQu
 
   const filtered = projects.filter(
     (project) =>
-      (query.status === "all" || project.status === query.status) &&
+      matchesStatus(project, query.status) &&
       (!query.lateOnly || isLateProject(project)) &&
       (!keyword ||
         project.name.toLowerCase().includes(keyword) ||

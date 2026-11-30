@@ -61,6 +61,8 @@ type PopoverProps = {
   align?: "start" | "end" | "center";
   /** 역할. 메뉴면 "menu" */
   role?: "menu" | "dialog" | "listbox";
+  /** 기준 요소와 띄우는 거리. 기본 6, 사이드바 메인 칸에 붙는 프로젝트 전환은 4 (보드 CC-W-01) */
+  gap?: 4 | 6;
   /** 모바일 시트에서 줄을 좌우 8씩 넓힌다 (보드 M 01-j). ⋯ 메뉴 시트는 넓히지 않는다 (보드 M 03-e) */
   sheetBleed?: boolean;
   children: ReactNode;
@@ -95,6 +97,7 @@ export default function Popover({
   width = 220,
   align = "start",
   role = "dialog",
+  gap = GAP,
   sheetBleed = true,
   children,
 }: PopoverProps) {
@@ -118,6 +121,7 @@ export default function Popover({
       width={width}
       align={align}
       role={role}
+      gap={gap}
     >
       {children}
     </FloatingPanel>
@@ -131,8 +135,10 @@ function FloatingPanel({
   width,
   align,
   role,
+  gap,
   children,
-}: Omit<PopoverProps, "isOpen"> & Required<Pick<PopoverProps, "width" | "align" | "role">>) {
+}: Omit<PopoverProps, "isOpen"> &
+  Required<Pick<PopoverProps, "width" | "align" | "role" | "gap">>) {
   const panelRef = useRef<HTMLDivElement>(null);
   const [place, setPlace] = useState<{ top: number; left: number; width?: number } | null>(null);
   const isTop = useLayer({
@@ -170,10 +176,10 @@ function FloatingPanel({
             ? anchor.left + anchor.width / 2 - panelWidth / 2
             : anchor.left;
       left = Math.max(EDGE, Math.min(left, window.innerWidth - panelWidth - EDGE));
-      let top = anchor.bottom + GAP;
+      let top = anchor.bottom + gap;
 
       if (top + panelHeight > window.innerHeight - EDGE) {
-        top = Math.max(EDGE, anchor.top - panelHeight - GAP);
+        top = Math.max(EDGE, anchor.top - panelHeight - gap);
       }
 
       const nextWidth = width === "anchor" ? anchor.width : undefined;
@@ -207,7 +213,7 @@ function FloatingPanel({
       window.removeEventListener("scroll", update, true);
       document.removeEventListener("pointerdown", handlePointerDown);
     };
-  }, [align, anchorRef, width]);
+  }, [align, anchorRef, gap, width]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {

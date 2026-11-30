@@ -17,7 +17,7 @@ type MenuItemProps = {
   icon?: ReactNode;
   /** 오른쪽 작은 글 (단축키 등, 12 --t3) */
   hint?: ReactNode;
-  /** 이름 아래 설명 (12/18 --t3 · 보드 03-e 「메인 프로젝트로 지정」) */
+  /** 이름 아래 설명 (12/18 --t3 · 보드 03-e 「메인 지정」) */
   help?: ReactNode;
   /** 지우기 같은 위험한 일 (--bad) */
   danger?: boolean;
@@ -79,6 +79,10 @@ type PickRowProps = {
   onSelect: () => void;
   /** 이름 앞 표시 (프로젝트 점 · 왕관 · 빈 원). 이름 첫 줄 가운데에 맞춘다 */
   leading?: ReactNode;
+  /** 못 고르는 까닭. 넘기면 흐리게 막고(`aria-disabled`) 올리면 이 글을 툴팁으로 (지연 · 보류 프로젝트) */
+  disabledTip?: string;
+  /** 이름 오른쪽 작은 글 (12 --t3 · 목표 마감 「~ 12.20」 · 보드 DL-W-07) */
+  trailing?: ReactNode;
   children: ReactNode;
 };
 
@@ -89,15 +93,25 @@ type PickRowProps = {
  * @example
  * <PickRow selected={id === value} onSelect={() => pick(id)} leading={<ProjectDot color={color} />}>{name}</PickRow>
  */
-export function PickRow({ selected, onSelect, leading, children }: PickRowProps) {
+export function PickRow({
+  selected,
+  onSelect,
+  leading,
+  disabledTip,
+  trailing,
+  children,
+}: PickRowProps) {
   return (
     <button
       type="button"
       role="option"
       aria-selected={selected}
-      onClick={onSelect}
+      aria-disabled={disabledTip ? true : undefined}
+      data-tip={disabledTip}
+      onClick={disabledTip ? undefined : onSelect}
       className={cn(
         rowClassName,
+        disabledTip && "cursor-default opacity-40 hover:bg-transparent",
         "gap-2 px-2 text-[var(--text)]",
         leading != null && "items-start py-1.75 max-md:py-2.75",
       )}
@@ -106,6 +120,9 @@ export function PickRow({ selected, onSelect, leading, children }: PickRowProps)
       <span className="min-w-0 flex-1 leading-5.5 [overflow-wrap:anywhere] break-keep">
         {children}
       </span>
+      {trailing ? (
+        <span className="shrink-0 text-xs whitespace-nowrap text-[var(--t3)]">{trailing}</span>
+      ) : null}
       {selected ? (
         <Check size={16} aria-hidden className={cn("shrink-0", leading != null && "mt-0.75")} />
       ) : null}
@@ -135,7 +152,7 @@ type MoreMenuProps = {
  * ↑ ↓로 줄을 옮기고 Esc로 닫는다. 모바일은 아래 시트.
  *
  * @example
- * <MoreMenu label="프로젝트 메뉴" size="xs">{(close) => <MenuItem onSelect={() => { open(); close(); }}>열기</MenuItem>}</MoreMenu>
+ * <MoreMenu label="프로젝트 메뉴" size="xs">{(close) => <MenuItem onSelect={() => { open(); close(); }}>상세 보기</MenuItem>}</MoreMenu>
  */
 export function MoreMenu({
   label,
