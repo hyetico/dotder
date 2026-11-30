@@ -95,6 +95,33 @@ export function canChangeProjectStatus(from: ProjectStatus, to: ProjectStatus, i
   return !(to === "ON_HOLD" && isMain);
 }
 
+/**
+ * 상태 칸에서 고를 수 없는 칸의 까닭 툴팁 (CHANGES-1130 M 3 · 7 · 보드 EX-W-05).
+ *
+ * @param from - 지금 저장된 상태
+ * @param to - 막힌 칸의 상태
+ * @param isMain - 메인 프로젝트인지
+ * @returns 막힌 까닭. 고를 수 있으면 undefined
+ */
+export function getProjectStatusLockTip(
+  from: ProjectStatus,
+  to: ProjectStatus,
+  isMain: boolean,
+): string | undefined {
+  if (canChangeProjectStatus(from, to, isMain)) {
+    return undefined;
+  }
+  if (to === "PLANNED") {
+    return from === "ON_HOLD"
+      ? "한 번 시작한 프로젝트는 계획으로 되돌릴 수 없어요"
+      : "진행 중인 프로젝트는 계획으로 돌릴 수 없어요";
+  }
+  if (to === "ON_HOLD" && isMain) {
+    return "메인 프로젝트는 보류할 수 없어요";
+  }
+  return undefined;
+}
+
 /** 메인으로 고를 수 없을 때 툴팁 (CHANGES-1130 E) */
 export const MAIN_ONLY_IN_PROGRESS_TIP = "진행 중인 프로젝트만 메인으로 지정할 수 있어요";
 

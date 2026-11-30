@@ -32,6 +32,7 @@ import { useProjectActions } from "@/features/projects/list/useProjectActions";
 import {
   canChangeProjectStatus,
   getProjectStatusLabel,
+  getProjectStatusLockTip,
 } from "@/features/projects/utils/projectUtils";
 import { useTaskMutations } from "@/features/tasks/hooks/useTaskMutations";
 
@@ -300,6 +301,8 @@ export default function ProjectEditDrawer({
               disabled:
                 !canChangeProjectStatus(project.status, status, project.isMain) ||
                 (project.isMain && status === "PLANNED"),
+              // 막힌 칸은 마우스 · 초점에 까닭 툴팁 (CHANGES-1130 M)
+              disabledTip: getProjectStatusLockTip(project.status, status, project.isMain),
               label: (
                 <>
                   <span

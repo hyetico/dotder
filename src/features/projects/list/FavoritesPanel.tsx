@@ -304,7 +304,8 @@ function AddFavoritePopover({
   const keyword = query.trim().toLowerCase();
   const recentIds = getRecentProjectIds();
   const candidates = projects
-    .filter((project) => !favoriteIds.includes(project.id))
+    // 메인 프로젝트는 즐겨찾기 후보로 나오지 않는다 (CHANGES-1130 M 5 · 보드 PR-L*-02d)
+    .filter((project) => !project.isMain && !favoriteIds.includes(project.id))
     .filter((project) => !keyword || project.name.toLowerCase().includes(keyword))
     .sort((a, b) => rank(recentIds, a.id) - rank(recentIds, b.id));
 

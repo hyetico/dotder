@@ -233,9 +233,19 @@ function Gallery() {
             value="active"
             onChange={() => undefined}
             items={[
-              { value: "plan", label: "계획", disabled: true },
+              {
+                value: "plan",
+                label: "계획",
+                disabled: true,
+                disabledTip: "진행 중인 프로젝트는 계획으로 돌릴 수 없어요",
+              },
               { value: "active", label: "진행 중" },
-              { value: "hold", label: "보류", disabled: true },
+              {
+                value: "hold",
+                label: "보류",
+                disabled: true,
+                disabledTip: "메인 프로젝트는 보류할 수 없어요",
+              },
             ]}
           />
           <Chip

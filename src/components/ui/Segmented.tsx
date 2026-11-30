@@ -15,6 +15,11 @@ export type SegmentedItem<T extends string> = {
   ariaLabel?: string;
   /** 이 칸만 못 고름 (40% · `aria-disabled` · ← →로 건너뜀). 예: 메인 프로젝트 수정의 「계획」 · 「보류」 */
   disabled?: boolean;
+  /**
+   * 못 고르는 까닭 툴팁 (`disabled`일 때). 넘기면 마우스 · 키보드 초점에 툴팁이 뜨고,
+   * ← →가 이 칸에 멈춰 초점만 옮긴다(고르지는 않음) — CHANGES-1130 M
+   */
+  disabledTip?: string;
 };
 
 type SegmentedProps<T extends string> = {
@@ -61,11 +66,17 @@ export default function Segmented<T extends string>({
 
     event.preventDefault();
     let next = (index + step + items.length) % items.length;
-    // 못 고르는 칸은 건너뛴다
-    for (let tries = 0; items[next].disabled && tries < items.length; tries += 1) {
+    // 못 고르는 칸은 건너뛴다. 까닭 툴팁이 있는 칸은 초점만 옮겨 툴팁을 읽게 한다
+    for (
+      let tries = 0;
+      items[next].disabled && !items[next].disabledTip && tries < items.length;
+      tries += 1
+    ) {
       next = (next + step + items.length) % items.length;
     }
-    onChange(items[next].value);
+    if (!items[next].disabled) {
+      onChange(items[next].value);
+    }
     refs.current[next]?.focus();
   };
 
@@ -99,6 +110,7 @@ export default function Segmented<T extends string>({
             aria-checked={isOn}
             aria-label={item.ariaLabel}
             aria-disabled={disabled || item.disabled || undefined}
+            data-tip={item.disabled ? item.disabledTip : undefined}
             tabIndex={isOn && !disabled ? 0 : -1}
             onClick={disabled || item.disabled ? undefined : () => onChange(item.value)}
             onKeyDown={(event) => handleKeyDown(event, index)}
