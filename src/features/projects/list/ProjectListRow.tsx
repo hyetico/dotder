@@ -5,8 +5,9 @@ import Link from "next/link";
 import Badge from "@/components/ui/Badge";
 import ProjectMarker from "@/components/ui/ProjectMarker";
 
-import { getProjectDisplayStatus } from "@/features/projects/list/ProjectCard";
+import { PROJECT_STATUS_TONE, getProjectDelayMark } from "@/features/projects/list/ProjectCard";
 import ProjectCardMenu from "@/features/projects/list/ProjectCardMenu";
+import { getProjectStatusLabel } from "@/features/projects/utils/projectUtils";
 
 import { formatDate } from "@/lib/date";
 import { getProjectDetailPath } from "@/lib/projectRoutes";
@@ -19,7 +20,7 @@ import type { ProjectListItem } from "@/features/projects/types/project";
  * 모바일은 마감 · 태스크를 뺀다.
  */
 export default function ProjectListRow({ project }: { project: ProjectListItem }) {
-  const shown = getProjectDisplayStatus(project);
+  const mark = getProjectDelayMark(project);
 
   return (
     <li
@@ -40,16 +41,12 @@ export default function ProjectListRow({ project }: { project: ProjectListItem }
         태스크 {project.completedTasks}/{project.totalTasks}
       </span>
       <span className="flex w-24 shrink-0 justify-end">
-        <Badge tone={shown.tone} dot>
-          {shown.label}
+        <Badge tone={PROJECT_STATUS_TONE[project.status]} dot>
+          {getProjectStatusLabel(project.status)}
         </Badge>
       </span>
       <span className="flex w-22 shrink-0 justify-end max-md:w-auto">
-        {shown.lateDays != null ? (
-          <b className="text-xs font-semibold text-[var(--late)] tabular-nums">
-            {shown.lateDays}일
-          </b>
-        ) : null}
+        {mark ? <Badge tone={mark.tone}>{mark.label}</Badge> : null}
       </span>
       <span className="relative z-10 shrink-0">
         <ProjectCardMenu project={project} />

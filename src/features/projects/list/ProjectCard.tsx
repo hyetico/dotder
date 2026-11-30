@@ -32,50 +32,46 @@ export function getLateDays(project: ProjectListItem) {
   return project.isDelayed && mark?.tone === "delayed" ? mark.days : null;
 }
 
-/**
- * 보이는 상태 (CHANGES-1130 A). 진행 중인데 마감이 지나면 「지연」 — 저장하지 않고 마감일 · 완료 여부로 계산한다.
- */
-export function getProjectDisplayStatus(project: ProjectListItem) {
+/** 상태 배지 옆 표시 (CHANGES-1130 A · docs/03 DelayBadge). 진행 중 + 마감 지남 = 「지연 · N일」 */
+export function getProjectDelayMark(project: ProjectListItem) {
   const lateDays = getLateDays(project);
 
-  return lateDays != null
-    ? { label: "지연", tone: "bad" as BadgeTone, lateDays }
-    : {
-        label: getProjectStatusLabel(project.status),
-        tone: PROJECT_STATUS_TONE[project.status],
-        lateDays: null,
-      };
+  return lateDays != null ? { tone: "bad" as const, label: `지연 · ${lateDays}일` } : null;
 }
 
-/** 상태 배지 (보드 ST-W-01): 「● 지연」 danger 배지 + 날수 「81일」 600 --late. 지연이 아니면 상태 배지 하나 */
+/**
+ * 상태 배지 + 지연 표시 (보드 ST-W-01 · PR-LW-03). 지연은 상태가 아니라 옆에 따로 붙는 danger 배지(점 없음).
+ */
 export function ProjectStatusBadge({ project }: { project: ProjectListItem }) {
-  const shown = getProjectDisplayStatus(project);
+  const mark = getProjectDelayMark(project);
 
   return (
     <>
-      <Badge tone={shown.tone} dot>
-        {shown.label}
+      <Badge tone={PROJECT_STATUS_TONE[project.status]} dot>
+        {getProjectStatusLabel(project.status)}
       </Badge>
-      {shown.lateDays != null ? (
-        <b className="text-xs font-semibold text-[var(--late)] tabular-nums">{shown.lateDays}일</b>
-      ) : null}
+      {mark ? <Badge tone={mark.tone}>{mark.label}</Badge> : null}
     </>
   );
 }
 
-/** 카드 상태 줄 (보드 01 · 01r): 점 6 + 상태 12 500 · 지연이면 「● 지연 81일」(날수 600 --late) */
+/** 카드 상태 줄 (보드 PR-LW-01 · docs/03 StatusText): 점 6 + 상태 12 500 · 사이 10 · 지연이면 빨간 글자 「지연 · 81일」 600 */
 export function ProjectStatusLine({ project }: { project: ProjectListItem }) {
-  const shown = getProjectDisplayStatus(project);
+  const mark = getProjectDelayMark(project);
 
   return (
     <>
       <span className="inline-flex items-center gap-1.5 font-medium text-[var(--text)]">
-        <span aria-hidden className={cn("size-1.5 rounded-full", badgeDotClassName[shown.tone])} />
-        {shown.label}
+        <span
+          aria-hidden
+          className={cn(
+            "size-1.5 rounded-full",
+            badgeDotClassName[PROJECT_STATUS_TONE[project.status]],
+          )}
+        />
+        {getProjectStatusLabel(project.status)}
       </span>
-      {shown.lateDays != null ? (
-        <b className="font-semibold text-[var(--late)]">{shown.lateDays}일</b>
-      ) : null}
+      {mark ? <b className="font-semibold text-[var(--late)]">{mark.label}</b> : null}
     </>
   );
 }

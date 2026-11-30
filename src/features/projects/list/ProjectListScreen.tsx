@@ -115,8 +115,23 @@ export default function ProjectListScreen({ scope }: { scope: ProjectListScope }
     [projects],
   );
   const subtitle = `${counts.all}개 중 ${counts.IN_PROGRESS}개 진행 중`;
+  // 「15개 중 2개 진행 중 · 3개 지연」 — 지연 0이면 뒤 없음. 웹 제목 · 태블릿 · 모바일 헤더가 같은 문구 (보드 PR-LW-01 · PR-LT-01 · PR-LM-01)
+  const summary = useMemo(
+    () => (
+      <>
+        {subtitle}
+        {counts.DELAYED > 0 ? (
+          <>
+            {" · "}
+            <span className="text-[var(--bad)]">{counts.DELAYED}개 지연</span>
+          </>
+        ) : null}
+      </>
+    ),
+    [counts.DELAYED, subtitle],
+  );
 
-  usePageMeta("프로젝트", subtitle);
+  usePageMeta("프로젝트", summary);
 
   return (
     // 루트 배경은 목표 · 메모 화면과 같은 --bg (11.26)
@@ -141,17 +156,7 @@ export default function ProjectListScreen({ scope }: { scope: ProjectListScope }
 
         <PageTitle
           className="max-lg:hidden"
-          summary={
-            <>
-              {subtitle}
-              {counts.DELAYED > 0 ? (
-                <>
-                  {" · "}
-                  <span className="text-[var(--bad)]">{counts.DELAYED}개 지연</span>
-                </>
-              ) : null}
-            </>
-          }
+          summary={summary}
           aside={
             archived.length > 0 ? (
               <Button variant="ghost" size="sm" onClick={() => setIsArchiveOpen(true)}>
