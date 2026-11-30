@@ -167,6 +167,7 @@ export default function ProjectGoalsTab({ project, goals, tasks, today }: Projec
               goal={goal}
               stats={getGoalStats(goal, tasks, today, project.status, project.endDate)}
               onOpen={() => setOpenGoalId(goal.id)}
+              isSelected={goal.id === openGoalId}
               onComplete={() => void complete(goal)}
               onDelete={() => setDeleteTarget(goal)}
               isLocked={isProjectItemsLocked(project)}

@@ -265,6 +265,7 @@ function TasksBody({ scope }: { scope: TasksScope }) {
   usePageMeta("태스크", `오늘 할 일 ${todayCount}개`);
 
   const handlers: TaskViewHandlers = {
+    selectedTaskId: openTaskId,
     projectStatusOf: (task) => statusOfProject(task.projectId),
     dueFallbackOf: (task) => dueFallback.task(task),
     editLockOf: (task) => {

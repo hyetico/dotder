@@ -137,7 +137,8 @@ export function MemoCard({ memo, onChanged }: { memo: Memo; onChanged: () => Pro
       as="li"
       ref={cardRef}
       elevated
-      selected={isEditing}
+      // 고치는 중이거나 상세를 연 카드는 2px 진한 테두리 (CHANGES-1201 D)
+      selected={isEditing || isDetailOpen}
       // 보드 PR-LW-11 · E-2: 웹 높이 280 · 안쪽 16 · 줄 사이 10 / 태블릿 · 모바일 14 · 사이 6
       className="flex min-w-0 flex-col gap-1.5 p-3.5 lg:min-h-70 lg:gap-2.5 lg:p-4"
     >

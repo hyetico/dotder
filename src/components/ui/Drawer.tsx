@@ -96,7 +96,8 @@ export default function Drawer({
         aria-hidden
         onClick={onClose}
         className={cn(
-          "absolute inset-0 bg-[var(--overlay-board)] transition-opacity duration-150 motion-reduce:duration-0",
+          // 웹 · 태블릿은 뒤를 어둡게 하지 않는다(바깥을 누르면 닫히는 건 그대로) · 모바일 시트만 어둡게 (CHANGES-1201 D)
+          "absolute inset-0 bg-[var(--overlay-board)] transition-opacity duration-150 motion-reduce:duration-0 md:bg-transparent",
           isShown ? "opacity-100" : "opacity-0",
         )}
       />

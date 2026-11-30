@@ -52,6 +52,8 @@ export type TaskViewHandlers = {
    * `tip`은 툴팁 글(보류만)
    */
   editLockOf?: (task: Task) => { tip?: string } | null;
+  /** 상세 드로어로 연 태스크. 그 카드 · 줄에 2px 진한 테두리 (CHANGES-1201 D) */
+  selectedTaskId?: number | null;
   /** 새 태스크를 막는 까닭 (지연 · 보류 · 완료 프로젝트). 넘기면 추가 버튼이 모두 흐리게 막히고 이 글을 툴팁으로 (CHANGES-1130 B) */
   addLockTip?: string;
 };
@@ -255,6 +257,7 @@ export function TaskBoardView({ tasks, goals, today, ...handlers }: TaskViewProp
                 <Card
                   as="article"
                   elevated
+                  selected={task.id === handlers.selectedTaskId}
                   key={task.id}
                   // 보류 · 완료 프로젝트의 태스크는 열을 옮길 수 없다 (상태표 ST-T-01)
                   draggable={!handlers.editLockOf?.(task)}
@@ -382,7 +385,12 @@ function TaskRow({
       <div className="min-h-0 overflow-hidden">
         <div
           data-list-row
-          className="relative isolate flex min-h-12 items-center gap-3 border-t border-[var(--divider)] transition-colors duration-120 hover:bg-[var(--s2)] max-lg:min-h-14 lg:px-3"
+          className={cn(
+            "relative isolate flex min-h-12 items-center gap-3 border-t border-[var(--divider)] transition-colors duration-120 hover:bg-[var(--s2)] max-lg:min-h-14 lg:px-3",
+            // 상세를 연 줄은 2px 진한 테두리 (CHANGES-1201 D)
+            task.id === handlers.selectedTaskId &&
+              "rounded-[var(--radius-sm)] shadow-[inset_0_0_0_2px_var(--primary)]",
+          )}
         >
           <button
             type="button"

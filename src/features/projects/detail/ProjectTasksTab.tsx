@@ -126,6 +126,7 @@ export default function ProjectTasksTab({ project, goals, tasks, today }: Projec
   const refresh = () => queryClient.invalidateQueries({ queryKey: projectQueryKeys.all });
 
   const handlers: TaskViewHandlers = {
+    selectedTaskId: openTaskId,
     projectStatusOf: () => project.status,
     dueFallbackOf: (task) => makeDueFallbackLookup([project], goals).task(task),
     editLockOf: () =>

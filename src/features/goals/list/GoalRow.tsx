@@ -19,6 +19,8 @@ type GoalRowProps = {
   onDelete: () => void;
   /** 보류 · 완료 프로젝트의 목표 — ⋯ 완료 · 삭제를 막는다 (상태표 ST-T-02) */
   isLocked?: boolean;
+  /** 상세 드로어로 연 목표 — 2px 진한 테두리 (CHANGES-1201 D) */
+  isSelected?: boolean;
 };
 
 const barClassName = "block h-1.5 overflow-hidden rounded-full bg-[var(--track)]";
@@ -39,13 +41,19 @@ export default function GoalRow({
   onComplete,
   onDelete,
   isLocked = false,
+  isSelected = false,
 }: GoalRowProps) {
   const badge = GOAL_STATUS_BADGE[goal.status];
 
   return (
     <li className="relative">
       {/* 웹 */}
-      <Card interactive data-list-row className="flex items-center gap-4 p-4 max-lg:hidden">
+      <Card
+        interactive
+        selected={isSelected}
+        data-list-row
+        className="flex items-center gap-4 p-4 max-lg:hidden"
+      >
         <button
           type="button"
           data-list-open

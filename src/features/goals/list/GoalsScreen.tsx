@@ -458,6 +458,7 @@ function GoalsBody({ scope }: { scope: GoalsScope }) {
                     dueFallback.goal(goal),
                   )}
                   onOpen={() => setOpenGoal(goal.id)}
+                  isSelected={goal.id === openGoalId}
                   onComplete={() => void complete(goal)}
                   onDelete={() => setDeleteTarget(goal)}
                   isLocked={isProjectItemsLocked(projectOf(goal))}
