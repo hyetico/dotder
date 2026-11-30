@@ -55,7 +55,7 @@ const SCOPE_TABS = [
 
 /**
  * 프로젝트 목록 (REBUILD 3-2 · 보드 01 · 01-j · 02 ~ 02-d · 01-h · T · M 01).
- * 웹: 본문 최대 1280 · 32/40/64, 제목 24/32 700 + 「N개 중 N개 진행 중 · N개 마감 지남」, 오른쪽 「보관함 N」,
+ * 웹: 본문 최대 1280 · 32/40/64, 제목 24/32 700 + 「N개 중 N개 진행 중 · N개 지연」(지연 0이면 뒤 없음, 보드 PR-LW-01), 오른쪽 「보관함 N」,
  * 탭 → 도구 줄 → 카드(1280 이상 3열 · 768–1279 2열 · 767 이하 1열, 사이 24) 또는 목록.
  * 태블릿 · 모바일은 제목을 헤더로 올린다(`usePageMeta`).
  */
@@ -144,10 +144,10 @@ export default function ProjectListScreen({ scope }: { scope: ProjectListScope }
           summary={
             <>
               {subtitle}
-              {counts.late > 0 ? (
+              {counts.DELAYED > 0 ? (
                 <>
                   {" · "}
-                  <span className="text-[var(--bad)]">{counts.late}개 마감 지남</span>
+                  <span className="text-[var(--bad)]">{counts.DELAYED}개 지연</span>
                 </>
               ) : null}
             </>

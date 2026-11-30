@@ -17,10 +17,11 @@ type NoticeBandProps = {
   action?: ReactNode;
 };
 
+// 테두리는 글자색 24% (docs/03 「Notice (안내 띠)」)
 const toneClassName: Record<NoticeBandTone, string> = {
-  bad: "border-[var(--notice-bad-line)] bg-[var(--notice-bad-bg)] text-[var(--notice-bad-fg)]",
-  warn: "border-[var(--notice-warn-line)] bg-[var(--notice-warn-bg)] text-[var(--notice-warn-fg)]",
-  n: "border-[var(--notice-n-line)] bg-[var(--notice-n-bg)] text-[var(--notice-n-fg)]",
+  bad: "border-[color-mix(in_srgb,var(--late)_24%,transparent)] bg-[var(--bad-bg)] text-[var(--late)]",
+  warn: "border-[color-mix(in_srgb,var(--warn)_24%,transparent)] bg-[var(--warn-bg)] text-[var(--warn)]",
+  n: "border-[color-mix(in_srgb,var(--n)_24%,transparent)] bg-[var(--n-bg)] text-[var(--n)]",
 };
 
 /**
