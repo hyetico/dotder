@@ -11,6 +11,7 @@
     "lint": "eslint",
     "format": "prettier --write src",
     "format:check": "prettier --check src",
+    "design:check": "node scripts/design-check.mjs",
     "setup": "mkdir -p node_modules && (xattr -w 'com.apple.fileprovider.ignore#P' 1 node_modules 2>/dev/null || true) && npm install",
     "postinstall": "xattr -w 'com.apple.fileprovider.ignore#P' 1 node_modules 2>/dev/null || true"
   },
