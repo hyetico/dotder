@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 
 import { useQueryClient } from "@tanstack/react-query";
 
-import Badge, { badgeDotClassName } from "@/components/ui/Badge";
+import { badgeDotClassName } from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
 import EmptyState from "@/components/ui/EmptyState";
@@ -26,10 +26,7 @@ import Segmented from "@/components/ui/Segmented";
 import { useToast } from "@/components/ui/Toast";
 
 import { TOAST_TEXT } from "@/content/ui";
-import {
-  getTaskLateDays,
-  makeDueFallbackLookup,
-} from "@/features/projects/detail/projectOverviewModel";
+import { makeDueFallbackLookup } from "@/features/projects/detail/projectOverviewModel";
 import {
   getProjectAddLockTip,
   getProjectEditLockTip,
@@ -49,11 +46,11 @@ import {
   TaskBoardView,
   TaskCalendarView,
   TaskListView,
+  TaskRow,
   type TaskViewHandlers,
 } from "@/features/tasks/views/TaskViews";
 
 import { cn } from "@/lib/cn";
-import { projectColorVar } from "@/lib/projectPalette";
 import { projectQueryKeys } from "@/lib/queryKeys";
 
 import type { Goal } from "@/features/goals/types/goal";
@@ -257,7 +254,12 @@ export default function ProjectTasksTab({ project, goals, tasks, today }: Projec
               필터{priorities.length ? ` ${priorities.length}` : ""}
             </Button>
           )}
-          <Button size="sm" lockedTip={addLockTip} onClick={() => setAddPreset({})}>
+          <Button
+            variant="primary"
+            size="sm"
+            lockedTip={addLockTip}
+            onClick={() => setAddPreset({})}
+          >
             <Plus size={16} aria-hidden />
             추가
           </Button>
@@ -298,42 +300,20 @@ export default function ProjectTasksTab({ project, goals, tasks, today }: Projec
             }
           />
         ) : null}
+        {/* 목록 줄은 전체 태스크와 같은 컴포넌트 (F-6) */}
         <ul>
           {tasks
             .filter((task) => task.status === compactStatus)
-            .map((task) => {
-              const late = getTaskLateDays(
-                task,
-                today,
-                project.status,
-                makeDueFallbackLookup([project], goals).task(task),
-              );
-              const goal = goals.find((item) => item.id === task.goalId);
-              return (
-                <li key={task.id}>
-                  <button
-                    type="button"
-                    onClick={() => setOpenTaskId(task.id)}
-                    className="kit-focus flex min-h-14 w-full cursor-pointer items-center gap-3 border-t border-[var(--divider)] text-left transition-colors duration-120 hover:bg-[var(--s2)]"
-                  >
-                    <span className="flex min-w-0 flex-1 flex-col">
-                      <span className="truncate text-sm">{task.title}</span>
-                      {goal ? (
-                        <span className="flex items-center gap-1.5 text-xs text-[var(--t3)]">
-                          <span
-                            aria-hidden
-                            className="size-2 rounded-full"
-                            style={{ background: projectColorVar(project.color) }}
-                          />
-                          <span className="truncate">{goal.title}</span>
-                        </span>
-                      ) : null}
-                    </span>
-                    {late != null ? <Badge tone="bad">{late}일 지남</Badge> : null}
-                  </button>
-                </li>
-              );
-            })}
+            .map((task) => (
+              <TaskRow
+                key={task.id}
+                task={task}
+                goals={goals}
+                today={today}
+                showProject={false}
+                {...handlers}
+              />
+            ))}
         </ul>
       </div>
 

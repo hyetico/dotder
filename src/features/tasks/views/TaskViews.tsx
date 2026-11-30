@@ -346,7 +346,10 @@ function dueText(task: Task, today: string) {
 
 type ListProject = { id: number; name: string; color: Project["color"] };
 
-function TaskRow({
+/**
+ * 태스크 목록 한 줄 (보드 10 · 05 · F-6). 전체 태스크 · 프로젝트 상세 태스크 탭, 웹 · 태블릿 · 모바일이 같은 줄을 쓴다.
+ */
+export function TaskRow({
   task,
   goals,
   today,
@@ -424,6 +427,9 @@ function TaskRow({
                 {projectDot}
                 <span className="truncate">{project.name}</span>
               </span>
+            ) : !showProject && goal ? (
+              // 프로젝트 상세 태스크 탭(태블릿 · 모바일): 이름 아래 목표 (보드 T · M 05)
+              <span className="truncate text-xs text-[var(--t3)] lg:hidden">{goal}</span>
             ) : null}
           </span>
           {showProject ? (

@@ -126,7 +126,12 @@ export default function ProjectGoalsTab({ project, goals, tasks, today }: Projec
           <ListFilter size={16} aria-hidden />
           정렬: {GOAL_SORT_LABEL[sort]}
         </Button>
-        <Button size="sm" lockedTip={addLockTip} onClick={() => setIsAddOpen(true)}>
+        <Button
+          variant="primary"
+          size="sm"
+          lockedTip={addLockTip}
+          onClick={() => setIsAddOpen(true)}
+        >
           <Plus size={16} aria-hidden />
           추가
         </Button>
