@@ -2,25 +2,20 @@
 
 import { useRef, useState } from "react";
 
-import { useQuery } from "@tanstack/react-query";
-
 import AddedLabel from "@/components/ui/AddedLabel";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
-import { ListChecks, Target, Trash2 } from "@/components/ui/icon";
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
+import { ChevronRight, ListChecks, Target, Trash2 } from "@/components/ui/icon";
 import { MenuItem, MenuSeparator, MoreMenu } from "@/components/ui/Menu";
-import { useToast } from "@/components/ui/Toast";
 
-import { BUTTON_LABEL, INLINE_SAVE_TEXT, TOAST_TEXT } from "@/content/ui";
-import { useGoalMutations } from "@/features/goals/hooks/useGoalMutations";
-import { deleteMemo, registerMemo, restoreMemo, updateMemo } from "@/features/memos/api/memos";
-import { getProjects } from "@/features/projects/api/projects";
+import { BUTTON_LABEL, INLINE_SAVE_TEXT } from "@/content/ui";
+import { updateMemo } from "@/features/memos/api/memos";
+import MemoDetailDrawer from "@/features/memos/detail/MemoDetailDrawer";
+import { useMemoActions } from "@/features/memos/list/useMemoActions";
 import { formatMonthDot } from "@/features/projects/detail/projectOverviewModel";
-import { getProjectAddLockTip } from "@/features/projects/utils/projectUtils";
-import { useTaskMutations } from "@/features/tasks/hooks/useTaskMutations";
 
 import { formatRelativeTime } from "@/lib/date";
-import { projectQueryKeys } from "@/lib/queryKeys";
 
 import type { Memo } from "@/features/memos/types/memo";
 
@@ -86,9 +81,6 @@ export function MemoComposer({
   );
 }
 
-// 새 태스크 id (목업 저장: 만든 시각을 id로)
-const createTaskId = () => Date.now();
-
 /** 웹 카드 날짜: 「11.09 작성」 · 고쳤으면 「11.10 수정」 (CHANGES-1201 B). 옛 데이터에 updatedAt이 없으면 작성 */
 const memoStamp = (memo: Memo) =>
   memo.updatedAt
@@ -98,26 +90,19 @@ const memoStamp = (memo: Memo) =>
 /**
  * 메모 카드 (보드 07 · 11 · 07-a · 11-a · 07-b · 11-b). 웹은 3열 카드(16/48/16/16 · 최소 128), 태블릿 · 모바일은 한 열 14.
  * 누르면 그 자리에서 고치고(테두리 --primary) 칸을 벗어나면 바로 저장 · 「저장됨」 (REBUILD 4-3).
- * ⋯: 태스크 추가 · 목표 추가 · ─ · 삭제 (CHANGES-1201 A · 아이콘 16). 연결 바꾸기는 없앴다.
+ * ⋯: 상세 보기 · ─ · 태스크 추가 · 목표 추가 · ─ · 삭제(확인창) (CHANGES-1201 A · 아이콘 16).
  */
 export function MemoCard({ memo, onChanged }: { memo: Memo; onChanged: () => Promise<unknown> }) {
-  const toast = useToast();
   const cardRef = useRef<HTMLElement>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [text, setText] = useState(memo.title);
   const [saveState, setSaveState] = useState<"idle" | "saved" | "failed">("idle");
-  const { addGoalAsync } = useGoalMutations();
-  const { data: projects = [] } = useQuery({
-    queryKey: projectQueryKeys.all,
-    queryFn: getProjects,
-  });
-  const project = projects.find((item) => item.id === memo.projectId) ?? null;
-  // 완료 프로젝트의 메모는 고칠 수 없고, 추가가 막힌 프로젝트(지연 · 보류 · 완료 · 마감 지난 계획)에서는
-  // 태스크 · 목표로 바꾸기도 막는다 (상태표 ST-T-01 · CHANGES-1130 G)
+  const [isDetailOpen, setIsDetailOpen] = useState(false);
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const { project, addLockTip, canAdd, addTask, addGoal, remove } = useMemoActions(memo, onChanged);
+  // 완료 프로젝트의 메모는 고칠 수 없다 (상태표 ST-T-01). 추가가 막힌 프로젝트(지연 · 보류 · 완료 · 마감 지난 계획)는
+  // 「태스크 추가」 · 「목표 추가」를 흐리게 + 까닭 툴팁 (CHANGES-1201 정할 것 4)
   const isReadOnly = project?.status === "DONE";
-  // 지연 · 보류 · 완료 · 마감 지난 계획 프로젝트는 「태스크 추가」 · 「목표 추가」를 흐리게 + 까닭 툴팁 (CHANGES-1201 정할 것 4)
-  const addLockTip = getProjectAddLockTip(project);
-  const { createTaskMutation } = useTaskMutations(project?.id ?? "all");
   // 제목은 내용 첫 줄 (메모는 글 하나 · CHANGES-1201 E-2)
   const heading = memo.title.split("\n")[0];
   // 추가한 개수: 새 목록 + 예전 한 번 등록(registration)
@@ -147,63 +132,6 @@ export function MemoCard({ memo, onChanged }: { memo: Memo; onChanged: () => Pro
     }
   };
 
-  const toTask = async () => {
-    try {
-      const id = createTaskId();
-      await createTaskMutation.mutateAsync({
-        id,
-        // 연결 없는 메모에서 만든 태스크는 프로젝트 없음(0 · 목업 저장)
-        projectId: project?.id ?? 0,
-        title: memo.title.split("\n")[0].slice(0, 40),
-        description: "",
-        status: "TODO",
-        priority: "MEDIUM",
-        dueDate: "",
-        createdBy: 0,
-        order: 0,
-      });
-      await registerMemo(memo.id, { kind: "task", targetId: id, projectId: project?.id ?? null });
-      await onChanged();
-      toast(TOAST_TEXT.memoToTask);
-    } catch (error) {
-      toast(error instanceof Error && error.message ? error.message : TOAST_TEXT.saveFailed);
-    }
-  };
-
-  const toGoal = async () => {
-    try {
-      const goal = await addGoalAsync({
-        projectId: project?.id ?? null,
-        teamId: project?.teamId ?? null,
-        title: memo.title.split("\n")[0].slice(0, 40),
-        description: "",
-        status: "NOT_STARTED",
-        color: project?.color ?? null,
-        icon: "layout",
-        tags: [],
-        startDate: "",
-        endDate: "",
-      });
-      await registerMemo(memo.id, {
-        kind: "goal",
-        targetId: goal.id,
-        projectId: project?.id ?? null,
-      });
-      await onChanged();
-      toast(TOAST_TEXT.memoToGoal);
-    } catch (error) {
-      toast(error instanceof Error && error.message ? error.message : TOAST_TEXT.saveFailed);
-    }
-  };
-
-  const remove = async () => {
-    await deleteMemo(memo.id);
-    await onChanged();
-    toast(TOAST_TEXT.deleted, {
-      undo: () => void restoreMemo(memo).then(onChanged),
-    });
-  };
-
   return (
     <Card
       as="li"
@@ -230,25 +158,35 @@ export function MemoCard({ memo, onChanged }: { memo: Memo; onChanged: () => Pro
           <MoreMenu label="메모 메뉴" title="메모" size="xs">
             {(close) => (
               <>
-                {/* 상세 보기는 메모 상세 드로어와 함께 넣는다 (CHANGES-1201 커밋 3) */}
                 <MenuItem
-                  icon={<ListChecks />}
-                  disabled={memo.registration != null}
-                  disabledTip={addLockTip}
+                  icon={<ChevronRight />}
                   onSelect={() => {
                     close();
-                    void toTask();
+                    setIsDetailOpen(true);
+                  }}
+                >
+                  상세 보기
+                </MenuItem>
+                <MenuSeparator />
+                {/* 누르면 바로 추가 · 몇 번이든 (CHANGES-1201 A). 프로젝트 없는 메모는 아직 정하는 중이라 막는다 */}
+                <MenuItem
+                  icon={<ListChecks />}
+                  disabled={!canAdd}
+                  disabledTip={canAdd ? addLockTip : undefined}
+                  onSelect={() => {
+                    close();
+                    void addTask();
                   }}
                 >
                   태스크 추가
                 </MenuItem>
                 <MenuItem
                   icon={<Target />}
-                  disabled={memo.registration != null}
-                  disabledTip={addLockTip}
+                  disabled={!canAdd}
+                  disabledTip={canAdd ? addLockTip : undefined}
                   onSelect={() => {
                     close();
-                    void toGoal();
+                    void addGoal();
                   }}
                 >
                   목표 추가
@@ -259,7 +197,7 @@ export function MemoCard({ memo, onChanged }: { memo: Memo; onChanged: () => Pro
                   icon={<Trash2 />}
                   onSelect={() => {
                     close();
-                    void remove();
+                    setIsDeleteOpen(true);
                   }}
                 >
                   삭제
@@ -315,6 +253,30 @@ export function MemoCard({ memo, onChanged }: { memo: Memo; onChanged: () => Pro
           </span>
         ) : null}
       </div>
+      <MemoDetailDrawer
+        memo={memo}
+        isOpen={isDetailOpen}
+        onClose={() => setIsDetailOpen(false)}
+        onChanged={onChanged}
+        onRequestDelete={() => setIsDeleteOpen(true)}
+      />
+      <ConfirmDialog
+        isOpen={isDeleteOpen}
+        title="메모를 지울까요?"
+        text={
+          addedTaskCount || addedGoalCount
+            ? `추가한 태스크 ${addedTaskCount}개 · 목표 ${addedGoalCount}개는 그대로 남아요.`
+            : undefined
+        }
+        confirmLabel={BUTTON_LABEL.delete}
+        tone="danger"
+        onClose={() => setIsDeleteOpen(false)}
+        onConfirm={() => {
+          setIsDeleteOpen(false);
+          setIsDetailOpen(false);
+          void remove();
+        }}
+      />
     </Card>
   );
 }

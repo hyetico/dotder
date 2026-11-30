@@ -28,4 +28,7 @@ export type Task = {
   createdBy: number;
 
   order: number;
+
+  /** 이 태스크를 추가한 메모 id (CHANGES-1201 A). 메모에서 추가하지 않았으면 없음 */
+  fromMemoId?: number;
 };

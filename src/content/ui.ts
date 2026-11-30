@@ -18,6 +18,10 @@ export const BUTTON_LABEL = {
   retry: "다시 시도",
   /** 복제 토스트 (보드 03-h) */
   open: "열기",
+  /** 토스트에서 만든 것의 상세로 (메모 「태스크에 추가했어요 [보기]」 · CHANGES-1201 A) */
+  view: "보기",
+  /** 바꾼 채로 닫을 때 확인창의 남기 버튼 (CHANGES-1201 B 메모 상세) */
+  keepEditing: "이어서 하기",
 } as const;
 
 /** 바꾼 채로 닫을 때 확인창 */
@@ -80,8 +84,10 @@ export const TOAST_TEXT = {
   /** 태스크 체크 (프로토타입 tcheck) */
   taskCompleted: "태스크를 완료했어요",
   /** 메모 ⋯ (프로토타입 mmenu) */
-  memoToTask: "태스크로 등록했어요.",
-  memoToGoal: "목표로 등록했어요.",
+  /** 메모 ⋯ · 상세의 「태스크 추가」 (CHANGES-1201 A) */
+  memoToTask: "태스크에 추가했어요",
+  /** 메모 ⋯ · 상세의 「목표 추가」 (CHANGES-1201 A) */
+  memoToGoal: "목표에 추가했어요",
 } as const;
 
 /** 복제 토스트 (프로토타입 pmenu) */
