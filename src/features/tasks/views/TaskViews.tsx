@@ -113,12 +113,81 @@ export function TaskMenu({
   );
 }
 
+/** 상태 띠 색 · 같은 색 옅은 그림자 (CHANGES-1201 C) */
+const BAND_CLASS_NAME: Record<TaskStatus, string> = {
+  TODO: "bg-[var(--band-todo)] shadow-[var(--shadow-band-todo)]",
+  IN_PROGRESS: "bg-[var(--band-doing)] shadow-[var(--shadow-band-doing)]",
+  DONE: "bg-[var(--band-done)] shadow-[var(--shadow-band-done)]",
+};
+
+/** 띠 안 오른쪽 [＋] 22 · 모서리 8 · 흰색 24% 바탕. 잠기면 흐리게 + 까닭 툴팁 */
+function BandAddButton({
+  label,
+  lockedTip,
+  onClick,
+}: {
+  label: string;
+  lockedTip?: string;
+  onClick: () => void;
+}) {
+  const button = (
+    <button
+      type="button"
+      aria-label={label}
+      aria-disabled={lockedTip ? true : undefined}
+      onClick={lockedTip ? undefined : onClick}
+      className={cn(
+        "kit-focus inline-flex size-5.5 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--band-add-bg)] text-current",
+        lockedTip ? "cursor-not-allowed opacity-45" : "cursor-pointer",
+      )}
+    >
+      <Plus size={14} aria-hidden />
+    </button>
+  );
+  return lockedTip ? (
+    <span data-tip={lockedTip} className="inline-flex">
+      {button}
+    </span>
+  ) : (
+    button
+  );
+}
+
+/** 열 아래 「＋ 태스크 추가」: 가운데 · 높이 40 · 점선 테두리. 잠기면 흐리게 + 까닭 툴팁 */
+function ColumnAddButton({ lockedTip, onClick }: { lockedTip?: string; onClick: () => void }) {
+  const button = (
+    <button
+      type="button"
+      aria-disabled={lockedTip ? true : undefined}
+      onClick={lockedTip ? undefined : onClick}
+      className={cn(
+        "kit-focus inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-[var(--radius-md)] border border-dashed border-[var(--line-dashed-add)] text-sm font-medium text-[var(--t2)] transition-colors",
+        lockedTip
+          ? "cursor-not-allowed opacity-40"
+          : "cursor-pointer hover:bg-[var(--s3)] hover:text-[var(--text)]",
+      )}
+    >
+      <Plus size={16} aria-hidden />
+      태스크 추가
+    </button>
+  );
+  return lockedTip ? (
+    <span data-tip={lockedTip} className="flex">
+      {button}
+    </span>
+  ) : (
+    button
+  );
+}
+
 const goalName = (goals: Goal[], task: Task) =>
   goals.find((goal) => goal.id === task.goalId)?.title;
 
 /**
- * 칸반 보기 (보드 05 · 프로토타입 board). 할 일 · 진행 중 · 완료 3칸(사이 16), 칸은 --s2 · 12 · 안쪽 12 · 사이 8.
- * 카드는 끌어서 다른 칸으로 옮긴다. 완료 칸은 2개만 보이고 「완료 N개 더 보기」.
+ * 칸반 보기 (보드 05 · CHANGES-1201 C). 할 일 · 진행 중 · 완료 3칸(사이 16).
+ * 열 상자: --s2 · 모서리 16 · 안쪽 위 34 / 옆 · 아래 16 · 위 바깥 22(띠 자리) · 카드 사이 12.
+ * 상태 띠: 열 위 가운데 · 열 폭 50% · 36 · 모서리 12 · 위로 18 걸침 · 14/600 + 개수(500 · .8) · 오른쪽 [＋] 22.
+ * 카드: 테두리 없음 + 옅은 그림자 · 모서리 10 · 14/16. 끌어서 다른 칸으로 옮긴다. 완료 칸은 2개만 보이고 「완료 N개 더 보기」.
  */
 export function TaskBoardView({ tasks, goals, today, ...handlers }: TaskViewProps) {
   const [showAllDone, setShowAllDone] = useState(false);
@@ -151,24 +220,26 @@ export function TaskBoardView({ tasks, goals, today, ...handlers }: TaskViewProp
             onDragLeave={() => setDragOver(null)}
             onDrop={(event) => drop(event, status)}
             className={cn(
-              "flex min-h-30 flex-col gap-2 rounded-[var(--radius-md)] bg-[var(--s2)] p-3",
+              "relative mt-5.5 flex min-h-30 flex-col gap-3 rounded-[var(--radius-lg)] bg-[var(--s2)] px-4 pt-8.5 pb-4",
               dragOver === status && "shadow-[inset_0_0_0_2px_var(--primary)]",
             )}
           >
-            <div className="flex h-8 items-center gap-1.5">
-              <strong className="text-sm">{TASK_STATUS_LABEL[status]}</strong>
-              <span className="text-xs text-[var(--t3)] tabular-nums">{all.length}</span>
-              <span className="flex-1" />
-              <Button
-                variant="ghost"
-                size="xs"
-                iconOnly
-                aria-label={`${TASK_STATUS_LABEL[status]}에 태스크 추가`}
-                lockedTip={handlers.addLockTip}
-                onClick={() => handlers.onAdd({ status })}
-              >
-                <Plus size={16} aria-hidden />
-              </Button>
+            {/* 열 위 가운데 상태 띠 (보드 PR-LW-05) */}
+            <div
+              className={cn(
+                "absolute -top-4.5 left-1/2 flex h-9 w-1/2 -translate-x-1/2 items-center justify-center gap-2 rounded-[var(--radius-md)] px-9 text-sm font-semibold whitespace-nowrap text-[var(--band-fg)]",
+                BAND_CLASS_NAME[status],
+              )}
+            >
+              <h3>{TASK_STATUS_LABEL[status]}</h3>
+              <span className="font-medium tabular-nums opacity-80">{all.length}</span>
+              <span className="absolute top-1/2 right-1.75 -translate-y-1/2">
+                <BandAddButton
+                  label={`${TASK_STATUS_LABEL[status]}에 태스크 추가`}
+                  lockedTip={handlers.addLockTip}
+                  onClick={() => handlers.onAdd({ status })}
+                />
+              </span>
             </div>
             {shown.map((task) => {
               const late = getTaskLateDays(
@@ -183,13 +254,13 @@ export function TaskBoardView({ tasks, goals, today, ...handlers }: TaskViewProp
               return (
                 <Card
                   as="article"
-                  interactive
+                  elevated
                   key={task.id}
                   // 보류 · 완료 프로젝트의 태스크는 열을 옮길 수 없다 (상태표 ST-T-01)
                   draggable={!handlers.editLockOf?.(task)}
                   onDragStart={(event) => event.dataTransfer.setData("text/plain", String(task.id))}
                   className={cn(
-                    "flex flex-col gap-2 p-3",
+                    "flex flex-col gap-2 rounded-[var(--radius-md)] px-4 py-3.5",
                     !handlers.editLockOf?.(task) && "cursor-grab",
                   )}
                 >
@@ -242,16 +313,11 @@ export function TaskBoardView({ tasks, goals, today, ...handlers }: TaskViewProp
                 {showAllDone ? "접기" : `완료 ${all.length - 2}개 더 보기`}
               </Button>
             ) : null}
-            <Button
-              variant="ghost"
-              size="sm"
-              className="justify-start"
+            {/* 열 아래: 가운데 · 40 · 점선 · 모서리 (보드 PR-LW-05) */}
+            <ColumnAddButton
               lockedTip={handlers.addLockTip}
               onClick={() => handlers.onAdd({ status })}
-            >
-              <Plus size={16} aria-hidden />
-              태스크 추가
-            </Button>
+            />
           </section>
         );
       })}

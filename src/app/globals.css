@@ -190,6 +190,16 @@
   --label-goal-bg: #e3f5e8;
   --label-goal-fg: #2f8a4c;
   --shadow-soft: 0 1px 2px rgb(0 0 0 / 6%), 0 6px 16px rgb(0 0 0 / 6%);
+  /* 태스크 보드 열 위 상태 띠 · 열 아래 「태스크 추가」 점선 (CHANGES-1201 C) */
+  --band-todo: #6b7280;
+  --band-doing: #2f6fe4;
+  --band-done: #1f9d55;
+  --band-fg: #fff;
+  --band-add-bg: rgb(255 255 255 / 24%);
+  --shadow-band-todo: 0 6px 14px -4px color-mix(in srgb, var(--band-todo) 53%, transparent);
+  --shadow-band-doing: 0 6px 14px -4px color-mix(in srgb, var(--band-doing) 53%, transparent);
+  --shadow-band-done: 0 6px 14px -4px color-mix(in srgb, var(--band-done) 53%, transparent);
+  --line-dashed-add: #d4d7db;
 }
 
 :root[data-theme="dark"] {
@@ -296,6 +306,11 @@
   --label-goal-fg: #6fd394;
   /* 다크는 그림자 대신 1px 테두리 그림자 */
   --shadow-soft: 0 0 0 1px #30353b;
+  --band-todo: #8b949e;
+  --band-doing: #5b8ff7;
+  --band-done: #34c76a;
+  --band-fg: #16181c;
+  --line-dashed-add: #3a3f46;
 }
 
 /*

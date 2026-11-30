@@ -24,6 +24,16 @@ const ALLOWED_NEW = new Set([
   "--label-goal-bg",
   "--label-goal-fg",
   "--shadow-soft",
+  // CHANGES-1201 C · 태스크 보드 열 위 상태 띠 · 「태스크 추가」 점선
+  "--band-todo",
+  "--band-doing",
+  "--band-done",
+  "--band-fg",
+  "--band-add-bg",
+  "--shadow-band-todo",
+  "--shadow-band-doing",
+  "--shadow-band-done",
+  "--line-dashed-add",
 ]);
 
 function git(args) {
