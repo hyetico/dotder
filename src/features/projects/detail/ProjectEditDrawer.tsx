@@ -12,7 +12,7 @@ import ConfirmDialog, {
 import DateField from "@/components/ui/DateField";
 import Drawer from "@/components/ui/Drawer";
 import Field from "@/components/ui/Field";
-import { CircleAlert, Trash2 } from "@/components/ui/icon";
+import { CircleAlert, Crown, Trash2 } from "@/components/ui/icon";
 import Segmented from "@/components/ui/Segmented";
 import TagField from "@/components/ui/TagField";
 import { GrowingInput, TextArea } from "@/components/ui/TextInput";
@@ -28,6 +28,7 @@ import {
 } from "@/features/projects/detail/projectShift";
 import { useProjectMutations } from "@/features/projects/hooks/useProjectMutations";
 import { PROJECT_STATUS_TONE } from "@/features/projects/list/ProjectCard";
+import { useProjectActions } from "@/features/projects/list/useProjectActions";
 import {
   canChangeProjectStatus,
   getProjectStatusLabel,
@@ -36,6 +37,7 @@ import { useTaskMutations } from "@/features/tasks/hooks/useTaskMutations";
 
 import { cn } from "@/lib/cn";
 import { getDayDelta, toDateKey } from "@/lib/date";
+import { projectColorVar } from "@/lib/projectPalette";
 
 import type { Goal } from "@/features/goals/types/goal";
 import type { Project, ProjectListItem, ProjectStatus } from "@/features/projects/types/project";
@@ -97,6 +99,7 @@ export default function ProjectEditDrawer({
   const [confirm, setConfirm] = useState<"discard" | "delete" | "complete" | null>(null);
   const [openedFor, setOpenedFor] = useState(isOpen);
   const { updateProjectAsync, isUpdating } = useProjectMutations();
+  const actions = useProjectActions();
   const { updateGoalAsync } = useGoalMutations();
   const { updateTaskMutation } = useTaskMutations(project.id);
   const today = toDateKey(new Date());
@@ -312,6 +315,27 @@ export default function ProjectEditDrawer({
             }))}
           />
         </Field>
+        {/* 메인일 때 상태 칸 아래 「메인 프로젝트」 줄 + [메인 해제] (보드 MM-W-01 · CHANGES-1130 K) */}
+        {project.isMain ? (
+          <Field label="메인 프로젝트">
+            <div className="flex min-h-10 items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--border)] pr-1 pl-3 text-sm">
+              <Crown
+                size={16}
+                aria-hidden
+                className="shrink-0 fill-current"
+                style={{ color: projectColorVar(project.color) }}
+              />
+              <span className="min-w-0 flex-1">이 프로젝트가 메인이에요</span>
+              <Button
+                variant="secondary"
+                size="xs"
+                onClick={() => void actions.toggleMain(project)}
+              >
+                메인 해제
+              </Button>
+            </div>
+          </Field>
+        ) : null}
         <div className="grid grid-cols-2 items-start gap-3">
           <Field label="시작일">
             <DateField

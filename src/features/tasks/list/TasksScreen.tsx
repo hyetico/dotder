@@ -7,6 +7,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { HeaderActions } from "@/components/shell/HeaderActions";
 import { usePageMeta } from "@/components/shell/PageMeta";
+import { useFavoriteProjectIds } from "@/components/shell/useFavoriteProjects";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import Checkbox from "@/components/ui/Checkbox";
@@ -34,6 +35,7 @@ import Popover from "@/components/ui/Popover";
 import QuickAddInput from "@/components/ui/QuickAddInput";
 import SearchField from "@/components/ui/SearchField";
 import Segmented from "@/components/ui/Segmented";
+import Tabs from "@/components/ui/Tabs";
 import { useToast } from "@/components/ui/Toast";
 
 import { QUICK_ADD_PLACEHOLDER, TOAST_TEXT } from "@/content/ui";
@@ -66,6 +68,7 @@ import {
   type TaskViewHandlers,
 } from "@/features/tasks/views/TaskViews";
 
+import { useIsClient } from "@/hooks/useIsClient";
 import { cn } from "@/lib/cn";
 import { toDateKey } from "@/lib/date";
 import { projectColorVar } from "@/lib/projectPalette";
@@ -93,17 +96,28 @@ const shiftMonth = (month: string, step: number) => {
  * 묶기 · 필터) → 빠른 입력 → 목록(묶음 카드) / 보드 / 캘린더.
  * 태블릿 · 모바일: 도구 줄 없이 빠른 입력 + 목록 (보드 T · M 10).
  */
-export default function TasksScreen() {
+export type TasksScope = "all" | "main" | "favorites";
+
+// 탭 「전체 · 메인 프로젝트 · 즐겨찾기」 — 목표 화면과 같은 방식 (보드 MM-W-04 · CHANGES-1130 K)
+const SCOPE_TABS = [
+  { key: "all", label: "전체", href: "/tasks" },
+  { key: "main", label: "메인 프로젝트", shortLabel: "메인", href: "/tasks/main" },
+  { key: "favorites", label: "즐겨찾기", href: "/tasks/favorites" },
+];
+
+export default function TasksScreen({ scope = "all" }: { scope?: TasksScope }) {
   return (
     <Suspense fallback={null}>
-      <TasksBody />
+      <TasksBody scope={scope} />
     </Suspense>
   );
 }
 
-function TasksBody() {
+function TasksBody({ scope }: { scope: TasksScope }) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const isClient = useIsClient();
+  const favoriteIds = useFavoriteProjectIds();
   const toast = useToast();
   const queryClient = useQueryClient();
   const groupRef = useRef<HTMLButtonElement>(null);
@@ -137,11 +151,13 @@ function TasksBody() {
   }
   const clearQuery = () => {
     if (searchParams.toString()) {
-      router.replace("/tasks", { scroll: false });
+      router.replace(SCOPE_TABS.find((tab) => tab.key === scope)?.href ?? "/tasks", {
+        scroll: false,
+      });
     }
   };
 
-  const { data: tasks = [], isLoading } = useQuery({
+  const { data: allTasks = [], isLoading } = useQuery({
     queryKey: taskQueryKeys.list("all"),
     queryFn: () => getTasks("all"),
   });
@@ -156,6 +172,16 @@ function TasksBody() {
   const { updateTaskMutation, deleteTaskMutation, createTaskMutation, restoreTaskMutation } =
     useTaskMutations("all");
   const statusOfProject = makeProjectStatusLookup(projects);
+  // 메인 프로젝트 탭 = 메인 프로젝트의 태스크만 · 즐겨찾기 탭 = 즐겨찾기 프로젝트의 태스크 (보드 MM-W-04)
+  const tasks = allTasks.filter((task) => {
+    if (scope === "main") {
+      return Boolean(projects.find((project) => project.id === task.projectId)?.isMain);
+    }
+    if (scope === "favorites") {
+      return isClient && favoriteIds.includes(task.projectId);
+    }
+    return true;
+  });
 
   const lateCount = tasks.filter(
     (task) => getTaskLateDays(task, today, statusOfProject(task.projectId)) != null,
@@ -171,7 +197,7 @@ function TasksBody() {
     .filter((task) => statuses.length === 0 || statuses.includes(task.status))
     .filter((task) => priorities.length === 0 || priorities.includes(task.priority));
   const currentProject = projects.find((project) => project.id === projectFilter);
-  const openTask = tasks.find((task) => task.id === openTaskId) ?? null;
+  const openTask = allTasks.find((task) => task.id === openTaskId) ?? null;
   // 필터 = 조건(프로젝트 · 상태 · 우선순위 · 마감 지남만). 막대 아래 칩 줄과 [필터 n]이 같은 목록을 쓴다 (보드 10t2)
   const applied: AppliedFilter[] = [
     ...(currentProject
@@ -215,7 +241,7 @@ function TasksBody() {
     setLateOnly(false);
   };
   // 태스크가 0개면 거를 것이 없다: 도구 줄을 못 누르게 하고 조건 · 보기는 기본값으로 (첫 태스크가 가려지지 않게)
-  const isEmpty = !isLoading && tasks.length === 0;
+  const isEmpty = !isLoading && allTasks.length === 0;
   if (isEmpty && (isFiltered || view !== "list" || groupBy !== "due" || panel != null)) {
     setProjectFilter("all");
     setLateOnly(false);
@@ -227,7 +253,7 @@ function TasksBody() {
   }
   // 프로젝트가 하나도 없으면 태스크를 만들 곳이 없다
   const hasNoProjects =
-    !isLoading && !isProjectsLoading && projects.length === 0 && tasks.length === 0;
+    !isLoading && !isProjectsLoading && projects.length === 0 && allTasks.length === 0;
   const refresh = () => queryClient.invalidateQueries({ queryKey: projectQueryKeys.all });
 
   usePageMeta("태스크", `오늘 할 일 ${todayCount}개`);
@@ -277,7 +303,7 @@ function TasksBody() {
       priority: "MEDIUM",
       dueDate: today,
       createdBy: 0,
-      order: tasks.length,
+      order: allTasks.length,
     };
     void createTaskMutation
       .mutateAsync(task)
@@ -334,6 +360,14 @@ function TasksBody() {
         >
           태스크
         </PageTitle>
+
+        <Tabs
+          label="태스크 범위"
+          value={isEmpty ? "all" : scope}
+          items={SCOPE_TABS}
+          disabled={isEmpty}
+          className="max-lg:-mx-4 max-lg:px-4"
+        />
 
         {/* 웹 도구 줄 (보드 10). 1024 ~ 1279 목록 보기는 한 줄로, 프로젝트 칸이 줄어든다 (보드 10r) */}
         <div
