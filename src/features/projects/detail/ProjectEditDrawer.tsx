@@ -28,7 +28,10 @@ import {
 } from "@/features/projects/detail/projectShift";
 import { useProjectMutations } from "@/features/projects/hooks/useProjectMutations";
 import { PROJECT_STATUS_TONE } from "@/features/projects/list/ProjectCard";
-import { getProjectStatusLabel } from "@/features/projects/utils/projectUtils";
+import {
+  canChangeProjectStatus,
+  getProjectStatusLabel,
+} from "@/features/projects/utils/projectUtils";
 import { useTaskMutations } from "@/features/tasks/hooks/useTaskMutations";
 
 import { cn } from "@/lib/cn";
@@ -287,7 +290,10 @@ export default function ProjectEditDrawer({
             }}
             items={STATUS_ORDER.map((status) => ({
               value: status,
-              disabled: project.isMain && (status === "PLANNED" || status === "ON_HOLD"),
+              // 상태 바꾸기 표 (CHANGES-1130 H) + 메인은 계획 · 보류 ✕ (E)
+              disabled:
+                !canChangeProjectStatus(project.status, status, project.isMain) ||
+                (project.isMain && status === "PLANNED"),
               label: (
                 <>
                   <span

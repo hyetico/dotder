@@ -1,5 +1,7 @@
+import { getAutoGoalStatus } from "@/features/goals/utils/goalUtils";
 import { getProjectAddLockTip } from "@/features/projects/utils/projectUtils";
 
+import { mockGoals } from "@/lib/mock/goals";
 import { recordProjectHistory } from "@/lib/mock/projectHistory";
 import { mockProjects } from "@/lib/mock/projects";
 import { mockTasks } from "@/lib/mock/tasks";
@@ -8,6 +10,30 @@ import { ensureDataLoaded, replaceItems, saveData } from "@/lib/storage/dotderDa
 
 import type { Task } from "@/features/tasks/types/task";
 import type { ProjectScope } from "@/lib/projectRoutes";
+
+/**
+ * 태스크가 바뀐 목표의 상태를 태스크에 맞춘다 (CHANGES-1130 I). 직접 고른 목표(`isStatusManual`가 false가 아님)는 그대로 둔다.
+ *
+ * 상태는 계산값이라 기록 · 활동으로 남기지 않는다.
+ *
+ * @param goalIds - 태스크가 붙었거나 떨어진 목표 id (없으면 건너뜀)
+ */
+function syncAutoGoalStatus(...goalIds: (number | undefined)[]) {
+  for (const goalId of new Set(goalIds)) {
+    const index = mockGoals.findIndex((goal) => goal.id === goalId);
+    const goal = mockGoals[index];
+
+    if (!goal || goal.isStatusManual !== false) {
+      continue;
+    }
+
+    const status = getAutoGoalStatus(mockTasks.filter((task) => task.goalId === goal.id));
+
+    if (status !== goal.status) {
+      mockGoals[index] = { ...goal, status };
+    }
+  }
+}
 
 export async function getTasks(scope: ProjectScope): Promise<Task[]> {
   await ensureDataLoaded();
@@ -28,6 +54,7 @@ export async function createTask(newTask: Task): Promise<Task> {
   }
 
   replaceItems(mockTasks, [...mockTasks, newTask]);
+  syncAutoGoalStatus(newTask.goalId);
   // 프로젝트 없는 태스크는 projectId 0
   recordActivity({
     projectId: newTask.projectId || null,
@@ -56,6 +83,7 @@ export async function updateTask(updatedTask: Task): Promise<Task> {
     mockTasks,
     mockTasks.map((task) => (task.id === updatedTask.id ? updatedTask : task)),
   );
+  syncAutoGoalStatus(previous?.goalId, updatedTask.goalId);
   recordActivity({
     projectId: updatedTask.projectId || null,
     target: "task",
@@ -87,6 +115,7 @@ export async function deleteTask(taskId: number): Promise<number> {
     mockTasks,
     mockTasks.filter((task) => task.id !== taskId),
   );
+  syncAutoGoalStatus(removed?.goalId);
   recordActivity({
     projectId: removed?.projectId || null,
     target: "task",
@@ -117,6 +146,7 @@ export async function restoreTask(task: Task): Promise<Task> {
   if (!mockTasks.some((item) => item.id === task.id)) {
     replaceItems(mockTasks, [...mockTasks, task]);
   }
+  syncAutoGoalStatus(task.goalId);
   forgetActivity({
     projectId: task.projectId || null,
     target: "task",

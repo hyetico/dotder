@@ -73,6 +73,28 @@ export function getProjectEditLockTip(project: Pick<Project, "status"> | null | 
   return project?.status === "ON_HOLD" ? HOLD_EDIT_LOCK_TIP : undefined;
 }
 
+/**
+ * 지금 상태에서 다른 상태로 바꿀 수 있는지 확인한다 (CHANGES-1130 H · 상태표 ST-T-01 「상태 바꾸기」).
+ *
+ * 진행 중(지연 포함) · 보류 → 계획 ✕ · 메인은 보류 ✕ · 완료 → 어디로도 ✕. 고를 수 없는 상태는 상태 칸에서 흐리게.
+ *
+ * @param from - 지금 저장된 상태
+ * @param to - 바꿀 상태
+ * @param isMain - 메인 프로젝트인지
+ *
+ * @example
+ * canChangeProjectStatus("IN_PROGRESS", "PLANNED", false) // false
+ */
+export function canChangeProjectStatus(from: ProjectStatus, to: ProjectStatus, isMain: boolean) {
+  if (from === to) {
+    return true;
+  }
+  if (from === "DONE" || to === "PLANNED") {
+    return false;
+  }
+  return !(to === "ON_HOLD" && isMain);
+}
+
 /** 메인으로 고를 수 없을 때 툴팁 (CHANGES-1130 E) */
 export const MAIN_ONLY_IN_PROGRESS_TIP = "진행 중인 프로젝트만 메인으로 지정할 수 있어요";
 

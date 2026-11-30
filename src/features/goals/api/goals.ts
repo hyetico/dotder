@@ -79,6 +79,8 @@ export async function createGoal(input: CreateGoalInput): Promise<Goal> {
 
   const newGoal: Goal = {
     ...goalFields,
+    // 새 목표는 태스크에 따라 저절로 (CHANGES-1130 I)
+    isStatusManual: false,
     id: nextId,
     completedTasks: 0,
     totalTasks: 0,
@@ -177,6 +179,8 @@ export async function updateGoal(input: UpdateGoalInput): Promise<Goal> {
   const updatedGoal: Goal = {
     ...currentGoal,
     ...goalFields,
+    // 상태를 직접 바꾸면 그 값을 유지한다 (CHANGES-1130 I)
+    isStatusManual: goalFields.status !== currentGoal.status ? true : currentGoal.isStatusManual,
     completedTasks: currentGoal.completedTasks,
     totalTasks: currentGoal.totalTasks,
     progress: currentGoal.progress,

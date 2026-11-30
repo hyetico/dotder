@@ -22,7 +22,9 @@ type GoalRowProps = {
 };
 
 const barClassName = "block h-1.5 overflow-hidden rounded-full bg-[var(--track)]";
-const fillClassName = "block h-full rounded-full bg-[var(--badge-info-dot)]";
+/** 진행 막대 채움: 100%는 완료 색(success), 나머지는 info (CHANGES-1130 I) */
+const fillClassName = (percent: number) =>
+  `block h-full rounded-full ${percent >= 100 ? "bg-[var(--badge-ok-dot)]" : "bg-[var(--badge-info-dot)]"}`;
 
 /**
  * 목표 줄 (보드 04 · T · M 04 · 프로토타입 goalsBlock).
@@ -60,7 +62,7 @@ export default function GoalRow({
           </span>
           <span className="flex items-center gap-3">
             <span className={`${barClassName} w-60`}>
-              <i className={fillClassName} style={{ width: `${stats.percent}%` }} />
+              <i className={fillClassName(stats.percent)} style={{ width: `${stats.percent}%` }} />
             </span>
             <span className="text-xs text-[var(--t3)] tabular-nums">
               {stats.percent}% · 태스크 {stats.done}/{stats.total}
@@ -135,7 +137,7 @@ export default function GoalRow({
         </span>
         <span className="flex w-full items-center gap-2 text-xs text-[var(--t3)]">
           <span className={`${barClassName} flex-1`}>
-            <i className={fillClassName} style={{ width: `${stats.percent}%` }} />
+            <i className={fillClassName(stats.percent)} style={{ width: `${stats.percent}%` }} />
           </span>
           <span className="tabular-nums">{stats.percent}%</span>
           {stats.lateDays != null ? <Badge tone="bad">마감 지남</Badge> : null}

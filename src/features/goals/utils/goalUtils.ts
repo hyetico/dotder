@@ -1,4 +1,5 @@
 import type { Goal, GoalStatus } from "@/features/goals/types/goal";
+import type { Task } from "@/features/tasks/types/task";
 
 export type GoalVisualStatus = GoalStatus | "DELAYED";
 
@@ -176,4 +177,20 @@ export function computeProjectGoalStats(projectId: number, goals: Goal[]) {
     completedGoals,
     totalGoals,
   };
+}
+
+/**
+ * 태스크로 목표 상태를 정한다 (CHANGES-1130 I · 상태표 ST-T-02 「목표 상태」).
+ *
+ * 태스크가 모두 할 일(0개 포함) → 계획 · 진행 중 · 완료 태스크가 하나라도 → 진행 중 · 모두 완료 → 완료.
+ *
+ * @example
+ * getAutoGoalStatus([]) // "NOT_STARTED"
+ * getAutoGoalStatus([{ status: "DONE" }, { status: "TODO" }]) // "IN_PROGRESS"
+ */
+export function getAutoGoalStatus(tasks: readonly Pick<Task, "status">[]): GoalStatus {
+  if (tasks.length > 0 && tasks.every((task) => task.status === "DONE")) {
+    return "COMPLETED";
+  }
+  return tasks.some((task) => task.status !== "TODO") ? "IN_PROGRESS" : "NOT_STARTED";
 }

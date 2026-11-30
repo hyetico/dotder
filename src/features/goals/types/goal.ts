@@ -12,6 +12,11 @@ export type Goal = {
   title: string;
   description: string;
   status: GoalStatus;
+  /**
+   * 상태를 직접 골랐는지. false면 태스크에 따라 저절로 바뀐다 (CHANGES-1130 I).
+   * 값이 없는 예전 목표는 직접 고른 것으로 보고 그대로 둔다
+   */
+  isStatusManual?: boolean;
   /** 색 키 (lib/projectPalette.ts). `null`은 「색 없음」 */
   color: ProjectColorKey | null;
   icon: GoalIcon;

@@ -277,7 +277,13 @@ export default function GoalDetailDrawer({ goal, tasks, onClose }: GoalDetailDra
               </div>
               <span className="block h-1.5 overflow-hidden rounded-full bg-[var(--track)]">
                 <i
-                  className="block h-full rounded-full bg-[var(--badge-info-dot)]"
+                  // 100%는 완료 색(success), 나머지는 info (CHANGES-1130 I)
+                  className={cn(
+                    "block h-full rounded-full",
+                    stats.percent >= 100
+                      ? "bg-[var(--badge-ok-dot)]"
+                      : "bg-[var(--badge-info-dot)]",
+                  )}
                   style={{ width: `${stats.percent}%` }}
                 />
               </span>
