@@ -25,6 +25,7 @@ import {
   type ProjectHistoryEntry,
 } from "@/lib/mock/projectHistory";
 import { mockProjects } from "@/lib/mock/projects";
+import { removeMainFromFavorites } from "@/lib/projectSwitcherPreferences";
 import {
   activityMarks,
   countActivity,
@@ -395,6 +396,8 @@ export async function setMainProject(projectId: number): Promise<Project> {
   mockProjects.forEach((project) => {
     project.isMain = project.id === projectId;
   });
+  // 메인으로 정하면 즐겨찾기에서 저절로 빠진다 (CHANGES-1130 K · 보드 MM-W-03)
+  removeMainFromFavorites(projectId);
 
   await saveData();
 

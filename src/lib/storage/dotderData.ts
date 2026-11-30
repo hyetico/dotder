@@ -4,6 +4,7 @@ import { mockProjectDeadlineChanges } from "@/lib/mock/projectDeadlineChanges";
 import { mockProjectHistory } from "@/lib/mock/projectHistory";
 import { mockProjects } from "@/lib/mock/projects";
 import { mockTasks } from "@/lib/mock/tasks";
+import { removeMainFromFavorites } from "@/lib/projectSwitcherPreferences";
 import { activityMarks, keepRecentActivity } from "@/lib/storage/activity";
 import { readMode, type DotderMode } from "@/lib/storage/dotderMode";
 import { dotderStore, type DotderData } from "@/lib/storage/dotderStore";
@@ -82,10 +83,14 @@ export function ensureDataLoaded(): Promise<void> {
     return loading;
   }
   loadedMode = mode;
-  loading =
+  loading = (
     mode === "demo"
       ? Promise.resolve(applyData(readExampleData()))
-      : dotderStore.load().then((data) => applyData(data ?? EMPTY_DATA));
+      : dotderStore.load().then((data) => applyData(data ?? EMPTY_DATA))
+  ).then(() =>
+    // 메인이면서 즐겨찾기인 저장 데이터는 즐겨찾기에서 뺀다 (CHANGES-1130 K)
+    removeMainFromFavorites(mockProjects.find((project) => project.isMain)?.id),
+  );
   return loading;
 }
 

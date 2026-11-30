@@ -209,16 +209,19 @@ function DetailBody({ projectId }: { projectId: number }) {
     <div className="mx-auto flex w-full max-w-320 flex-col gap-3 px-4 pt-6 pb-8 md:px-6 md:pt-8 lg:gap-6 lg:px-10 lg:pt-10 lg:pb-16">
       <HeaderActions>
         <div className="flex items-center gap-2 max-lg:hidden">
-          <Button
-            variant="secondary"
-            size="sm"
-            iconOnly
-            aria-label="즐겨찾기"
-            aria-pressed={isFavorite}
-            onClick={toggleFavorite}
-          >
-            {starIcon}
-          </Button>
+          {/* 메인 프로젝트는 즐겨찾기에 넣지 않아서 ☆를 숨긴다 (CHANGES-1130 K · 보드 PR-L*-03) */}
+          {project.isMain ? null : (
+            <Button
+              variant="secondary"
+              size="sm"
+              iconOnly
+              aria-label="즐겨찾기"
+              aria-pressed={isFavorite}
+              onClick={toggleFavorite}
+            >
+              {starIcon}
+            </Button>
+          )}
           {/* 완료한 프로젝트는 읽기만 · 수정 버튼 없음 (보드 ST-W-07) */}
           {isDone ? null : (
             <Button variant="secondary" size="sm" onClick={() => setIsEditOpen(true)}>
@@ -229,16 +232,19 @@ function DetailBody({ projectId }: { projectId: number }) {
           <ProjectDetailMenu {...menuProps} variant="secondary" />
         </div>
         <div className="flex items-center lg:hidden">
-          <Button
-            variant="ghost"
-            size="sm"
-            iconOnly
-            aria-label="즐겨찾기"
-            aria-pressed={isFavorite}
-            onClick={toggleFavorite}
-          >
-            {starIcon}
-          </Button>
+          {/* 메인 프로젝트는 즐겨찾기에 넣지 않아서 ☆를 숨긴다 (CHANGES-1130 K · 보드 PR-L*-03) */}
+          {project.isMain ? null : (
+            <Button
+              variant="ghost"
+              size="sm"
+              iconOnly
+              aria-label="즐겨찾기"
+              aria-pressed={isFavorite}
+              onClick={toggleFavorite}
+            >
+              {starIcon}
+            </Button>
+          )}
           <ProjectDetailMenu
             {...menuProps}
             variant="ghost"
