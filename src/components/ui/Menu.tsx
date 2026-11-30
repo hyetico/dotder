@@ -22,6 +22,11 @@ type MenuItemProps = {
   /** 지우기 같은 위험한 일 (--bad) */
   danger?: boolean;
   disabled?: boolean;
+  /**
+   * 못 누르는 까닭 툴팁. 넘기면 흐리게 막고(`aria-disabled`, 초점은 받음) 마우스 · 초점에 이 글을 띄운다
+   * (지연 프로젝트 메모의 「태스크 추가」 · CHANGES-1201 정할 것 4)
+   */
+  disabledTip?: string;
   children: ReactNode;
 };
 
@@ -33,14 +38,17 @@ export function MenuItem({
   help,
   danger,
   disabled,
+  disabledTip,
   children,
 }: MenuItemProps) {
   return (
     <button
       type="button"
       role="menuitem"
-      disabled={disabled}
-      onClick={onSelect}
+      disabled={disabled && !disabledTip}
+      aria-disabled={disabledTip ? true : undefined}
+      data-tip={disabledTip}
+      onClick={disabledTip ? undefined : onSelect}
       className={cn(
         rowClassName,
         // 메뉴 줄은 좌우 10 · 사이 10 (프로토타입 .it · 보드 03-e)
@@ -48,6 +56,7 @@ export function MenuItem({
         // 글자색은 한 번만 준다 (둘 다 주면 빨강이 덮일 수 있다)
         danger ? "text-[var(--bad)]" : "text-[var(--text)]",
         "disabled:cursor-not-allowed disabled:opacity-40",
+        disabledTip && "cursor-not-allowed opacity-40 hover:bg-transparent",
       )}
     >
       {icon ? <span className="inline-flex shrink-0 [&_svg]:size-4">{icon}</span> : null}

@@ -82,7 +82,6 @@ export const TOAST_TEXT = {
   /** 메모 ⋯ (프로토타입 mmenu) */
   memoToTask: "태스크로 등록했어요.",
   memoToGoal: "목표로 등록했어요.",
-  memoRelinked: "연결을 변경했어요.",
 } as const;
 
 /** 복제 토스트 (프로토타입 pmenu) */

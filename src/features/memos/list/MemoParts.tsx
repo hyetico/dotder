@@ -6,10 +6,8 @@ import { useQuery } from "@tanstack/react-query";
 
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
-import { Folder, ListChecks, Target, Trash2 } from "@/components/ui/icon";
-import { MenuItem, MenuSeparator, MoreMenu, PickRow } from "@/components/ui/Menu";
-import Popover from "@/components/ui/Popover";
-import SearchField from "@/components/ui/SearchField";
+import { ListChecks, Target, Trash2 } from "@/components/ui/icon";
+import { MenuItem, MenuSeparator, MoreMenu } from "@/components/ui/Menu";
 import { useToast } from "@/components/ui/Toast";
 
 import { BUTTON_LABEL, INLINE_SAVE_TEXT, TOAST_TEXT } from "@/content/ui";
@@ -96,7 +94,7 @@ const createTaskId = () => Date.now();
 /**
  * 메모 카드 (보드 07 · 11 · 07-a · 11-a · 07-b · 11-b). 웹은 3열 카드(16/48/16/16 · 최소 128), 태블릿 · 모바일은 한 열 14.
  * 누르면 그 자리에서 고치고(테두리 --primary) 칸을 벗어나면 바로 저장 · 「저장됨」 (REBUILD 4-3).
- * ⋯: 태스크로 만들기 · 목표로 만들기 · 연결 바꾸기(11-c) · 삭제.
+ * ⋯: 태스크 추가 · 목표 추가 · ─ · 삭제 (CHANGES-1201 A · 아이콘 16). 연결 바꾸기는 없앴다.
  *
  * @param link - 아래 줄에 보일 연결. goal: 연결 목표(상세 메모 탭) · project: 연결 프로젝트(전체 메모)
  */
@@ -116,7 +114,6 @@ export function MemoCard({
   const [isEditing, setIsEditing] = useState(false);
   const [text, setText] = useState(memo.title);
   const [saveState, setSaveState] = useState<"idle" | "saved" | "failed">("idle");
-  const [isLinkOpen, setIsLinkOpen] = useState(false);
   const { addGoalAsync } = useGoalMutations();
   const { data: projects = [] } = useQuery({
     queryKey: projectQueryKeys.all,
@@ -126,9 +123,9 @@ export function MemoCard({
   // 완료 프로젝트의 메모는 고칠 수 없고, 추가가 막힌 프로젝트(지연 · 보류 · 완료 · 마감 지난 계획)에서는
   // 태스크 · 목표로 바꾸기도 막는다 (상태표 ST-T-01 · CHANGES-1130 G)
   const isReadOnly = project?.status === "DONE";
-  const isConvertLocked = Boolean(getProjectAddLockTip(project));
+  // 지연 · 보류 · 완료 · 마감 지난 계획 프로젝트는 「태스크 추가」 · 「목표 추가」를 흐리게 + 까닭 툴팁 (CHANGES-1201 정할 것 4)
+  const addLockTip = getProjectAddLockTip(project);
   const { createTaskMutation } = useTaskMutations(project?.id ?? "all");
-  const [linkQuery, setLinkQuery] = useState("");
   const linkedGoal =
     memo.registration?.kind === "goal"
       ? goals.find((goal) => goal.id === memo.registration?.targetId)
@@ -199,13 +196,6 @@ export function MemoCard({
     } catch (error) {
       toast(error instanceof Error && error.message ? error.message : TOAST_TEXT.saveFailed);
     }
-  };
-
-  const relink = async (projectId: number | null) => {
-    setIsLinkOpen(false);
-    await updateMemo(memo.id, { projectId });
-    await onChanged();
-    toast(TOAST_TEXT.memoRelinked);
   };
 
   const remove = async () => {
@@ -315,34 +305,28 @@ export function MemoCard({
         <MoreMenu label="메모 메뉴" title="메모" size="xs">
           {(close) => (
             <>
+              {/* 상세 보기는 메모 상세 드로어와 함께 넣는다 (CHANGES-1201 커밋 3) */}
               <MenuItem
                 icon={<ListChecks />}
-                disabled={isConvertLocked || memo.registration != null}
+                disabled={memo.registration != null}
+                disabledTip={addLockTip}
                 onSelect={() => {
                   close();
                   void toTask();
                 }}
               >
-                태스크로 만들기
+                태스크 추가
               </MenuItem>
               <MenuItem
                 icon={<Target />}
-                disabled={isConvertLocked || memo.registration != null}
+                disabled={memo.registration != null}
+                disabledTip={addLockTip}
                 onSelect={() => {
                   close();
                   void toGoal();
                 }}
               >
-                목표로 만들기
-              </MenuItem>
-              <MenuItem
-                icon={<Folder />}
-                onSelect={() => {
-                  close();
-                  setIsLinkOpen(true);
-                }}
-              >
-                연결 바꾸기
+                목표 추가
               </MenuItem>
               <MenuSeparator />
               <MenuItem
@@ -359,48 +343,6 @@ export function MemoCard({
           )}
         </MoreMenu>
       </span>
-      <Popover
-        isOpen={isLinkOpen}
-        onClose={() => setIsLinkOpen(false)}
-        anchorRef={cardRef}
-        title="연결 바꾸기"
-        width={300}
-        align="end"
-        role="listbox"
-      >
-        <div className="p-1">
-          <SearchField
-            value={linkQuery}
-            onChange={setLinkQuery}
-            placeholder="프로젝트 검색"
-            ariaLabel="프로젝트 검색"
-          />
-        </div>
-        <div className="flex max-h-80 flex-col overflow-y-auto [&>*]:shrink-0">
-          {projects
-            .filter((item) => item.name.includes(linkQuery.trim()))
-            .map((item) => (
-              <PickRow
-                key={item.id}
-                selected={item.id === memo.projectId}
-                onSelect={() => void relink(item.id)}
-                leading={
-                  <span
-                    aria-hidden
-                    className="size-2.5 rounded-full"
-                    style={{ background: projectColorVar(item.color) }}
-                  />
-                }
-              >
-                {item.name}
-              </PickRow>
-            ))}
-          <MenuSeparator />
-          <PickRow selected={memo.projectId == null} onSelect={() => void relink(null)}>
-            프로젝트 없음
-          </PickRow>
-        </div>
-      </Popover>
     </Card>
   );
 }

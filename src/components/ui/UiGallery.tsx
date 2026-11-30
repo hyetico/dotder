@@ -409,6 +409,9 @@ function Gallery() {
               <>
                 <MenuItem onSelect={close}>상세 보기</MenuItem>
                 <MenuItem onSelect={close}>메인 지정</MenuItem>
+                <MenuItem onSelect={close} disabledTip="지연된 프로젝트에는 추가할 수 없어요">
+                  태스크 추가 (막힘)
+                </MenuItem>
                 <MenuSeparator />
                 <MenuItem danger onSelect={close}>
                   삭제
