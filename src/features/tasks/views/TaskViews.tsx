@@ -587,7 +587,8 @@ export function TaskListView({
               key={group.key}
               className="lg:overflow-hidden lg:rounded-[var(--radius-md)] lg:border lg:border-[var(--border)] lg:bg-[var(--surface)]"
             >
-              <div className="flex h-9 items-center gap-1.5 lg:h-11 lg:gap-2 lg:bg-[var(--s2)] lg:px-3">
+              {/* 묶음 머리는 바탕 없이 글자만 — --s2는 줄 호버 (CHANGES-1201 K-7) */}
+              <div className="flex h-9 items-center gap-1.5 lg:h-11 lg:gap-2 lg:px-3">
                 <button
                   type="button"
                   aria-expanded={isOpen}
