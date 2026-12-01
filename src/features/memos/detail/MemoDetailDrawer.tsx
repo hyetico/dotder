@@ -15,6 +15,7 @@ import {
   ListChecks,
   Maximize2,
   Minimize2,
+  Plus,
   Target,
   Trash2,
 } from "@/components/ui/icon";
@@ -97,12 +98,6 @@ export default function MemoDetailDrawer({
   ];
   const addedTasks = tasks.filter((task) => taskIds.includes(task.id));
   const addedGoals = goals.filter((goal) => goalIds.includes(goal.id));
-  const addedCount = [
-    addedTasks.length ? `태스크 ${addedTasks.length}` : "",
-    addedGoals.length ? `목표 ${addedGoals.length}` : "",
-  ]
-    .filter(Boolean)
-    .join(" · ");
 
   const save = async () => {
     const title = draft.trim();
@@ -120,7 +115,7 @@ export default function MemoDetailDrawer({
   };
 
   const rowClassName =
-    "kit-focus flex min-h-10 w-full cursor-pointer items-center gap-2.5 rounded-[var(--radius-sm)] px-2 text-left text-sm hover:bg-[var(--s3)]";
+    "kit-focus flex min-h-11 w-full cursor-pointer items-center gap-2.5 px-2 text-left text-sm hover:bg-[var(--s3)]";
 
   return (
     <>
@@ -184,85 +179,111 @@ export default function MemoDetailDrawer({
             onChange={(event) => setDraft(event.target.value)}
           />
         </Field>
-        <section aria-labelledby={`${contentId}-added`} className="flex flex-col gap-1">
-          <h3 id={`${contentId}-added`} className="flex items-center gap-2 text-sm font-semibold">
+        {/* 내용 → 「이 메모로 추가한 것」 → 태스크 구역 → 목표 구역 → 안내 (CHANGES-1201 M-11 · 보드 PR-LW-11c) */}
+        <section aria-labelledby={`${contentId}-added`} className="flex flex-col gap-5">
+          <h3 id={`${contentId}-added`} className="-mb-2 text-sm font-semibold">
             이 메모로 추가한 것
-            {addedCount ? (
-              <span className="text-xs font-normal text-[var(--t3)]">{addedCount}</span>
-            ) : null}
           </h3>
-          {addedTasks.length || addedGoals.length ? (
-            <ul className="flex flex-col">
-              {addedTasks.map((task) => (
-                <li key={`t${task.id}`}>
-                  <button
-                    type="button"
-                    className={rowClassName}
-                    onClick={() => router.push(`/tasks?task=${task.id}`)}
-                  >
-                    <ListChecks size={16} aria-hidden className="shrink-0 text-[var(--t3)]" />
-                    <span className="min-w-0 flex-1 truncate">{task.title}</span>
-                    <span className="inline-flex shrink-0 items-center gap-1.5 text-xs text-[var(--t3)]">
-                      <span
-                        aria-hidden
-                        className={cn(
-                          "size-1.5 rounded-full",
-                          badgeDotClassName[TASK_STATUS_TONE[task.status]],
-                        )}
-                      />
-                      {TASK_STATUS_LABEL[task.status]}
-                    </span>
-                    <ChevronRight size={16} aria-hidden className="shrink-0 text-[var(--t3)]" />
-                  </button>
-                </li>
-              ))}
-              {addedGoals.map((goal) => (
-                <li key={`g${goal.id}`}>
-                  <button
-                    type="button"
-                    className={rowClassName}
-                    onClick={() => router.push(`/goals?goal=${goal.id}`)}
-                  >
-                    <Target size={16} aria-hidden className="shrink-0 text-[var(--t3)]" />
-                    <span className="min-w-0 flex-1 truncate">{goal.title}</span>
-                    <span className="inline-flex shrink-0 items-center gap-1.5 text-xs text-[var(--t3)]">
-                      <span
-                        aria-hidden
-                        className={cn(
-                          "size-1.5 rounded-full",
-                          badgeDotClassName[GOAL_STATUS_BADGE[goal.status].tone],
-                        )}
-                      />
-                      {GOAL_STATUS_BADGE[goal.status].label}
-                    </span>
-                    <ChevronRight size={16} aria-hidden className="shrink-0 text-[var(--t3)]" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-          <div className="flex gap-2 pt-2">
-            <Button
-              size="sm"
-              disabled={!canAdd}
-              lockedTip={addLockTip}
-              onClick={() => void addTask()}
-            >
-              <ListChecks size={16} aria-hidden />
-              태스크 추가
-            </Button>
-            <Button
-              size="sm"
-              disabled={!canAdd}
-              lockedTip={addLockTip}
-              onClick={() => void addGoal()}
-            >
-              <Target size={16} aria-hidden />
-              목표 추가
-            </Button>
+          <div className="flex flex-col gap-1">
+            <div className="flex min-h-8 items-center gap-1.5">
+              <h4 className="text-sm font-semibold">태스크</h4>
+              <span className="text-xs text-[var(--t3)] tabular-nums">{addedTasks.length}</span>
+              <span className="flex-1" />
+              <Button
+                variant="ghost"
+                size="sm"
+                className="-mr-2"
+                disabled={!canAdd}
+                lockedTip={addLockTip}
+                onClick={() => void addTask()}
+              >
+                <Plus size={16} aria-hidden />
+                태스크 추가
+              </Button>
+            </div>
+            {addedTasks.length ? (
+              <ul className="flex flex-col">
+                {addedTasks.map((task) => (
+                  <li key={`t${task.id}`} className="border-t border-[var(--border)]">
+                    <button
+                      type="button"
+                      className={rowClassName}
+                      onClick={() => router.push(`/tasks?task=${task.id}`)}
+                    >
+                      <ListChecks size={16} aria-hidden className="shrink-0 text-[var(--t3)]" />
+                      <span className="min-w-0 flex-1 truncate">{task.title}</span>
+                      <span className="inline-flex shrink-0 items-center gap-1.5 text-xs text-[var(--t3)]">
+                        <span
+                          aria-hidden
+                          className={cn(
+                            "size-1.5 rounded-full",
+                            badgeDotClassName[TASK_STATUS_TONE[task.status]],
+                          )}
+                        />
+                        {TASK_STATUS_LABEL[task.status]}
+                      </span>
+                      <ChevronRight size={16} aria-hidden className="shrink-0 text-[var(--t3)]" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="flex min-h-11 items-center border-t border-[var(--border)] text-xs text-[var(--t3)]">
+                아직 추가한 태스크가 없어요.
+              </p>
+            )}
+          </div>
+          <div className="flex flex-col gap-1">
+            <div className="flex min-h-8 items-center gap-1.5">
+              <h4 className="text-sm font-semibold">목표</h4>
+              <span className="text-xs text-[var(--t3)] tabular-nums">{addedGoals.length}</span>
+              <span className="flex-1" />
+              <Button
+                variant="ghost"
+                size="sm"
+                className="-mr-2"
+                disabled={!canAdd}
+                lockedTip={addLockTip}
+                onClick={() => void addGoal()}
+              >
+                <Plus size={16} aria-hidden />
+                목표 추가
+              </Button>
+            </div>
+            {addedGoals.length ? (
+              <ul className="flex flex-col">
+                {addedGoals.map((goal) => (
+                  <li key={`g${goal.id}`} className="border-t border-[var(--border)]">
+                    <button
+                      type="button"
+                      className={rowClassName}
+                      onClick={() => router.push(`/goals?goal=${goal.id}`)}
+                    >
+                      <Target size={16} aria-hidden className="shrink-0 text-[var(--t3)]" />
+                      <span className="min-w-0 flex-1 truncate">{goal.title}</span>
+                      <span className="inline-flex shrink-0 items-center gap-1.5 text-xs text-[var(--t3)]">
+                        <span
+                          aria-hidden
+                          className={cn(
+                            "size-1.5 rounded-full",
+                            badgeDotClassName[GOAL_STATUS_BADGE[goal.status].tone],
+                          )}
+                        />
+                        {GOAL_STATUS_BADGE[goal.status].label}
+                      </span>
+                      <ChevronRight size={16} aria-hidden className="shrink-0 text-[var(--t3)]" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="flex min-h-11 items-center border-t border-[var(--border)] text-xs text-[var(--t3)]">
+                아직 추가한 목표가 없어요.
+              </p>
+            )}
           </div>
           <p className="text-xs text-[var(--t3)]">
-            추가한 항목을 누르면 그 상세로 가요. 메모를 지워도 추가한 것은 남아요.
+            항목을 누르면 그 상세로 가요. 메모를 지워도 추가한 태스크 · 목표는 남아요.
           </p>
         </section>
       </Drawer>

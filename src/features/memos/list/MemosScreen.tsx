@@ -49,10 +49,10 @@ export default function MemosScreen() {
     onSuccess: refresh,
   });
 
-  usePageMeta("메모");
-
   // 프로젝트 메모는 여기에 나오지 않는다 (CHANGES-1201 A)
   const own = memos.filter((memo) => memo.projectId == null);
+  // 총 개수는 제목 아래 한 줄 (CHANGES-1201 M-11): 웹 h1 아래 · 태블릿 · 모바일 헤더 제목 아래
+  usePageMeta("메모", `${own.length}개`);
   // 메모가 0개면 검색을 못 쓰게 하고 비운다 (첫 메모가 가려지지 않게)
   const isEmpty = !isLoading && own.length === 0;
   if (isEmpty && query !== "") {
@@ -79,10 +79,7 @@ export default function MemosScreen() {
   return (
     <div className="min-h-full bg-[var(--bg)]">
       <div className="mx-auto flex w-full max-w-320 flex-col gap-3 px-4 pt-6 pb-8 md:px-6 md:pt-8 lg:gap-6 lg:px-10 lg:pt-10 lg:pb-16">
-        <PageTitle
-          className="max-lg:hidden"
-          summary="떠오른 생각을 모아 두는 곳이에요. ⋯에서 태스크 · 목표로 추가할 수 있어요. 프로젝트 메모는 각 프로젝트의 메모 탭에서 써요."
-        >
+        <PageTitle className="max-lg:hidden" summary={`${own.length}개`}>
           메모
         </PageTitle>
 
@@ -162,16 +159,13 @@ export default function MemosScreen() {
                 <MemoCard key={memo.id} memo={memo} onChanged={refresh} />
               ))}
             </ul>
-            {/* 더 보기 secondary sm + 아래 「12개 중 8개」 · 다 보면 「메모 n개를 모두 봤어요」 (L-3 · 보드 MU-W-P3) */}
+            {/* 더 보기 secondary sm · 「12개 중 8개」 글은 뺌 (M-11) · 다 보면 「메모 n개를 모두 봤어요」 (L-3 · 보드 MU-W-P3) */}
             {visible.length > shown.length ? (
               <div className="flex flex-col items-center gap-2">
                 <Button size="sm" onClick={() => setShownCount((count) => count + PAGE_SIZE)}>
                   <ChevronDown size={16} aria-hidden />
                   이전 메모 {visible.length - shown.length}개 더 보기
                 </Button>
-                <span className="text-xs text-[var(--t3)]">
-                  {visible.length}개 중 {shown.length}개
-                </span>
               </div>
             ) : visible.length > PAGE_SIZE ? (
               <span className="self-center text-xs text-[var(--t3)]">
