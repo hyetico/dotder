@@ -17,7 +17,7 @@ type ChipProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"> & {
    */
   disabled?: boolean;
   /**
-   * 넘기면 「적용된 필터」 칩으로 그린다 (보드 PR-LW-10t2): 28 · 둥근 끝 · 켜짐 선 · 12 600 + × 14 해제.
+   * 넘기면 도구 줄 아래 「태그 칩」으로 그린다 (보드 PR-LW-10d · CHANGES-1201 M-1): 28 · 둥근 끝 · --border 선 · 12 + ✕ 12 해제.
    * 칩 자체는 누를 수 없고 × 버튼만 누른다
    */
   onRemove?: () => void;
@@ -53,18 +53,18 @@ export function Chip({
     return (
       <span
         className={cn(
-          "inline-flex h-7 shrink-0 items-center gap-1 rounded-[var(--radius-full)] border border-[var(--chip-on-line)] bg-[var(--chip-on-bg)] pr-1.5 pl-2.5 text-xs font-semibold whitespace-nowrap text-[var(--chip-on-fg)]",
+          "inline-flex h-7 shrink-0 items-center gap-1 rounded-[var(--radius-full)] border border-[var(--border)] bg-[var(--surface)] pr-1.5 pl-2.5 text-xs whitespace-nowrap text-[var(--text)]",
           className,
         )}
       >
-        {children}
+        <span className="max-w-60 truncate">{children}</span>
         <button
           type="button"
           aria-label={removeLabel}
           onClick={onRemove}
           className="kit-focus inline-flex cursor-pointer items-center justify-center rounded-[var(--radius-full)] p-0.5 text-[var(--t3)] hover:text-[var(--text)]"
         >
-          <X size={14} aria-hidden />
+          <X size={12} aria-hidden />
         </button>
       </span>
     );
@@ -139,5 +139,81 @@ export function Tag({ children, onRemove, removeLabel, className }: TagProps) {
         </button>
       ) : null}
     </span>
+  );
+}
+
+type PickChipProps = {
+  ref?: Ref<HTMLButtonElement>;
+  /** 칸 이름. 고르기 전 글 · 읽는 이름 · 태블릿 · 모바일 툴팁 */
+  label: string;
+  /** 아이콘 14 */
+  icon: ReactNode;
+  /** 고른 값 글. 있으면 값 칩(--s3 · × 로 지움)으로 바뀐다 */
+  valueLabel?: ReactNode;
+  /** 값 앞 표시 (프로젝트 색 점) */
+  valueLeading?: ReactNode;
+  onClick: () => void;
+  onClear?: () => void;
+  isOpen?: boolean;
+};
+
+/**
+ * 고르기 칸 칩 (태스크 빠른 추가 2줄 · 보드 QA-W-01 ① · CHANGES-1201 L-2). 28 · 테두리 · 아이콘 14 + 이름 12.
+ * 값을 고르면 바탕 --s3 값 칩 + 오른쪽 × 12로 지운다. 태블릿 · 모바일은 고르기 전 아이콘만(이름은 툴팁 · 읽는 이름).
+ *
+ * @example
+ * <PickChip label="마감일" icon={<Calendar size={14} />} valueLabel="12.05 (금)" onClick={open} onClear={clear} />
+ */
+export function PickChip({
+  ref,
+  label,
+  icon,
+  valueLabel,
+  valueLeading,
+  onClick,
+  onClear,
+  isOpen,
+}: PickChipProps) {
+  if (valueLabel != null) {
+    return (
+      <span className="inline-flex h-7 max-w-55 shrink-0 items-center rounded-[var(--radius-xs)] bg-[var(--s3)] text-xs text-[var(--text)]">
+        <button
+          ref={ref}
+          type="button"
+          aria-haspopup="dialog"
+          aria-expanded={isOpen}
+          aria-label={`${label} 바꾸기`}
+          onClick={onClick}
+          className="kit-focus inline-flex h-full min-w-0 cursor-pointer items-center gap-1.5 rounded-[var(--radius-xs)] pl-2"
+        >
+          {valueLeading ?? <span className="flex shrink-0 text-[var(--t2)]">{icon}</span>}
+          <span className="truncate">{valueLabel}</span>
+        </button>
+        <button
+          type="button"
+          aria-label={`${label} 지우기`}
+          onClick={onClear}
+          className="kit-focus inline-flex h-full cursor-pointer items-center rounded-[var(--radius-xs)] pr-1.5 pl-1 text-[var(--t3)] hover:text-[var(--text)]"
+        >
+          <X size={12} aria-hidden />
+        </button>
+      </span>
+    );
+  }
+
+  return (
+    <button
+      ref={ref}
+      type="button"
+      aria-haspopup="dialog"
+      aria-expanded={isOpen}
+      aria-label={label}
+      data-tip={label}
+      onClick={onClick}
+      className="kit-focus inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-[var(--radius-xs)] border border-[var(--border)] px-2 text-xs text-[var(--t2)] transition-colors hover:bg-[var(--s3)] hover:text-[var(--text)] max-lg:w-7 max-lg:justify-center max-lg:px-0"
+    >
+      <span className="flex shrink-0">{icon}</span>
+      <span className="max-lg:hidden">{label}</span>
+    </button>
   );
 }

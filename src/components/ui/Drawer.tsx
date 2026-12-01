@@ -115,6 +115,7 @@ export default function Drawer({
         role="dialog"
         aria-modal="true"
         aria-label={title}
+        data-layer
         tabIndex={-1}
         className={cn(
           "absolute flex flex-col bg-[var(--surface)] text-[var(--text)] transition-transform duration-[180ms] ease-out outline-none motion-reduce:duration-0",
