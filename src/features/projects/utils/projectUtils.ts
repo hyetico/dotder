@@ -27,7 +27,7 @@ export function getProjectVisualStatus(
 /**
  * 새 목표 · 태스크를 막는 까닭을 툴팁 글로 돌려준다 (CHANGES-1130 B · 상태표 ST-T-01 · docs/03 Notice).
  *
- * 보류 · 완료 · 지연(진행 중인데 마감이 지남) · 마감이 지난 계획이면 막는다. 메모 → 목표 · 태스크 바꾸기도 같이 막는다.
+ * 보류 · 완료 · 지연(진행 중인데 마감이 지남)이면 막는다. 계획은 마감이 지나도 막지 않는다 (CHANGES-1201 M-24). 메모 → 목표 · 태스크 바꾸기도 같이 막는다.
  *
  * @param project - 프로젝트. 없으면 막지 않는다
  * @returns 막으면 툴팁 글, 아니면 undefined
@@ -48,9 +48,7 @@ export function getProjectAddLockTip(
   if (isProjectDelayed(project, today)) {
     return "지연된 프로젝트에는 추가할 수 없어요";
   }
-  if (project.status === "PLANNED" && getProjectDaysAfterEnd(project.endDate, today) > 0) {
-    return "마감일이 지난 프로젝트에는 추가할 수 없어요";
-  }
+  // 계획 · 진행 중은 마감이 지나도 추가를 막지 않는다 (CHANGES-1201 M-24)
   return undefined;
 }
 

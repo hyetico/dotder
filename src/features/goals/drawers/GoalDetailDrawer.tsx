@@ -37,6 +37,7 @@ import {
 import { getProjects } from "@/features/projects/api/projects";
 import {
   GOAL_STATUS_BADGE,
+  getDueMarkTone,
   getTaskLateDays,
   makeDueFallbackLookup,
   makeProjectStatusLookup,
@@ -365,7 +366,13 @@ export default function GoalDetailDrawer({ goal, tasks, onClose }: GoalDetailDra
               // 「지남」은 마감 아래만 (CHANGES-1201 D)
               endHelp={
                 stats.lateDays != null ? (
-                  <span className="inline-flex items-center gap-1 text-[var(--bad)]">
+                  <span
+                    className={cn(
+                      "inline-flex items-center gap-1",
+                      // 계획 · 보류 프로젝트는 회색 (CHANGES-1201 M-24)
+                      stats.lateTone === "muted" ? "text-[var(--t3)]" : "text-[var(--bad)]",
+                    )}
+                  >
                     <CircleAlert size={12} aria-hidden />
                     {stats.lateDays}일 지났어요
                   </span>
@@ -444,7 +451,17 @@ export default function GoalDetailDrawer({ goal, tasks, onClose }: GoalDetailDra
                       >
                         {task.title}
                       </span>
-                      {late != null ? <Badge tone="bad">{late}일 지남</Badge> : null}
+                      {late != null ? (
+                        <Badge
+                          tone={
+                            getDueMarkTone(statusOfProject(task.projectId)) === "muted"
+                              ? "n"
+                              : "bad"
+                          }
+                        >
+                          {late}일 지남
+                        </Badge>
+                      ) : null}
                     </li>
                   );
                 })}

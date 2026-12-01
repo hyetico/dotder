@@ -144,7 +144,9 @@ export default function GoalRow({
           </Badge>
         </span>
         <span className="flex w-22 justify-end">
-          {stats.lateDays != null ? <Badge tone="bad">{stats.lateDays}일 지남</Badge> : null}
+          {stats.lateDays != null ? (
+            <Badge tone={stats.lateTone === "muted" ? "n" : "bad"}>{stats.lateDays}일 지남</Badge>
+          ) : null}
         </span>
         <span className="relative z-10">{menu}</span>
       </Card>
@@ -169,7 +171,11 @@ export default function GoalRow({
             <span className="flex w-full items-baseline gap-2">
               {percent("text-base leading-6")}
               {taskCount}
-              {stats.lateDays != null ? <Badge tone="bad">{stats.lateDays}일 지남</Badge> : null}
+              {stats.lateDays != null ? (
+                <Badge tone={stats.lateTone === "muted" ? "n" : "bad"}>
+                  {stats.lateDays}일 지남
+                </Badge>
+              ) : null}
             </span>
           </span>
         </button>

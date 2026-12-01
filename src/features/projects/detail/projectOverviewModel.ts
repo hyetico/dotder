@@ -126,15 +126,34 @@ export function getActivityInRange(activity: ActivityDay[], range: TimelineRange
   return activity.filter((day) => day.count > 0 && day.date >= range.from && day.date <= range.to);
 }
 
+/** 목표 · 태스크 「N일 지남」 색 갈래: 빨강(진행 중 · 지연 · 프로젝트 없음) · 회색(계획 · 보류) */
+export type DueMarkTone = "bad" | "muted";
+
 /**
- * 마감 지남 표시를 붙일 수 있는 프로젝트 상태인지 확인한다 (CHANGES-1130 G · 상태표 ST-T-02 · 03).
+ * 목표 · 태스크 「N일 지남」을 어떤 색으로 보일지 프로젝트 상태로 정한다 (CHANGES-1201 M-24).
  *
- * 연결된 프로젝트가 진행 중(지연 포함)이거나 프로젝트가 없을 때만. 계획 · 보류 · 완료 프로젝트 안의 목표 · 태스크는 날짜만 보여 준다.
+ * 진행 중(지연 포함) · 프로젝트 없음 = 빨강, 계획 · 보류 = 회색, 완료 = 표시 없음.
+ * 배지 · 글자 · ‹ 마감 칩 · 지난 줄 · 개요 막대 테두리 · 범례 · 캘린더 점이 모두 이 값을 따른다.
+ *
+ * @param projectStatus - 연결된 프로젝트 상태. 프로젝트가 없으면 null
+ * @returns 색 갈래. 표시하지 않으면 null
+ */
+export function getDueMarkTone(projectStatus: ProjectStatus | null): DueMarkTone | null {
+  if (projectStatus === "DONE") {
+    return null;
+  }
+  return projectStatus === "PLANNED" || projectStatus === "ON_HOLD" ? "muted" : "bad";
+}
+
+/**
+ * 마감 지남 표시를 붙일 수 있는 프로젝트 상태인지 확인한다 (상태표 ST-T-02 · 03 · CHANGES-1201 M-24).
+ *
+ * 완료 프로젝트 안의 목표 · 태스크만 날짜만 보여 준다. 색은 `getDueMarkTone`.
  *
  * @param projectStatus - 연결된 프로젝트 상태. 프로젝트가 없으면 null
  */
 export function canShowDueMark(projectStatus: ProjectStatus | null) {
-  return projectStatus == null || projectStatus === "IN_PROGRESS";
+  return getDueMarkTone(projectStatus) != null;
 }
 
 /**
@@ -174,7 +193,7 @@ export function makeDueFallbackLookup(
 /**
  * 태스크 마감 지남 일수 (「n일 지남」). 끝나지 않았고(할 일 포함) 마감이 지났을 때만.
  *
- * 프로젝트가 계획 · 보류 · 완료이면 붙지 않는다 — 목표 안에 있어도 프로젝트 상태를 따른다 (상태표 ST-T-03).
+ * 프로젝트가 완료이면 붙지 않는다 — 목표 안에 있어도 프로젝트 상태를 따른다 (상태표 ST-T-03 · 색은 `getDueMarkTone`).
  * 마감이 비어 있으면 `fallbackDue`(목표 · 프로젝트 마감)로 판단한다 (CHANGES-1130 L).
  *
  * @param today - `YYYY-MM-DD`
@@ -200,7 +219,7 @@ export function getTaskLateDays(
 /**
  * 목표 마감 지남 일수. 끝나지 않았고(계획 포함) 마감이 지났을 때만.
  *
- * 프로젝트가 계획 · 보류 · 완료이면 붙지 않는다 (상태표 ST-T-02). 마감이 비어 있으면 `fallbackDue`(프로젝트 마감)로 판단한다.
+ * 프로젝트가 완료이면 붙지 않는다 (상태표 ST-T-02 · 색은 `getDueMarkTone`). 마감이 비어 있으면 `fallbackDue`(프로젝트 마감)로 판단한다.
  *
  * @param today - `YYYY-MM-DD`
  * @param projectStatus - 목표가 연결된 프로젝트 상태. 프로젝트가 없으면 null
@@ -240,38 +259,17 @@ export function formatMonthDot(value: string) {
 }
 
 /**
- * 목표 · 태스크 상태를 프로젝트 상태에 맞춰 화면용으로 바꾼다 (CHANGES-1201 M-23 · 상세 개요 · 목표 탭 · 목표 상세).
- *
- * 계획 → 목표는 계획 · 태스크는 할 일(진행률 0% · 모자이크 회색 · 빈 상태 상자), 완료 → 모두 완료(100% · 모자이크 초록 · ✓).
- * 진행 중 · 보류는 그대로. 저장된 값은 바꾸지 않는다.
- *
- * @example
- * alignToProjectStatus("DONE", goals, tasks).tasks.every((task) => task.status === "DONE") // true
- */
-export function alignToProjectStatus(projectStatus: ProjectStatus, goals: Goal[], tasks: Task[]) {
-  if (projectStatus === "PLANNED") {
-    return {
-      goals: goals.map((goal) => ({ ...goal, status: "NOT_STARTED" as const })),
-      tasks: tasks.map((task) => ({ ...task, status: "TODO" as const })),
-    };
-  }
-  if (projectStatus === "DONE") {
-    return {
-      goals: goals.map((goal) => ({ ...goal, status: "COMPLETED" as const })),
-      tasks: tasks.map((task) => ({ ...task, status: "DONE" as const })),
-    };
-  }
-  return { goals, tasks };
-}
-
-/**
- * 보류 프로젝트가 마감을 넘긴 일수 (CHANGES-1201 M-23). 빨간 「지연」이 아니라 회색 「N일 지남」 · 마감 줄 회색으로 보여 준다.
+ * 계획 · 보류 프로젝트가 마감을 넘긴 일수 (CHANGES-1201 M-23 · M-24). 빨간 「지연」이 아니라 회색 「N일 지남」 · 마감 줄 회색으로 보여 준다.
  *
  * @param today - `YYYY-MM-DD`
- * @returns 지난 일수. 보류가 아니거나 마감 전이면 null
+ * @returns 지난 일수. 계획 · 보류가 아니거나 마감 전이면 null
  */
-export function getHoldPastDays(project: Pick<Project, "status" | "endDate">, today: string) {
-  if (project.status !== "ON_HOLD" || !project.endDate || project.endDate >= today) {
+export function getPastDueDays(project: Pick<Project, "status" | "endDate">, today: string) {
+  if (
+    (project.status !== "PLANNED" && project.status !== "ON_HOLD") ||
+    !project.endDate ||
+    project.endDate >= today
+  ) {
     return null;
   }
 

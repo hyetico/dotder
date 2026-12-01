@@ -12,7 +12,8 @@ import { TOAST_TEXT } from "@/content/ui";
 import { historyWideText } from "@/features/projects/detail/projectHistoryModel";
 import {
   formatMonthDot,
-  getHoldPastDays,
+  getDueMarkTone,
+  getPastDueDays,
   getNextTasks,
   getTaskLateDays,
   makeDueFallbackLookup,
@@ -79,22 +80,19 @@ export default function ProjectOverview({
       )
       .map((task) => task.id),
   );
-  const holdPastDays = getHoldPastDays(project, today);
-  // 목표 수도 상태를 맞춘 목표로 센다 (완료 프로젝트 = 모두 완료 · M-23)
-  const shownProject = {
-    ...project,
-    completedGoals: goals.filter((goal) => goal.status === "COMPLETED").length,
-    totalGoals: goals.length,
-  };
+  const pastDueDays = getPastDueDays(project, today);
+  // 태스크 「마감 지남」 칸 · 범례 색: 진행 중 · 지연 빨강 · 계획 · 보류 회색 (CHANGES-1201 M-24)
+  const lateTone = getDueMarkTone(project.status);
 
   return (
     <>
       <ProjectProgressCard
-        project={shownProject}
+        project={project}
         tasks={tasks}
         lateTaskIds={lateTaskIds}
         lateDays={lateDays}
-        holdPastDays={holdPastDays}
+        pastDueDays={pastDueDays}
+        lateTone={lateTone}
       />
       <ProjectScheduleCard
         project={project}
@@ -102,7 +100,7 @@ export default function ProjectOverview({
         tasks={tasks}
         deadlineChanges={deadlineChanges}
         lateDays={lateDays}
-        holdPastDays={holdPastDays}
+        pastDueDays={pastDueDays}
         today={today}
         historyHref={tabHref("history")}
       />
@@ -193,6 +191,7 @@ function NextTasksCard({
                 projectStatus,
                 goals.find((goal) => goal.id === task.goalId)?.endDate || projectEnd,
               )}
+              isLateMuted={getDueMarkTone(projectStatus) === "muted"}
               index={index}
               onComplete={() => void complete(task)}
               lockTip={getProjectEditLockTip({ status: projectStatus })}
@@ -245,6 +244,7 @@ function NextTaskRow({
   task,
   goal,
   late,
+  isLateMuted,
   index,
   onComplete,
   isLocked,
@@ -253,6 +253,8 @@ function NextTaskRow({
   task: Task;
   goal?: string;
   late: number | null;
+  /** 계획 · 보류 프로젝트의 지남은 회색 (CHANGES-1201 M-24) */
+  isLateMuted: boolean;
   index: number;
   onComplete: () => void;
   /** 보류 · 완료 프로젝트 — 체크를 막는다 (상태표 ST-T-03) */
@@ -295,7 +297,7 @@ function NextTaskRow({
             </span>
           ) : null}
           {late != null ? (
-            <Badge tone="bad">{late}일 지남</Badge>
+            <Badge tone={isLateMuted ? "n" : "bad"}>{late}일 지남</Badge>
           ) : task.dueDate ? (
             <span className="shrink-0 text-xs text-[var(--t3)]">
               {formatMonthDot(task.dueDate)}

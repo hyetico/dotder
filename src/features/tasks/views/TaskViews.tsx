@@ -23,7 +23,11 @@ import { MenuItem, MenuSeparator, MoreMenu } from "@/components/ui/Menu";
 import { collapseClassName, useDelayedComplete } from "@/components/ui/useDelayedComplete";
 import { useIsCompact } from "@/components/ui/useLayer";
 
-import { formatMonthDot, getTaskLateDays } from "@/features/projects/detail/projectOverviewModel";
+import {
+  formatMonthDot,
+  getDueMarkTone,
+  getTaskLateDays,
+} from "@/features/projects/detail/projectOverviewModel";
 import {
   TASK_BUCKETS,
   TASK_PRIORITY_DOT,
@@ -47,7 +51,7 @@ export type TaskViewHandlers = {
   onDelete: (task: Task) => void;
   onMove: (task: Task, status: TaskStatus) => void;
   onAdd: (preset: { status?: TaskStatus; dueDate?: string }) => void;
-  /** 태스크가 연결된 프로젝트 상태 (없으면 null). 계획 · 보류 · 완료 프로젝트면 「n일 지남」 · 「마감 지남」 묶음에서 뺀다 (CHANGES-1130 G) */
+  /** 태스크가 연결된 프로젝트 상태 (없으면 null). 완료 프로젝트면 「n일 지남」 · 「마감 지남」 묶음에서 빼고, 계획 · 보류면 회색으로 (CHANGES-1130 G · CHANGES-1201 M-24) */
   projectStatusOf: (task: Task) => ProjectStatus | null;
   /** 마감이 빈 태스크의 「지남」 판단에 쓸 목표 · 프로젝트 마감 (CHANGES-1130 L) */
   dueFallbackOf?: (task: Task) => string;
@@ -351,7 +355,9 @@ export function TaskBoardView({ tasks, goals, today, ...handlers }: TaskViewProp
                       </span>
                     ) : null}
                     {late != null ? (
-                      <Badge tone="bad">{late}일 지남</Badge>
+                      <Badge tone={lateBadgeTone(handlers.projectStatusOf(task))}>
+                        {late}일 지남
+                      </Badge>
                     ) : task.dueDate && !isDone ? (
                       <span>{formatMonthDot(task.dueDate)}</span>
                     ) : null}
@@ -514,7 +520,7 @@ export function TaskRow({
           </span>
           <span className="flex lg:w-25">
             {late != null ? (
-              <Badge tone="bad">{late}일 지남</Badge>
+              <Badge tone={lateBadgeTone(handlers.projectStatusOf(task))}>{late}일 지남</Badge>
             ) : (
               <>
                 <span className="text-xs text-[var(--t2)] max-lg:hidden">
@@ -576,20 +582,42 @@ const CHECK_STATE: Record<TaskStatus, "todo" | "doing" | "done"> = {
   DONE: "done",
 };
 
-/** 마감 칸 (보드 10 · CHANGES-1201 L-1): 지남 = 빨강 600 + 시계 12 · 오늘 = 기본 글자 600 · 나머지 --t3 */
-function DueCell({ task, today, late }: { task: Task; today: string; late: number | null }) {
+/** 「N일 지남」 배지 색: 진행 중 · 지연 빨강 · 계획 · 보류 회색 (CHANGES-1201 M-24) */
+const lateBadgeTone = (projectStatus: ProjectStatus | null) =>
+  getDueMarkTone(projectStatus) === "muted" ? ("n" as const) : ("bad" as const);
+
+/**
+ * 마감 칸 (보드 10 · CHANGES-1201 L-1): 지남 = 빨강 600 + 시계 12 · 오늘 = 기본 글자 600 · 나머지 --t3.
+ * 계획 · 보류 프로젝트의 지남은 회색 (M-24)
+ */
+function DueCell({
+  task,
+  today,
+  late,
+  isMuted = false,
+}: {
+  task: Task;
+  today: string;
+  late: number | null;
+  isMuted?: boolean;
+}) {
   if (task.status === "DONE") {
     return null;
   }
   if (late != null) {
     return (
       <>
-        <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--bad)] max-lg:hidden">
+        <span
+          className={cn(
+            "inline-flex items-center gap-1 text-xs font-semibold max-lg:hidden",
+            isMuted ? "text-[var(--t3)]" : "text-[var(--bad)]",
+          )}
+        >
           <Clock size={12} aria-hidden />
           {late}일 지남
         </span>
         <span className="lg:hidden">
-          <Badge tone="bad">{late}일 지남</Badge>
+          <Badge tone={isMuted ? "n" : "bad"}>{late}일 지남</Badge>
         </span>
       </>
     );
@@ -713,7 +741,12 @@ function TaskCardRow({
             {goal ?? "—"}
           </span>
           <span className="flex shrink-0 lg:w-24">
-            <DueCell task={task} today={today} late={late} />
+            <DueCell
+              task={task}
+              today={today}
+              late={late}
+              isMuted={getDueMarkTone(handlers.projectStatusOf(task)) === "muted"}
+            />
           </span>
           <span className="flex w-16 items-center gap-1 text-xs max-lg:hidden">
             {isDone ? null : (
@@ -830,12 +863,8 @@ export function TaskListView({
         : groupBy === "none"
           ? [{ key: "all", label: "", items: open, clip: gray }, donePanel]
           : [
-              ...TASK_BUCKETS.filter((bucket) => bucket.key !== "done").map((bucket) => ({
-                key: bucket.key,
-                label: bucket.label,
-                bad: bucket.tone === "bad",
-                clip: bucket.tone === "bad" ? "var(--bad)" : gray,
-                items: open.filter(
+              ...TASK_BUCKETS.filter((bucket) => bucket.key !== "done").map((bucket) => {
+                const items = open.filter(
                   (task) =>
                     getTaskBucket(
                       task,
@@ -843,13 +872,24 @@ export function TaskListView({
                       handlers.projectStatusOf(task),
                       handlers.dueFallbackOf?.(task),
                     ) === bucket.key,
-                ),
-                // 머리 ＋는 오늘 · 이번 주 · 나중만 (F-4)
-                addPreset:
-                  bucket.key === "late"
-                    ? undefined
-                    : { dueDate: bucket.key === "today" ? today : undefined },
-              })),
+                );
+                // 「마감 지남」 판은 진행 중 · 지연 프로젝트 태스크가 있을 때만 빨강, 계획 · 보류뿐이면 회색 (M-24)
+                const isBad =
+                  bucket.tone === "bad" &&
+                  items.some((task) => getDueMarkTone(handlers.projectStatusOf(task)) === "bad");
+                return {
+                  key: bucket.key,
+                  label: bucket.label,
+                  bad: isBad,
+                  clip: isBad ? "var(--bad)" : gray,
+                  items,
+                  // 머리 ＋는 오늘 · 이번 주 · 나중만 (F-4)
+                  addPreset:
+                    bucket.key === "late"
+                      ? undefined
+                      : { dueDate: bucket.key === "today" ? today : undefined },
+                };
+              }),
               donePanel,
             ];
   const visiblePanels = panels.filter((panel) => panel.items.length > 0);
@@ -1054,13 +1094,14 @@ export function TaskCalendarView({
               </span>
               {items.slice(0, 2).map((task) => {
                 const isDone = task.status === "DONE";
+                // 캘린더 칸: 진행 중 · 지연 프로젝트의 지남만 빨강, 계획 · 보류는 기본 회색 (M-24)
                 const isLate =
                   getTaskLateDays(
                     task,
                     today,
                     handlers.projectStatusOf(task),
                     handlers.dueFallbackOf?.(task),
-                  ) != null;
+                  ) != null && getDueMarkTone(handlers.projectStatusOf(task)) === "bad";
                 return (
                   <span
                     key={task.id}

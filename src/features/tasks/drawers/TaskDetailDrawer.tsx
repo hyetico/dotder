@@ -30,6 +30,7 @@ import { BUTTON_LABEL, DISCARD_CONFIRM, duplicatedToast, TOAST_TEXT } from "@/co
 import GoalPicker from "@/features/goals/pick/GoalPicker";
 import { getProjects } from "@/features/projects/api/projects";
 import {
+  getDueMarkTone,
   getTaskLateDays,
   makeDueFallbackLookup,
   makeProjectStatusLookup,
@@ -324,7 +325,15 @@ export default function TaskDetailDrawer({
               // 「지남」은 마감 아래만 (CHANGES-1201 D)
               endHelp={
                 late != null ? (
-                  <span className="inline-flex items-center gap-1 text-[var(--bad)]">
+                  <span
+                    className={cn(
+                      "inline-flex items-center gap-1",
+                      // 계획 · 보류 프로젝트는 회색 (CHANGES-1201 M-24)
+                      getDueMarkTone(makeProjectStatusLookup(projects)(task?.projectId)) === "muted"
+                        ? "text-[var(--t3)]"
+                        : "text-[var(--bad)]",
+                    )}
+                  >
                     <CircleAlert size={12} aria-hidden />
                     {late}일 지났어요
                   </span>

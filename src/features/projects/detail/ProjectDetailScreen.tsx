@@ -46,10 +46,7 @@ import ProjectGoalsTab from "@/features/projects/detail/ProjectGoalsTab";
 import ProjectHistoryTab from "@/features/projects/detail/ProjectHistoryTab";
 import ProjectMemosTab from "@/features/projects/detail/ProjectMemosTab";
 import ProjectOverview from "@/features/projects/detail/ProjectOverview";
-import {
-  alignToProjectStatus,
-  formatMonthDot,
-} from "@/features/projects/detail/projectOverviewModel";
+import { formatMonthDot } from "@/features/projects/detail/projectOverviewModel";
 import ProjectTasksTab from "@/features/projects/detail/ProjectTasksTab";
 import { useProjectMutations } from "@/features/projects/hooks/useProjectMutations";
 import { ProjectStatusBadge, getLateDays } from "@/features/projects/list/ProjectCard";
@@ -161,8 +158,6 @@ function DetailBody({ projectId }: { projectId: number }) {
 
   const today = toDateKey(new Date());
   const lateDays = getLateDays(project);
-  // 개요 · 목표 탭은 프로젝트 상태에 맞춘 목표 · 태스크 상태로 보여 준다 (CHANGES-1201 M-23)
-  const shown = alignToProjectStatus(project.status, goals, tasks);
   const isDone = project.status === "DONE";
   // 제목 위: 메인이면 왕관 14(프로젝트 색) + 글자만 「메인 프로젝트」 배지, 아니면 색 점 (CHANGES-1201 M-20)
   const mainMark = project.isMain ? (
@@ -388,8 +383,8 @@ function DetailBody({ projectId }: { projectId: number }) {
       {tab === "overview" ? (
         <ProjectOverview
           project={project}
-          goals={shown.goals}
-          tasks={shown.tasks}
+          goals={goals}
+          tasks={tasks}
           deadlineChanges={deadlineChanges}
           history={history}
           lateDays={lateDays}
@@ -399,7 +394,7 @@ function DetailBody({ projectId }: { projectId: number }) {
       ) : null}
 
       {tab === "goals" ? (
-        <ProjectGoalsTab project={project} goals={shown.goals} tasks={shown.tasks} today={today} />
+        <ProjectGoalsTab project={project} goals={goals} tasks={tasks} today={today} />
       ) : null}
       {tab === "tasks" ? (
         <ProjectTasksTab project={project} goals={goals} tasks={tasks} today={today} />

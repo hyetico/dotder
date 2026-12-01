@@ -18,6 +18,7 @@ import { getMemos } from "@/features/memos/api/memos";
 import { getProjects } from "@/features/projects/api/projects";
 import {
   GOAL_STATUS_BADGE,
+  getDueMarkTone,
   getTaskLateDays,
   makeDueFallbackLookup,
   makeProjectStatusLookup,
@@ -191,7 +192,15 @@ export default function SearchDialog({
               kind: "task",
               title: task.title,
               sub: `태스크 · ${TASK_STATUS_LABEL[task.status]}`,
-              badge: late != null ? { tone: "bad", label: `${late}일 지남` } : undefined,
+              // 계획 · 보류 프로젝트의 지남은 회색 (CHANGES-1201 M-24)
+              badge:
+                late != null
+                  ? {
+                      tone:
+                        getDueMarkTone(statusOfProject(task.projectId)) === "muted" ? "n" : "bad",
+                      label: `${late}일 지남`,
+                    }
+                  : undefined,
               href: `/tasks?task=${task.id}`,
             };
           }),
