@@ -33,6 +33,19 @@ export function useIsMobile() {
   );
 }
 
+/** 태블릿 · 모바일(1023 이하)인지. 필터 · 보기를 팝오버 대신 바텀시트로 연다 (CHANGES-1201 M-2) */
+export function useIsCompact() {
+  return useSyncExternalStore(
+    (onChange) => {
+      const query = window.matchMedia("(max-width: 1023px)");
+      query.addEventListener("change", onChange);
+      return () => query.removeEventListener("change", onChange);
+    },
+    () => window.matchMedia("(max-width: 1023px)").matches,
+    () => false,
+  );
+}
+
 /**
  * 열고 닫을 때 움직임이 끝날 때까지 화면에 남겨 둔다.
  *
