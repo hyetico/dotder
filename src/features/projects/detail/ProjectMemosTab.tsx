@@ -23,7 +23,7 @@ type ProjectMemosTabProps = {
 
 /**
  * 상세 메모 탭 (보드 07 · 07-a · 07-b · 프로토타입 memosBlock).
- * 「+ 생각 적기」 카드(Enter로 저장) → 메모 카드 3열(사이 16): 글 3줄 · 날짜 + 연결 목표 · ⋯(오른쪽 위 10).
+ * 메모 쓰기 카드(「메모 입력」 · [저장] · CHANGES-1201 M-13 · M-14) → 메모 카드 3열(사이 16): 글 3줄 · 날짜 + 연결 목표 · ⋯(오른쪽 위 10).
  * 카드를 누르면 그 자리에서 고치고(테두리 --primary), 칸을 벗어나면 바로 저장 · 「저장됨」 (REBUILD 4-3).
  */
 export default function ProjectMemosTab({ project, memos }: ProjectMemosTabProps) {

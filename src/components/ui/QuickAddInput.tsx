@@ -59,7 +59,7 @@ export default function QuickAddInput({
           : variant === "row"
             ? cn(
                 "rounded-[var(--radius-xs)] focus-within:bg-[var(--s2)]",
-                // 목록 끝 줄 40 · 카드 안 한 줄 24 (보드 07 「생각 적기」)
+                // 목록 끝 줄 40 · 카드 안 한 줄 24 (보드 07)
                 size === "md" ? "h-10" : "h-6",
               )
             : cn(
