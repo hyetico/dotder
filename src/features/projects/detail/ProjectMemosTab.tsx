@@ -11,7 +11,7 @@ import { useToast } from "@/components/ui/Toast";
 import { QUICK_ADD_PLACEHOLDER, TOAST_TEXT } from "@/content/ui";
 import { createMemo } from "@/features/memos/api/memos";
 import { MemoCard, MemoComposer } from "@/features/memos/list/MemoParts";
-import { getProjectAddLockTip } from "@/features/projects/utils/projectUtils";
+import { getProjectAddLockTip, isProjectDelayed } from "@/features/projects/utils/projectUtils";
 
 import { memoQueryKeys, projectQueryKeys } from "@/lib/queryKeys";
 
@@ -36,9 +36,9 @@ export default function ProjectMemosTab({ project, memos }: ProjectMemosTabProps
       queryClient.invalidateQueries({ queryKey: memoQueryKeys.all }),
       queryClient.invalidateQueries({ queryKey: projectQueryKeys.all }),
     ]);
-  // 보류 · 완료 프로젝트에는 메모도 더할 수 없다 (상태표 ST-T-01 · CHANGES-1201 D 「보류: 메모도 잠금」)
+  // 보류 · 완료 · 지연 프로젝트에는 새 메모도 더할 수 없다 (상태표 ST-T-01 · PRD 「지연」 · CHANGES-1201 M-15). 이미 있는 메모는 고칠 수 있다
   const addLockTip =
-    project.status === "DONE" || project.status === "ON_HOLD"
+    project.status === "DONE" || project.status === "ON_HOLD" || isProjectDelayed(project)
       ? getProjectAddLockTip(project)
       : undefined;
   const create = useMutation({
