@@ -3,7 +3,7 @@
 import { Archive, Calendar, Copy, Crown, Pencil, Star, Trash2 } from "@/components/ui/icon";
 import { MenuItem, MenuSeparator, MoreMenu } from "@/components/ui/Menu";
 
-import { canBeMainProject } from "@/features/projects/utils/projectUtils";
+import { canBeMainProject, getProjectEditLockTip } from "@/features/projects/utils/projectUtils";
 
 import type { ButtonVariant } from "@/components/ui/Button";
 import type { Project } from "@/features/projects/types/project";
@@ -53,7 +53,13 @@ export default function ProjectDetailMenu({
         return (
           <>
             {showEdit && onEdit ? (
-              <MenuItem icon={<Pencil />} onSelect={run(onEdit)}>
+              // 보류는 흐림 + 툴팁 (CHANGES-1201 M-19)
+              <MenuItem
+                icon={<Pencil />}
+                disabled={project.status === "ON_HOLD"}
+                disabledTip={getProjectEditLockTip(project)}
+                onSelect={run(onEdit)}
+              >
                 수정
               </MenuItem>
             ) : null}

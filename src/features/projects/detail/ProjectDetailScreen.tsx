@@ -54,6 +54,7 @@ import ProjectTasksTab from "@/features/projects/detail/ProjectTasksTab";
 import { useProjectMutations } from "@/features/projects/hooks/useProjectMutations";
 import { ProjectStatusBadge, getLateDays } from "@/features/projects/list/ProjectCard";
 import { useProjectActions } from "@/features/projects/list/useProjectActions";
+import { getProjectEditLockTip } from "@/features/projects/utils/projectUtils";
 import { getTasks } from "@/features/tasks/api/tasks";
 
 import { useIsClient } from "@/hooks/useIsClient";
@@ -228,8 +229,14 @@ function DetailBody({ projectId }: { projectId: number }) {
             </Button>
           )}
           {/* 완료한 프로젝트는 읽기만 · 수정 버튼 없음 (보드 ST-W-07) */}
+          {/* 보류는 흐림 + 툴팁 「보류 중인 프로젝트에서는 고칠 수 없어요」 (CHANGES-1201 M-19 · 보드 03 보류) */}
           {isDone ? null : (
-            <Button variant="secondary" size="sm" onClick={() => setIsEditOpen(true)}>
+            <Button
+              variant="secondary"
+              size="sm"
+              lockedTip={getProjectEditLockTip(project)}
+              onClick={() => setIsEditOpen(true)}
+            >
               <Pencil size={16} aria-hidden />
               수정
             </Button>
