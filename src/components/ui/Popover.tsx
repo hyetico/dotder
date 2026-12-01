@@ -65,6 +65,11 @@ type PopoverProps = {
   gap?: 4 | 6 | 8;
   /** 모바일 시트에서 줄을 좌우 8씩 넓힌다 (보드 M 01-j). ⋯ 메뉴 시트는 넓히지 않는다 (보드 M 03-e) */
   sheetBleed?: boolean;
+  /**
+   * 모바일에서도 바텀시트 대신 칸 아래 팝오버로 띄운다. 폼 안 고르기 칸(프로젝트 등)은 칸 바로 아래에 연다
+   * (CHANGES-1201 M-17 · Components 「검색이 있는 목록은 태블릿 · 모바일도 같은 팝오버」)
+   */
+  isInlineOnMobile?: boolean;
   children: ReactNode;
 };
 
@@ -99,11 +104,12 @@ export default function Popover({
   role = "dialog",
   gap = GAP,
   sheetBleed = true,
+  isInlineOnMobile = false,
   children,
 }: PopoverProps) {
   const isMobile = useIsMobile();
 
-  if (isMobile) {
+  if (isMobile && !isInlineOnMobile) {
     return (
       <Drawer isOpen={isOpen} onClose={onClose} title={title}>
         <div role={role} aria-label={title} className={cn("flex flex-col", sheetBleed && "-mx-2")}>

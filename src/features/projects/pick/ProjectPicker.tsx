@@ -91,6 +91,9 @@ export default function ProjectPicker({
         title="프로젝트"
         width="anchor"
         role="listbox"
+        // 칸 바로 아래 4 · 칸 폭 · 태블릿 · 모바일도 같은 팝오버 (CHANGES-1201 M-17 · 보드 09-c)
+        gap={4}
+        isInlineOnMobile
       >
         <div className="flex max-h-80 flex-col overflow-y-auto [&>*]:shrink-0">
           {projects.map((project) => (
