@@ -43,6 +43,8 @@ const DEFAULT_QUERY: ProjectListQuery = {
   keyword: "",
   sort: "updated",
   tags: [],
+  colors: [],
+  hideDone: false,
 };
 const NO_ACTIVITY_MAP: Record<number, ActivityDay[]> = {};
 
@@ -110,10 +112,6 @@ export default function ProjectListScreen({ scope }: { scope: ProjectListScope }
     const row = listRef.current?.querySelectorAll<HTMLElement>("[data-list-row]")[index];
     row?.querySelector<HTMLElement>("a, button")?.focus();
   }, [limit]);
-  const allTags = useMemo(
-    () => [...new Set(projects.flatMap((project) => project.tags))],
-    [projects],
-  );
   const subtitle = `${counts.all}개 중 ${counts.IN_PROGRESS}개 진행 중`;
   // 「15개 중 2개 진행 중 · 3개 지연」 — 지연 0이면 뒤 없음. 웹 제목 · 태블릿 · 모바일 헤더가 같은 문구 (보드 PR-LW-01 · PR-LT-01 · PR-LM-01)
   const summary = useMemo(
@@ -192,7 +190,7 @@ export default function ProjectListScreen({ scope }: { scope: ProjectListScope }
                 counts={counts}
                 view={view}
                 onViewChange={setView}
-                allTags={allTags}
+                projects={scoped}
                 resultCount={visible.length}
                 disabled={isEmpty}
               />

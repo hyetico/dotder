@@ -1,11 +1,10 @@
 "use client";
 
-import { useId, type ReactNode, type Ref } from "react";
+import { type ReactNode, type Ref } from "react";
 
 import Button from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 import { Funnel, SlidersHorizontal } from "@/components/ui/icon";
-import Switch from "@/components/ui/Switch";
 import { useIsCompact } from "@/components/ui/useLayer";
 
 import { cn } from "@/lib/cn";
@@ -131,62 +130,6 @@ export function AppliedFilters({
       ))}
       <Button variant="ghost" size="xs" onClick={onReset}>
         필터 초기화
-      </Button>
-    </div>
-  );
-}
-
-/**
- * 필터 팝오버의 스위치 줄 (보드 PR-LW-01p 「마감 지남만 3」). 40 · 이름 → 오른쪽 개수(12 --t3) → 스위치.
- *
- * @example
- * <FilterSwitchRow label="마감 지남만" count={3} checked={lateOnly} onChange={setLateOnly} />
- */
-export function FilterSwitchRow({
-  label,
-  count,
-  checked,
-  onChange,
-}: {
-  label: string;
-  /** 켜면 남는 개수 */
-  count?: number;
-  checked: boolean;
-  onChange: (checked: boolean) => void;
-}) {
-  const labelId = useId();
-
-  return (
-    <div className="flex min-h-10 items-center gap-2.5 px-2 text-sm max-md:min-h-13">
-      <span id={labelId} className="flex-1">
-        {label}
-      </span>
-      {count != null ? (
-        <span className="text-xs text-[var(--t3)] tabular-nums">{count}</span>
-      ) : null}
-      <Switch checked={checked} onChange={onChange} labelledBy={labelId} />
-    </div>
-  );
-}
-
-/**
- * 필터 팝오버 맨 아래 줄 (보드 PR-LW-01p · 09f · 10c): 왼쪽 「결과 n개」 · 오른쪽 [초기화].
- *
- * @example
- * <FilterFooter resultCount={9} onReset={reset} />
- */
-export function FilterFooter({
-  resultCount,
-  onReset,
-}: {
-  resultCount: number;
-  onReset: () => void;
-}) {
-  return (
-    <div className="flex items-center gap-2 px-1.5 py-1">
-      <span className="flex-1 text-xs text-[var(--t3)]">결과 {resultCount}개</span>
-      <Button variant="ghost" size="xs" onClick={onReset}>
-        초기화
       </Button>
     </div>
   );

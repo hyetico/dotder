@@ -5,10 +5,11 @@ import { Fragment, useId, useRef, useState, type ReactNode } from "react";
 import AddedLabel from "@/components/ui/AddedLabel";
 import Badge from "@/components/ui/Badge";
 import { badgeDotClassName } from "@/components/ui/Badge";
+import BottomSheet from "@/components/ui/BottomSheet";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import Checkbox from "@/components/ui/Checkbox";
-import { Chip, Tag } from "@/components/ui/Chip";
+import { Chip, PickChip, Tag } from "@/components/ui/Chip";
 import Coachmark from "@/components/ui/Coachmark";
 import ColorSwatches from "@/components/ui/ColorSwatches";
 import { DeleteConfirmDialog, DiscardConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -16,6 +17,7 @@ import DateField from "@/components/ui/DateField";
 import Drawer from "@/components/ui/Drawer";
 import EmptyState from "@/components/ui/EmptyState";
 import Field from "@/components/ui/Field";
+import { FilterPanel, ViewPanel, ViewRow, ViewSwitchRow } from "@/components/ui/FilterPanel";
 import FolderCard, { FolderAddCard } from "@/components/ui/FolderCard";
 import GoalMosaic from "@/components/ui/GoalMosaic";
 import {
@@ -23,19 +25,15 @@ import {
   CircleAlert,
   CirclePause,
   ChevronDown,
+  Flag,
   Folder,
   LayoutGrid,
   ListChecks,
   Plus,
+  Search,
 } from "@/components/ui/icon";
 import Kbd from "@/components/ui/Kbd";
-import {
-  AppliedFilters,
-  FilterButton,
-  FilterFooter,
-  FilterSwitchRow,
-  ViewButton,
-} from "@/components/ui/ListToolbar";
+import { AppliedFilters, FilterButton, ViewButton } from "@/components/ui/ListToolbar";
 import { MenuItem, MenuSeparator, MoreMenu, PickRow } from "@/components/ui/Menu";
 import Modal from "@/components/ui/Modal";
 import Mosaic from "@/components/ui/Mosaic";
@@ -43,6 +41,7 @@ import NoticeBand from "@/components/ui/NoticeBand";
 import PageTitle from "@/components/ui/PageTitle";
 import PeriodFields from "@/components/ui/PeriodFields";
 import PillGroup from "@/components/ui/PillGroup";
+import Pin from "@/components/ui/Pin";
 import Popover from "@/components/ui/Popover";
 import ProjectMarker from "@/components/ui/ProjectMarker";
 import QuickAddInput from "@/components/ui/QuickAddInput";
@@ -103,6 +102,7 @@ function Gallery() {
   const [seg, setSeg] = useState("all");
   const [view, setView] = useState("card");
   const [late, setLate] = useState(false);
+  const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [color, setColor] = useState<ProjectColorKey>(DEFAULT_PROJECT_COLOR);
   const [tags, setTags] = useState(["기획", "개발", "디자인"]);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
@@ -336,16 +336,59 @@ function Gallery() {
           />
         </Section>
 
-        <Section id="toolbar" title="목록 막대 · [필터 n] · [보기] · 적용된 필터 칩 줄 (보드 10t2)">
+        <Section
+          id="toolbar"
+          title="도구 줄 · [필터 n] · [보기] (1023 이하 아이콘 36) · 칩 줄 · 필터 2단계 · 보기 (CHANGES-1201 M)"
+        >
           <div className="flex items-center gap-2">
             <FilterButton count={0} isOpen={false} onClick={() => setLate((value) => !value)} />
             <FilterButton count={late ? 1 : 0} isOpen={false} onClick={() => undefined} />
             <ViewButton isOpen={false} onClick={() => undefined} />
           </div>
-          <div className="w-70">
-            <FilterSwitchRow label="마감 지남만" count={3} checked={late} onChange={setLate} />
-            <FilterFooter resultCount={9} onReset={() => setLate(false)} />
+          <div className="w-70 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)]">
+            <FilterPanel
+              categories={[
+                {
+                  key: "priority",
+                  label: "우선순위",
+                  icon: <Flag size={16} aria-hidden />,
+                  options: [
+                    { value: "HIGH", label: "높음", count: 2 },
+                    { value: "LOW", label: "낮음", count: 1 },
+                  ],
+                  selected: late ? ["HIGH"] : [],
+                  onChange: (values) => setLate(values.length > 0),
+                },
+              ]}
+            />
           </div>
+          <div className="w-75 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)]">
+            <ViewPanel onReset={() => setLate(false)} isDefault={!late}>
+              <ViewRow label="정렬">
+                <Select
+                  size="sm"
+                  label="정렬"
+                  value="due"
+                  onChange={() => undefined}
+                  options={[{ value: "due", label: "마감일 빠른 순" }]}
+                />
+              </ViewRow>
+              <ViewSwitchRow label="완료 항목 숨기기" checked={late} onChange={setLate} />
+            </ViewPanel>
+          </div>
+          <Button onClick={() => setIsSheetOpen(true)}>바텀시트 열기</Button>
+          <BottomSheet
+            isOpen={isSheetOpen}
+            onClose={() => setIsSheetOpen(false)}
+            title="보기"
+            onReset={() => setLate(false)}
+            isResetDisabled={!late}
+            submitLabel="결과 9개 보기"
+          >
+            <ViewPanel onReset={() => setLate(false)} isDefault={!late}>
+              <ViewSwitchRow label="완료 항목 숨기기" checked={late} onChange={setLate} />
+            </ViewPanel>
+          </BottomSheet>
           <AppliedFilters
             items={[
               {
@@ -473,13 +516,22 @@ function Gallery() {
           </Popover>
         </Section>
 
-        <Section id="empty" title="빈 상태">
+        <Section id="empty" title="빈 상태 · 점선 · 판 안 흰 카드(결과 없음)">
           <EmptyState
             className="w-full"
             icon={<Folder size={24} />}
             title="프로젝트가 없어요"
             actions={<Button variant="primary">추가</Button>}
           />
+          <div className="w-full rounded-[var(--radius-lg)] bg-[var(--panel)] p-4">
+            <EmptyState
+              variant="card"
+              icon={<Search size={32} />}
+              title="조건에 맞는 태스크가 없어요"
+              text="우선순위 높음 조건으로 찾았어요."
+              actions={<Button size="sm">필터 초기화</Button>}
+            />
+          </div>
         </Section>
 
         <MoreSections />
@@ -701,6 +753,31 @@ function MoreSections() {
           />
           막힘 (보류)
         </span>
+        {(["todo", "doing", "done"] as const).map((state) => (
+          <span key={state} className="flex items-center gap-2 text-sm">
+            <Checkbox state={state} checked={state === "done"} onChange={() => undefined} />
+            상태 {state === "todo" ? "할 일" : state === "doing" ? "진행 중" : "완료"}
+          </span>
+        ))}
+      </Section>
+
+      <Section id="pickchip" title="고르기 칩 · 28 · 값 칩(× 지움) · 압정 (CHANGES-1201 L-2 · L-3)">
+        <PickChip
+          label="우선순위"
+          icon={<Flag size={14} aria-hidden />}
+          onClick={() => undefined}
+        />
+        <PickChip
+          label="우선순위"
+          icon={<Flag size={14} aria-hidden />}
+          valueLabel="높음"
+          onClick={() => undefined}
+          onClear={() => undefined}
+        />
+        <DateField variant="chip" label="마감일" value={due} onChange={setDue} />
+        <span className="relative inline-flex h-10 w-20 rounded-[var(--radius-md)] bg-[var(--surface)] shadow-[var(--shadow-soft)]">
+          <Pin className="absolute top-2 left-1/2 -translate-x-1/2" />
+        </span>
       </Section>
 
       <Section id="radio" title="라디오 점 · 해제 · 선택">
@@ -745,10 +822,17 @@ function MoreSections() {
         </div>
       </Section>
 
-      <Section id="select" title="선택 칸 · 입력칸 · 글자형">
+      <Section id="select" title="선택 칸 · 입력칸 · 작게 28 × 148 · 글자형">
         <div className="w-50">
           <Select label="우선순위" value={priority} onChange={setPriority} options={priorities} />
         </div>
+        <Select
+          size="sm"
+          label="우선순위"
+          value={priority}
+          onChange={setPriority}
+          options={priorities}
+        />
         <Select
           variant="text"
           label="우선순위"

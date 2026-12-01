@@ -8,13 +8,13 @@ import type { ProjectListItem, ProjectStatus } from "@/features/projects/types/p
  */
 export type ProjectStatusFilter = "all" | ProjectStatus | "DELAYED";
 
-/** 정렬 (보드 01-j): 최근 수정순 · 마감 빠른순 · 이름순 */
+/** 정렬 (보드 01-j · CHANGES-1201 M-2 띄어쓰기): 최근 수정 순 · 마감일 빠른 순 · 이름 순 */
 export type ProjectSort = "updated" | "due" | "name";
 
 export const PROJECT_SORT_LABEL: Record<ProjectSort, string> = {
-  updated: "최근 수정순",
-  due: "마감 빠른순",
-  name: "이름순",
+  updated: "최근 수정 순",
+  due: "마감일 빠른 순",
+  name: "이름 순",
 };
 
 export const PROJECT_STATUS_OPTIONS: { value: ProjectStatusFilter; label: string }[] = [
@@ -33,8 +33,12 @@ export type ProjectListQuery = {
   /** 검색어 (이름 · 설명) */
   keyword: string;
   sort: ProjectSort;
-  /** 태그 (모바일 필터 시트). 비면 모두 */
+  /** 태그. 비면 모두 */
   tags: string[];
+  /** 프로젝트 색 (필터 「색」 · CHANGES-1201 M-2). 비면 모두 */
+  colors: string[];
+  /** 완료 항목 숨기기 (보기) */
+  hideDone: boolean;
 };
 
 /** 진행 중인데 마감이 지난 프로젝트 (보드 「마감 지남」 · 「마감 지남만」 숫자) */
@@ -73,7 +77,7 @@ function matchesStatus(project: ProjectListItem, status: ProjectStatusFilter) {
 }
 
 /**
- * 상태 · 마감 지남만 · 검색어 · 태그로 거르고 정렬한다.
+ * 상태 · 마감 지남만 · 검색어 · 태그 · 색 · 완료 숨기기로 거르고 정렬한다.
  *
  * 메인은 늘 맨 앞. 최근 수정순은 `updatedAt`(없으면 id가 큰 것)이 앞, 마감 빠른순은 마감이 없으면 맨 뒤.
  */
@@ -87,7 +91,9 @@ export function selectProjects(projects: ProjectListItem[], query: ProjectListQu
       (!keyword ||
         project.name.toLowerCase().includes(keyword) ||
         project.description.toLowerCase().includes(keyword)) &&
-      (query.tags.length === 0 || query.tags.some((tag) => project.tags.includes(tag))),
+      (query.tags.length === 0 || query.tags.some((tag) => project.tags.includes(tag))) &&
+      (query.colors.length === 0 || query.colors.includes(project.color)) &&
+      (!query.hideDone || project.status !== "DONE"),
   );
 
   return [...filtered].sort((a, b) => {

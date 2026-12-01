@@ -9,9 +9,9 @@ export type GoalStatusFilter = "all" | GoalStatus;
 export type GoalSort = "due" | "name" | "updated";
 
 export const GOAL_SORT_LABEL: Record<GoalSort, string> = {
-  due: "마감일순",
-  name: "이름순",
-  updated: "최근 수정순",
+  due: "마감일 빠른 순",
+  name: "이름 순",
+  updated: "최근 수정 순",
 };
 
 /** 목표 상태 → 모자이크 색 갈래 (CHANGES-1201 H-2: 계획 회색 · 진행 중 파랑 · 완료 초록) */
