@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/icon";
 import { MenuItem, MenuSeparator, MoreMenu } from "@/components/ui/Menu";
 import { collapseClassName, useDelayedComplete } from "@/components/ui/useDelayedComplete";
+import { useIsCompact } from "@/components/ui/useLayer";
 
 import { formatMonthDot, getTaskLateDays } from "@/features/projects/detail/projectOverviewModel";
 import {
@@ -207,9 +208,12 @@ const goalName = (goals: Goal[], task: Task) =>
  * 열: 상태 파스텔 바탕 · 모서리 16 · 안쪽 22 / 16 / 16 · 위 가운데 클립 72 × 12(반쯤 걸침) · 카드 사이 10.
  * 머리: 이름 16/24 600 + 개수 12 + [＋] 28, 아래 상태 색 25% 선. 완료 열은 [＋] · 「태스크 추가」 없음.
  * 카드: 테두리 없음 + 옅은 그림자 · 끌어서 다른 칸으로 옮긴다. 완료 칸은 2개만 보이고 「완료 N개 더 보기」.
+ * 태블릿 · 모바일: 판을 세로로 쌓고 완료 판은 접힘이 기본 (CHANGES-1201 M-6 · 보드 PR-LT-05 · PR-LM-05).
  */
 export function TaskBoardView({ tasks, goals, today, ...handlers }: TaskViewProps) {
+  const isCompact = useIsCompact();
   const [showAllDone, setShowAllDone] = useState(false);
+  const [isDoneOpen, setIsDoneOpen] = useState(false);
   const [dragOver, setDragOver] = useState<TaskStatus | null>(null);
 
   const drop = (event: DragEvent, status: TaskStatus) => {
@@ -223,10 +227,15 @@ export function TaskBoardView({ tasks, goals, today, ...handlers }: TaskViewProp
   };
 
   return (
-    <div className="grid items-start gap-4 md:grid-cols-3">
+    <div className="grid items-start gap-4 lg:grid-cols-3">
       {TASK_STATUS_ORDER.map((status) => {
         const all = tasks.filter((task) => task.status === status);
-        const shown = status === "DONE" && !showAllDone ? all.slice(0, 2) : all;
+        const isFolded = isCompact && status === "DONE" && !isDoneOpen;
+        const shown = isFolded
+          ? []
+          : status === "DONE" && !showAllDone && !isCompact
+            ? all.slice(0, 2)
+            : all;
 
         return (
           <section
@@ -239,7 +248,8 @@ export function TaskBoardView({ tasks, goals, today, ...handlers }: TaskViewProp
             onDragLeave={() => setDragOver(null)}
             onDrop={(event) => drop(event, status)}
             className={cn(
-              "relative mt-2 flex min-h-30 flex-col gap-2.5 rounded-[var(--radius-lg)] px-4 pt-5.5 pb-4 shadow-[var(--shadow-col)]",
+              "relative mt-2 flex flex-col gap-2.5 rounded-[var(--radius-lg)] px-4 pt-5.5 pb-4 shadow-[var(--shadow-col)]",
+              !isFolded && "min-h-30",
               COLUMN_TONE[status].box,
               dragOver === status && "shadow-[inset_0_0_0_2px_var(--primary)]",
             )}
@@ -253,10 +263,36 @@ export function TaskBoardView({ tasks, goals, today, ...handlers }: TaskViewProp
               )}
             />
             {/* 머리 줄 높이 28은 [＋]가 없는 완료 열도 같게 (카드 시작선 맞춤) */}
-            <div className={cn("border-b pb-3", COLUMN_TONE[status].head)}>
+            <div className={cn(!isFolded && "border-b pb-3", COLUMN_TONE[status].head)}>
               <div className="flex min-h-7 items-center gap-2">
-                <h3 className="text-base leading-6 font-semibold">{TASK_STATUS_LABEL[status]}</h3>
-                <span className="text-xs tabular-nums opacity-70">{all.length}</span>
+                {isCompact && status === "DONE" ? (
+                  <button
+                    type="button"
+                    aria-expanded={isDoneOpen}
+                    onClick={() => setIsDoneOpen((value) => !value)}
+                    className="kit-focus flex min-w-0 cursor-pointer items-center gap-2 rounded-[var(--radius-xs)]"
+                  >
+                    {isDoneOpen ? (
+                      <ChevronDown size={16} aria-hidden className="opacity-70" />
+                    ) : (
+                      <ChevronRight size={16} aria-hidden className="opacity-70" />
+                    )}
+                    <h3 className="text-base leading-6 font-semibold">
+                      {TASK_STATUS_LABEL[status]}
+                    </h3>
+                    <span className="text-xs tabular-nums opacity-70">
+                      {all.length}
+                      {isDoneOpen ? "" : " · 접힘"}
+                    </span>
+                  </button>
+                ) : (
+                  <>
+                    <h3 className="text-base leading-6 font-semibold">
+                      {TASK_STATUS_LABEL[status]}
+                    </h3>
+                    <span className="text-xs tabular-nums opacity-70">{all.length}</span>
+                  </>
+                )}
                 <span className="flex-1" />
                 {status === "DONE" ? null : (
                   <HeadAddButton
@@ -335,7 +371,7 @@ export function TaskBoardView({ tasks, goals, today, ...handlers }: TaskViewProp
                 </Card>
               );
             })}
-            {status === "DONE" && all.length > 2 ? (
+            {status === "DONE" && all.length > 2 && !isCompact ? (
               <Button variant="ghost" size="sm" onClick={() => setShowAllDone((open) => !open)}>
                 {showAllDone ? "접기" : `완료 ${all.length - 2}개 더 보기`}
               </Button>
@@ -652,6 +688,10 @@ function TaskCardRow({
                 {projectDot}
                 <span className="truncate">{project.name}</span>
               </span>
+            ) : null}
+            {/* 프로젝트 태스크 탭(05l): 프로젝트 칸 대신 목표 (CHANGES-1201 M-6) */}
+            {!showProject && goal ? (
+              <span className="truncate text-xs text-[var(--t3)] xl:hidden">{goal}</span>
             ) : null}
           </span>
           {showProject ? (

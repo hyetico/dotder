@@ -4,9 +4,7 @@ import { useRef, useState } from "react";
 
 import { useQueryClient } from "@tanstack/react-query";
 
-import { badgeDotClassName } from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
-import EmptyState from "@/components/ui/EmptyState";
 import {
   FilterPanel,
   ToolLayer,
@@ -20,7 +18,6 @@ import {
   ChartNoAxesColumnIncreasing,
   ChevronLeft,
   ChevronRight,
-  ListChecks,
   Plus,
   Target,
 } from "@/components/ui/icon";
@@ -30,7 +27,6 @@ import {
   ViewButton,
   type AppliedFilter,
 } from "@/components/ui/ListToolbar";
-import PillGroup from "@/components/ui/PillGroup";
 import Select from "@/components/ui/Select";
 import { useToast } from "@/components/ui/Toast";
 import { useIsCompact } from "@/components/ui/useLayer";
@@ -50,16 +46,12 @@ import {
   TASK_BUCKETS,
   TASK_PRIORITY_LABEL,
   TASK_PRIORITY_ORDER,
-  TASK_STATUS_LABEL,
-  TASK_STATUS_ORDER,
-  TASK_STATUS_TONE,
   getTaskBucket,
 } from "@/features/tasks/taskModel";
 import {
   TaskBoardView,
   TaskCalendarView,
   TaskListView,
-  TaskRow,
   type TaskGroupBy,
   type TaskViewHandlers,
 } from "@/features/tasks/views/TaskViews";
@@ -111,7 +103,7 @@ const byDue = (a: Task, b: Task) => (a.dueDate || "9999").localeCompare(b.dueDat
 /**
  * 상세 태스크 탭 (보드 05 · 05-a ~ 05-d · 06 · CHANGES-1201 L · M).
  * 웹: (목록이면 빠른 추가 카드) → 도구 줄(왼쪽 비움 · 캘린더는 달 이동 / 오른쪽 [필터 n] [보기] [+ 추가]) → 칩 줄 → 보드 · 목록 · 캘린더.
- * 태블릿 · 모바일: 도구 줄(아이콘 36 [필터] [보기]) → 상태 알약 → 태스크 줄(모양 그대로 · M-4).
+ * 태블릿 · 모바일도 같은 도구 줄(아이콘 36 [필터] [보기] · [+ 추가]는 헤더) · 보기 방식은 「보기」 안 (M-6). 보드는 판을 세로로 쌓는다.
  */
 export default function ProjectTasksTab({ project, goals, tasks, today }: ProjectTasksTabProps) {
   const toast = useToast();
@@ -122,7 +114,6 @@ export default function ProjectTasksTab({ project, goals, tasks, today }: Projec
   const [view, setView] = useState<TaskView>("board");
   const [groupBy, setGroupBy] = useState<TaskGroupBy>("due");
   const [hideDone, setHideDone] = useState(false);
-  const [compactStatus, setCompactStatus] = useState<TaskStatus>("IN_PROGRESS");
   const [goalIds, setGoalIds] = useState<string[]>([]);
   const [priorities, setPriorities] = useState<string[]>([]);
   const [dues, setDues] = useState<string[]>([]);
@@ -212,10 +203,9 @@ export default function ProjectTasksTab({ project, goals, tasks, today }: Projec
   };
   // 이 프로젝트에 태스크가 0개면 거를 것이 없다: 도구 줄을 못 누르게 하고 조건 · 보기는 기본값으로 ([+ 추가]는 살아 있음)
   const isEmpty = tasks.length === 0;
-  if (isEmpty && (isFiltered || !isViewDefault || compactStatus !== "IN_PROGRESS" || panel)) {
+  if (isEmpty && (isFiltered || !isViewDefault || panel)) {
     resetFilters();
     resetView();
-    setCompactStatus("IN_PROGRESS");
     setPanel(null);
   }
   const refresh = () => queryClient.invalidateQueries({ queryKey: projectQueryKeys.all });
@@ -279,7 +269,7 @@ export default function ProjectTasksTab({ project, goals, tasks, today }: Projec
 
   const toolbar = (
     <div className="flex items-center gap-2">
-      {view === "calendar" && !isCompact ? (
+      {view === "calendar" ? (
         <div className="flex items-center gap-2">
           <strong className="text-base">
             {Number(month.slice(0, 4))}년 {Number(month.slice(5))}월
@@ -336,86 +326,37 @@ export default function ProjectTasksTab({ project, goals, tasks, today }: Projec
 
   return (
     <>
-      {isCompact ? (
-        /* 태블릿 · 모바일 (보드 T · M 05): 도구 줄 → 상태 알약 → 태스크 줄 */
-        <div className="flex flex-col gap-3">
-          {toolbar}
-          <AppliedFilters items={applied} onReset={resetFilters} />
-          <PillGroup
-            label="태스크 상태"
-            value={compactStatus}
-            onChange={setCompactStatus}
-            disabled={isEmpty}
-            items={TASK_STATUS_ORDER.filter((status) => !hideDone || status !== "DONE").map(
-              (status) => ({
-                value: status,
-                label: TASK_STATUS_LABEL[status],
-                dotClassName: badgeDotClassName[TASK_STATUS_TONE[status]],
-                count: visible.filter((task) => task.status === status).length,
-              }),
-            )}
+      {/* 웹 · 태블릿 · 모바일 같은 규칙 (보드 05 · 05l · 06 · CHANGES-1201 M-6): 도구 줄 → 칩 줄 → 보드 · 목록 · 캘린더 */}
+      <div className="flex flex-col gap-6 max-lg:gap-3">
+        {view === "list" && !isCompact ? (
+          <TaskQuickAdd fixedProject={project} lockedTip={addLockTip} onAdd={quickAdd} />
+        ) : null}
+        {toolbar}
+        <AppliedFilters items={applied} onReset={resetFilters} />
+        {view === "board" ? (
+          <TaskBoardView tasks={shownTasks} goals={goals} today={today} {...handlers} />
+        ) : view === "list" ? (
+          <TaskListView
+            tasks={visible}
+            goals={goals}
+            today={today}
+            groupBy={groupBy}
+            hideDone={hideDone}
+            isFiltered={isFiltered}
+            filterSummary={applied.map((item) => item.name).join(" · ")}
+            onResetFilters={resetFilters}
+            {...handlers}
           />
-          {isEmpty ? (
-            <EmptyState
-              icon={<ListChecks size={24} />}
-              title="아직 태스크가 없어요"
-              actions={
-                <Button variant="primary" lockedTip={addLockTip} onClick={() => setAddPreset({})}>
-                  <Plus size={16} aria-hidden />
-                  태스크 추가
-                </Button>
-              }
-            />
-          ) : null}
-          {/* 목록 줄은 지금 모양 그대로 (CHANGES-1201 M-4) */}
-          <ul>
-            {shownTasks
-              .filter((task) => task.status === compactStatus)
-              .map((task) => (
-                <TaskRow
-                  key={task.id}
-                  task={task}
-                  goals={goals}
-                  today={today}
-                  showProject={false}
-                  {...handlers}
-                />
-              ))}
-          </ul>
-        </div>
-      ) : (
-        /* 웹 (보드 05 · 06) */
-        <div className="flex flex-col gap-6">
-          {view === "list" ? (
-            <TaskQuickAdd fixedProject={project} lockedTip={addLockTip} onAdd={quickAdd} />
-          ) : null}
-          {toolbar}
-          <AppliedFilters items={applied} onReset={resetFilters} />
-          {view === "board" ? (
-            <TaskBoardView tasks={shownTasks} goals={goals} today={today} {...handlers} />
-          ) : view === "list" ? (
-            <TaskListView
-              tasks={visible}
-              goals={goals}
-              today={today}
-              groupBy={groupBy}
-              hideDone={hideDone}
-              isFiltered={isFiltered}
-              filterSummary={applied.map((item) => item.name).join(" · ")}
-              onResetFilters={resetFilters}
-              {...handlers}
-            />
-          ) : (
-            <TaskCalendarView
-              tasks={shownTasks}
-              goals={goals}
-              today={today}
-              month={month}
-              {...handlers}
-            />
-          )}
-        </div>
-      )}
+        ) : (
+          <TaskCalendarView
+            tasks={shownTasks}
+            goals={goals}
+            today={today}
+            month={month}
+            {...handlers}
+          />
+        )}
+      </div>
 
       <ToolLayer
         isOpen={panel === "filter"}
@@ -440,19 +381,16 @@ export default function ProjectTasksTab({ project, goals, tasks, today }: Projec
         isResetDisabled={isViewDefault}
       >
         <ViewPanel onReset={resetView} isDefault={isViewDefault}>
-          {/* 태블릿 · 모바일은 늘 상태 알약 + 줄이라 보기 방식 · 묶기가 없다 */}
-          {isCompact ? null : (
-            <ViewRow label="보기 방식">
-              <Select
-                size="sm"
-                label="보기 방식"
-                value={view}
-                onChange={setView}
-                options={VIEW_OPTIONS}
-              />
-            </ViewRow>
-          )}
-          {!isCompact && view === "list" ? (
+          <ViewRow label="보기 방식">
+            <Select
+              size="sm"
+              label="보기 방식"
+              value={view}
+              onChange={setView}
+              options={VIEW_OPTIONS}
+            />
+          </ViewRow>
+          {view === "list" ? (
             <ViewRow label="묶기">
               <Select
                 size="sm"
