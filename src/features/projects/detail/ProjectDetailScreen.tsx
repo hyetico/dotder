@@ -164,6 +164,25 @@ function DetailBody({ projectId }: { projectId: number }) {
   // 개요 · 목표 탭은 프로젝트 상태에 맞춘 목표 · 태스크 상태로 보여 준다 (CHANGES-1201 M-23)
   const shown = alignToProjectStatus(project.status, goals, tasks);
   const isDone = project.status === "DONE";
+  // 제목 위: 메인이면 왕관 14(프로젝트 색) + 글자만 「메인 프로젝트」 배지, 아니면 색 점 (CHANGES-1201 M-20)
+  const mainMark = project.isMain ? (
+    <>
+      <span
+        title="메인 프로젝트"
+        className="inline-flex shrink-0"
+        style={{ color: projectColorVar(project.color) }}
+      >
+        <Crown size={14} aria-hidden />
+      </span>
+      <Badge>메인 프로젝트</Badge>
+    </>
+  ) : (
+    <span
+      aria-hidden
+      className="size-2.5 shrink-0 rounded-full"
+      style={{ background: projectColorVar(project.color) }}
+    />
+  );
   const isFavorite = isClient && favoriteIds.includes(project.id);
   const tabHref = (key: ProjectDetailTab) =>
     key === "overview" ? pathname : `${pathname}?tab=${key}`;
@@ -269,17 +288,7 @@ function DetailBody({ projectId }: { projectId: number }) {
       {/* 웹 머리 (보드 03): 사이 8 */}
       <header className="flex flex-col gap-2 max-lg:hidden">
         <div className="flex items-center gap-2">
-          <span
-            aria-hidden
-            className="size-2.5 shrink-0 rounded-full"
-            style={{ background: projectColorVar(project.color) }}
-          />
-          {project.isMain ? (
-            <Badge>
-              <Crown size={12} aria-hidden />
-              메인 프로젝트
-            </Badge>
-          ) : null}
+          {mainMark}
           <ProjectStatusBadge project={project} />
         </div>
         <PageTitle>{project.name}</PageTitle>
@@ -314,6 +323,7 @@ function DetailBody({ projectId }: { projectId: number }) {
       {/* 다른 탭에서는 배지 · 기간 줄 없이 탭부터 (보드 T · M 04) */}
       <div className={cn("flex flex-col gap-3 lg:hidden", tab !== "overview" && "hidden")}>
         <div className="flex items-center gap-1.5">
+          {project.isMain ? mainMark : null}
           <ProjectStatusBadge project={project} />
         </div>
         <span className="text-xs text-[var(--t3)]">

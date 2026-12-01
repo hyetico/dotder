@@ -37,17 +37,22 @@ export default function NoticeBand({ tone, icon, title, children, action }: Noti
     <div
       role="status"
       className={cn(
-        "flex items-center gap-3 rounded-[var(--radius-md)] border py-3 pr-3 pl-4 text-sm",
+        // 모바일: 글 아래 버튼을 폭 전체 40으로 (CHANGES-1201 M-20 · 보드 M 03 보류 · 지연)
+        "flex items-center gap-3 rounded-[var(--radius-md)] border py-3 pr-3 pl-4 text-sm max-md:flex-col max-md:items-stretch max-md:gap-2.5 max-md:px-3.5",
         toneClassName[tone],
       )}
     >
-      <span aria-hidden className="inline-flex shrink-0">
-        {icon}
+      <span className="flex min-w-0 flex-1 items-center gap-3 max-md:items-start max-md:gap-2.5">
+        <span aria-hidden className="inline-flex shrink-0 max-md:mt-px">
+          {icon}
+        </span>
+        <span className="min-w-0 flex-1">
+          <b className="font-semibold">{title}</b> {children}
+        </span>
       </span>
-      <span className="min-w-0 flex-1">
-        <b className="font-semibold">{title}</b> {children}
-      </span>
-      {action ? <span className="shrink-0">{action}</span> : null}
+      {action ? (
+        <span className="flex shrink-0 max-md:[&>*]:h-10 max-md:[&>*]:flex-1">{action}</span>
+      ) : null}
     </div>
   );
 }
