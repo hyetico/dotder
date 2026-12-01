@@ -21,19 +21,27 @@ import { cn } from "@/lib/cn";
 import type { Memo } from "@/features/memos/types/memo";
 
 /**
- * 메모 쓰는 칸 (보드 T · M 07 · T · M 11). 카드 안 글 칸 + 오른쪽 [저장] xs, ⌘/Ctrl+Enter로도 저장.
+ * 메모 쓰는 카드 (보드 07 · 11 · T · M 07 · T · M 11 · CHANGES-1201 M-13). 쓰기 칸 + 오른쪽 아래 [저장], ⌘/Ctrl+Enter로도 저장.
+ * wide = 웹(16 · 쓰기 칸 64 · [저장] sm) · compact = 태블릿 · 모바일(12 / 14 · 한 줄 · [저장] xs). 막히면 흐림 + 툴팁.
+ *
+ * @example
+ * <MemoComposer size="wide" placeholder="메모 입력" onSave={save} />
  */
 export function MemoComposer({
   onSave,
   placeholder,
   lockedTip,
+  size = "compact",
 }: {
   onSave: (title: string) => Promise<unknown>;
   placeholder: string;
-  /** 메모를 더할 수 없는 까닭 (완료 프로젝트). 넘기면 쓰는 칸 · [저장]이 막힌다 */
+  /** 메모를 더할 수 없는 까닭 (지연 · 보류 · 완료 프로젝트). 넘기면 쓰는 칸 · [저장]이 막힌다 */
   lockedTip?: string;
+  /** wide는 웹에서만 · compact는 태블릿 · 모바일에서만 보인다 */
+  size?: "wide" | "compact";
 }) {
   const [text, setText] = useState("");
+  const isWide = size === "wide";
   const save = () => {
     const title = text.trim();
     if (!title) {
@@ -43,12 +51,21 @@ export function MemoComposer({
   };
 
   return (
-    <Card field className="flex flex-col gap-2 px-3.5 py-3 lg:hidden">
+    <Card
+      field
+      data-tip={lockedTip}
+      aria-disabled={lockedTip ? true : undefined}
+      className={cn(
+        "flex flex-col",
+        isWide ? "gap-3 p-4 max-lg:hidden" : "gap-2 px-3.5 py-3 lg:hidden",
+        lockedTip && "opacity-40",
+      )}
+    >
       <textarea
         data-quick-input="memo"
         value={text}
         rows={1}
-        aria-label="메모 적기"
+        aria-label="메모 입력"
         placeholder={placeholder}
         disabled={Boolean(lockedTip)}
         onChange={(event) => setText(event.target.value)}
@@ -58,12 +75,15 @@ export function MemoComposer({
             save();
           }
         }}
-        className="kit-input min-h-5.5 resize-none bg-transparent text-sm leading-5.5 outline-none placeholder:text-[var(--t3)]"
+        className={cn(
+          "kit-input resize-none bg-transparent text-sm leading-5.5 outline-none placeholder:text-[var(--t3)] disabled:cursor-not-allowed",
+          isWide ? "min-h-16" : "min-h-5.5",
+        )}
       />
       <div className="flex justify-end">
         <Button
           variant="primary"
-          size="xs"
+          size={isWide ? "sm" : "xs"}
           disabled={!text.trim()}
           lockedTip={lockedTip}
           onClick={save}

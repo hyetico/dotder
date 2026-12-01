@@ -6,14 +6,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { usePageMeta } from "@/components/shell/PageMeta";
 import Button from "@/components/ui/Button";
-import Card from "@/components/ui/Card";
 import EmptyState from "@/components/ui/EmptyState";
 import { Inbox, Search } from "@/components/ui/icon";
 import PageTitle from "@/components/ui/PageTitle";
 import SearchField from "@/components/ui/SearchField";
 import { useToast } from "@/components/ui/Toast";
 
-import { BUTTON_LABEL, TOAST_TEXT } from "@/content/ui";
+import { TOAST_TEXT } from "@/content/ui";
 import { createMemo, getMemos } from "@/features/memos/api/memos";
 import { MemoCard, MemoComposer } from "@/features/memos/list/MemoParts";
 
@@ -30,7 +29,6 @@ const PAGE_SIZE = 8;
 export default function MemosScreen() {
   const toast = useToast();
   const queryClient = useQueryClient();
-  const [text, setText] = useState("");
   const [query, setQuery] = useState("");
   const [shownCount, setShownCount] = useState(PAGE_SIZE);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -68,14 +66,6 @@ export default function MemosScreen() {
       .then(() => toast(TOAST_TEXT.saved))
       .catch(() => toast(TOAST_TEXT.saveFailed));
 
-  const saveComposer = () => {
-    const title = text.trim();
-    if (!title) {
-      return;
-    }
-    void save(title).then(() => setText(""));
-  };
-
   return (
     <div className="min-h-full bg-[var(--bg)]">
       <div className="mx-auto flex w-full max-w-320 flex-col gap-3 px-4 pt-6 pb-8 md:px-6 md:pt-8 lg:gap-6 lg:px-10 lg:pt-10 lg:pb-16">
@@ -83,31 +73,8 @@ export default function MemosScreen() {
           메모
         </PageTitle>
 
-        {/* 웹 쓰는 카드 (보드 11) */}
-        <Card field className="flex flex-col gap-3 p-4 max-lg:hidden">
-          <textarea
-            data-quick-input="memo"
-            value={text}
-            aria-label="메모 입력"
-            placeholder="메모 입력"
-            onChange={(event) => setText(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
-                event.preventDefault();
-                saveComposer();
-              }
-            }}
-            className="kit-input min-h-16 resize-none bg-transparent text-sm leading-5.5 outline-none placeholder:text-[var(--t3)]"
-          />
-          {/* 늘 보이던 「⌘ Enter」 표시는 뺐다 (L-3 · 키는 그대로 동작) */}
-          <div className="flex items-center gap-2">
-            <span className="flex-1" />
-            <Button variant="primary" size="sm" disabled={!text.trim()} onClick={saveComposer}>
-              {BUTTON_LABEL.save}
-            </Button>
-          </div>
-        </Card>
-        {/* 태블릿 · 모바일 쓰는 칸 (보드 T · M 11) */}
+        {/* 메모 쓰기 카드 (보드 11 · T · M 11 · CHANGES-1201 M-13) */}
+        <MemoComposer size="wide" placeholder="메모 입력" onSave={save} />
         <MemoComposer placeholder="메모 입력" onSave={save} />
 
         {/* 도구 줄 (M-1): 웹 검색 240 · 태블릿 · 모바일 검색 아이콘 36 → 누르면 검색 칸 */}

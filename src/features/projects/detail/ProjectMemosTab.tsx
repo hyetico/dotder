@@ -2,10 +2,8 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
-import Card from "@/components/ui/Card";
 import EmptyState from "@/components/ui/EmptyState";
 import { Inbox } from "@/components/ui/icon";
-import QuickAddInput from "@/components/ui/QuickAddInput";
 import { useToast } from "@/components/ui/Toast";
 
 import { QUICK_ADD_PLACEHOLDER, TOAST_TEXT } from "@/content/ui";
@@ -48,20 +46,13 @@ export default function ProjectMemosTab({ project, memos }: ProjectMemosTabProps
 
   return (
     <>
-      {/* 웹 (보드 07): 「+ 생각 적기」 한 줄 */}
-      <Card field className="flex items-center py-2 pr-2 pl-4 max-lg:hidden">
-        <QuickAddInput
-          variant="plain"
-          size="sm"
-          placeholder={QUICK_ADD_PLACEHOLDER.memo}
-          ariaLabel="메모 적기"
-          lockedTip={addLockTip}
-          onSubmit={(title) =>
-            void create.mutateAsync(title).catch(() => toast(TOAST_TEXT.saveFailed))
-          }
-        />
-      </Card>
-      {/* 태블릿 · 모바일 (보드 T · M 07): 쓰는 칸 + [저장] */}
+      {/* 메모 쓰기 카드 1종 (CHANGES-1201 M-13): 웹 · 태블릿 · 모바일 모두 메모 페이지(11)와 같은 카드 */}
+      <MemoComposer
+        size="wide"
+        placeholder={QUICK_ADD_PLACEHOLDER.memo}
+        lockedTip={addLockTip}
+        onSave={(title) => create.mutateAsync(title).catch(() => toast(TOAST_TEXT.saveFailed))}
+      />
       <MemoComposer
         placeholder={QUICK_ADD_PLACEHOLDER.memo}
         lockedTip={addLockTip}
