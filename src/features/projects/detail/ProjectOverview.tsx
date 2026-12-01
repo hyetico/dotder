@@ -12,6 +12,7 @@ import { TOAST_TEXT } from "@/content/ui";
 import { historyWideText } from "@/features/projects/detail/projectHistoryModel";
 import {
   formatMonthDot,
+  getHoldPastDays,
   getNextTasks,
   getTaskLateDays,
   makeDueFallbackLookup,
@@ -78,14 +79,22 @@ export default function ProjectOverview({
       )
       .map((task) => task.id),
   );
+  const holdPastDays = getHoldPastDays(project, today);
+  // 목표 수도 상태를 맞춘 목표로 센다 (완료 프로젝트 = 모두 완료 · M-23)
+  const shownProject = {
+    ...project,
+    completedGoals: goals.filter((goal) => goal.status === "COMPLETED").length,
+    totalGoals: goals.length,
+  };
 
   return (
     <>
       <ProjectProgressCard
-        project={project}
+        project={shownProject}
         tasks={tasks}
         lateTaskIds={lateTaskIds}
         lateDays={lateDays}
+        holdPastDays={holdPastDays}
       />
       <ProjectScheduleCard
         project={project}
@@ -93,6 +102,7 @@ export default function ProjectOverview({
         tasks={tasks}
         deadlineChanges={deadlineChanges}
         lateDays={lateDays}
+        holdPastDays={holdPastDays}
         today={today}
         historyHref={tabHref("history")}
       />

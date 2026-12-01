@@ -46,7 +46,10 @@ import ProjectGoalsTab from "@/features/projects/detail/ProjectGoalsTab";
 import ProjectHistoryTab from "@/features/projects/detail/ProjectHistoryTab";
 import ProjectMemosTab from "@/features/projects/detail/ProjectMemosTab";
 import ProjectOverview from "@/features/projects/detail/ProjectOverview";
-import { formatMonthDot } from "@/features/projects/detail/projectOverviewModel";
+import {
+  alignToProjectStatus,
+  formatMonthDot,
+} from "@/features/projects/detail/projectOverviewModel";
 import ProjectTasksTab from "@/features/projects/detail/ProjectTasksTab";
 import { useProjectMutations } from "@/features/projects/hooks/useProjectMutations";
 import { ProjectStatusBadge, getLateDays } from "@/features/projects/list/ProjectCard";
@@ -157,6 +160,8 @@ function DetailBody({ projectId }: { projectId: number }) {
 
   const today = toDateKey(new Date());
   const lateDays = getLateDays(project);
+  // 개요 · 목표 탭은 프로젝트 상태에 맞춘 목표 · 태스크 상태로 보여 준다 (CHANGES-1201 M-23)
+  const shown = alignToProjectStatus(project.status, goals, tasks);
   const isDone = project.status === "DONE";
   const isFavorite = isClient && favoriteIds.includes(project.id);
   const tabHref = (key: ProjectDetailTab) =>
@@ -366,8 +371,8 @@ function DetailBody({ projectId }: { projectId: number }) {
       {tab === "overview" ? (
         <ProjectOverview
           project={project}
-          goals={goals}
-          tasks={tasks}
+          goals={shown.goals}
+          tasks={shown.tasks}
           deadlineChanges={deadlineChanges}
           history={history}
           lateDays={lateDays}
@@ -377,7 +382,7 @@ function DetailBody({ projectId }: { projectId: number }) {
       ) : null}
 
       {tab === "goals" ? (
-        <ProjectGoalsTab project={project} goals={goals} tasks={tasks} today={today} />
+        <ProjectGoalsTab project={project} goals={shown.goals} tasks={shown.tasks} today={today} />
       ) : null}
       {tab === "tasks" ? (
         <ProjectTasksTab project={project} goals={goals} tasks={tasks} today={today} />

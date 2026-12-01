@@ -14,6 +14,8 @@ type ProjectProgressCardProps = {
   lateTaskIds: Set<number>;
   /** 프로젝트 지연 일수. 지연이 아니면 null */
   lateDays: number | null;
+  /** 보류 프로젝트가 마감을 넘긴 일수 (회색 「N일 지남」 · M-23). 아니면 null */
+  holdPastDays?: number | null;
 };
 
 const cardClassName =
@@ -29,6 +31,7 @@ export default function ProjectProgressCard({
   tasks,
   lateTaskIds,
   lateDays,
+  holdPastDays = null,
 }: ProjectProgressCardProps) {
   const done = tasks.filter((task) => task.status === "DONE").length;
   const late = tasks.filter((task) => lateTaskIds.has(task.id)).length;
@@ -115,7 +118,9 @@ export default function ProjectProgressCard({
               label="마감"
             >
               {lateDays != null ? (
-                <span className="text-[var(--bad)]">{lateDays}일 지남</span>
+                <span className="text-[var(--bad)]">{lateDays}일 지연</span>
+              ) : holdPastDays != null ? (
+                <span className="font-semibold text-[var(--t3)]">{holdPastDays}일 지남</span>
               ) : project.endDate ? (
                 formatDate(project.endDate)
               ) : (

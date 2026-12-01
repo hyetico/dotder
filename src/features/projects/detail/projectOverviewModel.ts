@@ -238,3 +238,42 @@ export function getNextTasks(tasks: Task[], limit: number) {
 export function formatMonthDot(value: string) {
   return value ? value.slice(5).replace("-", ".") : "";
 }
+
+/**
+ * 목표 · 태스크 상태를 프로젝트 상태에 맞춰 화면용으로 바꾼다 (CHANGES-1201 M-23 · 상세 개요 · 목표 탭 · 목표 상세).
+ *
+ * 계획 → 목표는 계획 · 태스크는 할 일(진행률 0% · 모자이크 회색 · 빈 상태 상자), 완료 → 모두 완료(100% · 모자이크 초록 · ✓).
+ * 진행 중 · 보류는 그대로. 저장된 값은 바꾸지 않는다.
+ *
+ * @example
+ * alignToProjectStatus("DONE", goals, tasks).tasks.every((task) => task.status === "DONE") // true
+ */
+export function alignToProjectStatus(projectStatus: ProjectStatus, goals: Goal[], tasks: Task[]) {
+  if (projectStatus === "PLANNED") {
+    return {
+      goals: goals.map((goal) => ({ ...goal, status: "NOT_STARTED" as const })),
+      tasks: tasks.map((task) => ({ ...task, status: "TODO" as const })),
+    };
+  }
+  if (projectStatus === "DONE") {
+    return {
+      goals: goals.map((goal) => ({ ...goal, status: "COMPLETED" as const })),
+      tasks: tasks.map((task) => ({ ...task, status: "DONE" as const })),
+    };
+  }
+  return { goals, tasks };
+}
+
+/**
+ * 보류 프로젝트가 마감을 넘긴 일수 (CHANGES-1201 M-23). 빨간 「지연」이 아니라 회색 「N일 지남」 · 마감 줄 회색으로 보여 준다.
+ *
+ * @param today - `YYYY-MM-DD`
+ * @returns 지난 일수. 보류가 아니거나 마감 전이면 null
+ */
+export function getHoldPastDays(project: Pick<Project, "status" | "endDate">, today: string) {
+  if (project.status !== "ON_HOLD" || !project.endDate || project.endDate >= today) {
+    return null;
+  }
+
+  return getDayDelta(project.endDate, today);
+}
