@@ -338,14 +338,14 @@ export default function TaskDetailDrawer({
                 aria-haspopup="listbox"
                 aria-expanded={isPriorityOpen}
                 onClick={() => setIsPriorityOpen((open) => !open)}
-                className="kit-focus flex h-10 w-full cursor-pointer items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--input-line)] bg-[var(--surface)] px-3 text-left text-sm hover:border-[var(--input-line-h)] disabled:cursor-not-allowed disabled:bg-[var(--s2)] max-md:h-12"
+                className="kit-focus flex h-10 w-full cursor-pointer items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--input-line)] bg-[var(--surface)] px-3 text-left text-sm hover:border-[var(--input-line-h)] disabled:cursor-not-allowed disabled:bg-[var(--s2)] max-lg:h-12"
               >
-                <span
-                  aria-hidden
-                  className={cn("size-2 rounded-full", TASK_PRIORITY_DOT[draft.priority])}
-                />
+                {/* 앞자리 16 슬롯: 우선순위는 색 점 (CHANGES-1201 M-9) */}
+                <span aria-hidden className="flex size-4 shrink-0 items-center justify-center">
+                  <span className={cn("size-2 rounded-full", TASK_PRIORITY_DOT[draft.priority])} />
+                </span>
                 <span className="flex-1">{TASK_PRIORITY_LABEL[draft.priority]}</span>
-                <ChevronDown size={16} aria-hidden className="text-[var(--t3)]" />
+                <ChevronDown size={16} aria-hidden className="shrink-0 text-[var(--t3)]" />
               </button>
               <Popover
                 isOpen={isPriorityOpen}

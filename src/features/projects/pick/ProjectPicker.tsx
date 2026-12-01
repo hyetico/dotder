@@ -70,7 +70,7 @@ export default function ProjectPicker({
         className={cn(
           "kit-focus flex w-full min-w-0 cursor-pointer items-center gap-2 text-left text-sm",
           variant === "field"
-            ? "h-10 rounded-[var(--radius-sm)] border border-[var(--input-line)] bg-[var(--surface)] px-3 hover:border-[var(--input-line-h)] max-md:h-12"
+            ? "h-10 rounded-[var(--radius-sm)] border border-[var(--input-line)] bg-[var(--surface)] px-3 hover:border-[var(--input-line-h)] max-lg:h-12"
             : "-ml-2.5 min-h-9 rounded-[var(--radius-sm)] pl-2.5 hover:bg-[var(--s3)]",
         )}
       >
