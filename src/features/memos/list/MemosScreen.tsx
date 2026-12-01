@@ -19,8 +19,8 @@ import { MemoCard, MemoComposer } from "@/features/memos/list/MemoParts";
 
 import { memoQueryKeys, projectQueryKeys } from "@/lib/queryKeys";
 
-// 처음에 보이는 카드 수. 나머지는 「이전 메모 N개 더 보기」 (보드 11)
-const PAGE_SIZE = 6;
+// 처음에 보이는 카드 수 · 「이전 메모 N개 더 보기」로 더 보이는 수 (웹 4열 × 2줄 · Guide 07 · CHANGES-1201 K-4)
+const PAGE_SIZE = 8;
 
 /**
  * 메모 페이지 (보드 PR-L?-11 · CHANGES-1201 A · B). 프로젝트 없는 메모만 보인다 — 프로젝트 메모는 각 프로젝트의 메모 탭에서 쓴다.
@@ -32,7 +32,7 @@ export default function MemosScreen() {
   const queryClient = useQueryClient();
   const [text, setText] = useState("");
   const [query, setQuery] = useState("");
-  const [showAll, setShowAll] = useState(false);
+  const [shownCount, setShownCount] = useState(PAGE_SIZE);
 
   const { data: memos = [], isLoading } = useQuery({
     queryKey: memoQueryKeys.all,
@@ -59,7 +59,7 @@ export default function MemosScreen() {
   }
 
   const visible = own.filter((memo) => memo.title.includes(query.trim()));
-  const shown = showAll ? visible : visible.slice(0, PAGE_SIZE);
+  const shown = visible.slice(0, shownCount);
 
   const save = (title: string) =>
     create
@@ -86,7 +86,7 @@ export default function MemosScreen() {
         </PageTitle>
 
         {/* 웹 쓰는 카드 (보드 11) */}
-        <Card className="flex flex-col gap-3 p-4 max-lg:hidden">
+        <Card field className="flex flex-col gap-3 p-4 max-lg:hidden">
           <textarea
             data-quick-input="memo"
             value={text}
@@ -143,7 +143,7 @@ export default function MemosScreen() {
                 variant="ghost"
                 size="sm"
                 className="self-center"
-                onClick={() => setShowAll(true)}
+                onClick={() => setShownCount((count) => count + PAGE_SIZE)}
               >
                 이전 메모 {visible.length - shown.length}개 더 보기
               </Button>

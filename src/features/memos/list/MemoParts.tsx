@@ -40,7 +40,7 @@ export function MemoComposer({
   };
 
   return (
-    <Card className="flex flex-col gap-2 px-3.5 py-3 lg:hidden">
+    <Card field className="flex flex-col gap-2 px-3.5 py-3 lg:hidden">
       <textarea
         data-quick-input="memo"
         value={text}
@@ -95,8 +95,6 @@ export function MemoCard({ memo, onChanged }: { memo: Memo; onChanged: () => Pro
   // 「태스크 추가」 · 「목표 추가」를 흐리게 + 까닭 툴팁 (CHANGES-1201 정할 것 4)
   // 보류 프로젝트의 메모도 잠근다 (CHANGES-1201 D)
   const isReadOnly = project?.status === "DONE" || project?.status === "ON_HOLD";
-  // 제목은 내용 첫 줄 (메모는 글 하나 · CHANGES-1201 E-2)
-  const heading = memo.title.split("\n")[0];
   // 추가한 개수: 새 목록 + 예전 한 번 등록(registration)
   const legacy = memo.registration;
   const addedTaskCount =
@@ -129,9 +127,10 @@ export function MemoCard({ memo, onChanged }: { memo: Memo; onChanged: () => Pro
       as="li"
       ref={cardRef}
       elevated
+      interactive
       // 고치는 중이거나 상세를 연 카드는 2px 진한 테두리 (CHANGES-1201 D)
       selected={isEditing || isDetailOpen}
-      // 보드 PR-LW-11 · E-2: 안쪽 16 · 줄 사이 10, 웹만 높이 280 (태블릿 · 모바일도 같은 카드 · CHANGES-1201 I)
+      // 보드 PR-LW-11 · E-2: 안쪽 16 · 줄 사이 10, 웹만 높이 280 (태블릿 · 모바일도 같은 카드 · CHANGES-1201 I) · 호버 그림자 한 단계 (K-1)
       className="flex min-w-0 flex-col gap-2.5 p-4 lg:min-h-70"
     >
       {isEditing || isReadOnly ? null : (
@@ -142,62 +141,59 @@ export function MemoCard({ memo, onChanged }: { memo: Memo; onChanged: () => Pro
           className="kit-focus absolute inset-0 cursor-text rounded-[inherit]"
         />
       )}
-      {/* 맨 위 줄: 제목(16/24 · 700) + 오른쪽 끝 ⋯ — 제목은 내용 첫 줄 */}
-      <div className="flex min-w-0 items-start gap-2">
-        <strong className="text-md min-w-0 flex-1 truncate leading-6 font-bold">{heading}</strong>
-        <span className="relative z-10 -mr-2 shrink-0">
-          <MoreMenu label="메모 메뉴" title="메모" size="xs">
-            {(close) => (
-              <>
-                <MenuItem
-                  icon={<ChevronRight />}
-                  onSelect={() => {
-                    close();
-                    setIsDetailOpen(true);
-                  }}
-                >
-                  상세 보기
-                </MenuItem>
-                <MenuSeparator />
-                {/* 누르면 바로 추가 · 몇 번이든 (CHANGES-1201 A). 프로젝트 없는 메모는 아직 정하는 중이라 막는다 */}
-                <MenuItem
-                  icon={<ListChecks />}
-                  disabled={!canAdd}
-                  disabledTip={canAdd ? addLockTip : undefined}
-                  onSelect={() => {
-                    close();
-                    void addTask();
-                  }}
-                >
-                  태스크 추가
-                </MenuItem>
-                <MenuItem
-                  icon={<Target />}
-                  disabled={!canAdd}
-                  disabledTip={canAdd ? addLockTip : undefined}
-                  onSelect={() => {
-                    close();
-                    void addGoal();
-                  }}
-                >
-                  목표 추가
-                </MenuItem>
-                <MenuSeparator />
-                <MenuItem
-                  danger
-                  icon={<Trash2 />}
-                  onSelect={() => {
-                    close();
-                    setIsDeleteOpen(true);
-                  }}
-                >
-                  삭제
-                </MenuItem>
-              </>
-            )}
-          </MoreMenu>
-        </span>
-      </div>
+      {/* ⋯는 카드 오른쪽 위에 띄운다 — 메모는 제목 없이 내용만 (Components 「제목 없이 내용」 · CHANGES-1201 K-2) */}
+      <span className="absolute top-3 right-2 z-10">
+        <MoreMenu label="메모 메뉴" title="메모" size="xs">
+          {(close) => (
+            <>
+              <MenuItem
+                icon={<ChevronRight />}
+                onSelect={() => {
+                  close();
+                  setIsDetailOpen(true);
+                }}
+              >
+                상세 보기
+              </MenuItem>
+              <MenuSeparator />
+              {/* 누르면 바로 추가 · 몇 번이든 (CHANGES-1201 A). 프로젝트 없는 메모는 아직 정하는 중이라 막는다 */}
+              <MenuItem
+                icon={<ListChecks />}
+                disabled={!canAdd}
+                disabledTip={canAdd ? addLockTip : undefined}
+                onSelect={() => {
+                  close();
+                  void addTask();
+                }}
+              >
+                태스크 추가
+              </MenuItem>
+              <MenuItem
+                icon={<Target />}
+                disabled={!canAdd}
+                disabledTip={canAdd ? addLockTip : undefined}
+                onSelect={() => {
+                  close();
+                  void addGoal();
+                }}
+              >
+                목표 추가
+              </MenuItem>
+              <MenuSeparator />
+              <MenuItem
+                danger
+                icon={<Trash2 />}
+                onSelect={() => {
+                  close();
+                  setIsDeleteOpen(true);
+                }}
+              >
+                삭제
+              </MenuItem>
+            </>
+          )}
+        </MoreMenu>
+      </span>
       {isEditing ? (
         <textarea
           // 카드를 누르면 바로 쓸 수 있게 초점을 준다 (보드 07-a · 11-a)
@@ -213,11 +209,11 @@ export function MemoCard({ memo, onChanged }: { memo: Memo; onChanged: () => Pro
               setIsEditing(false);
             }
           }}
-          className="kit-input min-h-16.5 w-full flex-1 resize-none bg-transparent text-sm leading-5 outline-none"
+          className="kit-input min-h-16.5 w-full flex-1 resize-none bg-transparent pr-7 text-sm leading-5 outline-none"
         />
       ) : (
-        // 내용 14/20 · 보조 글자색 · 웹 6줄 · 태블릿 · 모바일 3줄 (보드 T · M 07 · 11)
-        <span className="line-clamp-3 text-sm leading-5 [overflow-wrap:anywhere] text-[var(--t2)] lg:line-clamp-6">
+        // 내용 14/20 · 웹 6줄 · 태블릿 · 모바일 3줄 · 오른쪽 안쪽 44(⋯ 자리 = 카드 여백 16 + 28)
+        <span className="line-clamp-3 pr-7 text-sm leading-5 [overflow-wrap:anywhere] lg:line-clamp-6">
           {memo.title}
         </span>
       )}

@@ -2,6 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
+import Card from "@/components/ui/Card";
 import EmptyState from "@/components/ui/EmptyState";
 import { Inbox } from "@/components/ui/icon";
 import QuickAddInput from "@/components/ui/QuickAddInput";
@@ -48,9 +49,9 @@ export default function ProjectMemosTab({ project, memos }: ProjectMemosTabProps
   return (
     <>
       {/* 웹 (보드 07): 「+ 생각 적기」 한 줄 */}
-      <div className="flex items-center rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] py-2 pr-2 pl-4 max-lg:hidden">
+      <Card field className="flex items-center py-2 pr-2 pl-4 max-lg:hidden">
         <QuickAddInput
-          variant="row"
+          variant="plain"
           size="sm"
           placeholder={QUICK_ADD_PLACEHOLDER.memo}
           ariaLabel="메모 적기"
@@ -59,7 +60,7 @@ export default function ProjectMemosTab({ project, memos }: ProjectMemosTabProps
             void create.mutateAsync(title).catch(() => toast(TOAST_TEXT.saveFailed))
           }
         />
-      </div>
+      </Card>
       {/* 태블릿 · 모바일 (보드 T · M 07): 쓰는 칸 + [저장] */}
       <MemoComposer
         placeholder={QUICK_ADD_PLACEHOLDER.memo}

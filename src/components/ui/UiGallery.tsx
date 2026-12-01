@@ -615,13 +615,25 @@ function MoreSections() {
         </Badge>
       </Section>
 
-      <Section id="card" title="카드 · 기본 · 누를 수 있음 · 고르는 중">
+      <Section id="card" title="카드 · 기본 · 누를 수 있음 · 고르는 중 · 쓰는 카드(포커스 = 입력)">
         <Card className="w-60 p-4 text-sm">기본</Card>
         <Card interactive className="w-60 p-4 text-sm">
           누를 수 있음 (호버)
         </Card>
         <Card interactive selected className="w-60 p-4 text-sm">
           고르는 중
+        </Card>
+        <Card elevated interactive className="w-60 p-4 text-sm">
+          테두리 없는 카드 · 누를 수 있음 (호버)
+        </Card>
+        <Card field className="flex h-13 w-80 items-center pr-2 pl-4">
+          <QuickAddInput
+            variant="plain"
+            size="sm"
+            placeholder={QUICK_ADD_PLACEHOLDER.task}
+            ariaLabel="쓰는 카드 견본"
+            onSubmit={() => undefined}
+          />
         </Card>
       </Section>
 
