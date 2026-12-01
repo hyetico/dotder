@@ -200,6 +200,13 @@
   --shadow-band-doing: 0 6px 14px -4px color-mix(in srgb, var(--band-doing) 53%, transparent);
   --shadow-band-done: 0 6px 14px -4px color-mix(in srgb, var(--band-done) 53%, transparent);
   --line-dashed-add: #d4d7db;
+  /* 상태 색 — 진한 색 · 파스텔 바탕 (목표 모자이크 · 태스크 보드 열 · CHANGES-1201 H). todo = 할 일 · 목표 계획 */
+  --state-todo: #6b7280;
+  --state-doing: #2f6fe4;
+  --state-done: #1f9d55;
+  --state-todo-bg: #e9eaee;
+  --state-doing-bg: #dde6f8;
+  --state-done-bg: #dcefe2;
 }
 
 :root[data-theme="dark"] {
@@ -311,6 +318,12 @@
   --band-done: #34c76a;
   --band-fg: #16181c;
   --line-dashed-add: #3a3f46;
+  --state-todo: #8b949e;
+  --state-doing: #5b8ff7;
+  --state-done: #34c76a;
+  --state-todo-bg: #2a2e35;
+  --state-doing-bg: #1e2a42;
+  --state-done-bg: #1b3326;
 }
 
 /*

@@ -34,6 +34,13 @@ const ALLOWED_NEW = new Set([
   "--shadow-band-doing",
   "--shadow-band-done",
   "--line-dashed-add",
+  // CHANGES-1201 H · 상태 진한 색 · 파스텔 바탕 (목표 모자이크 · 태스크 보드 열)
+  "--state-todo",
+  "--state-doing",
+  "--state-done",
+  "--state-todo-bg",
+  "--state-doing-bg",
+  "--state-done-bg",
 ]);
 
 function git(args) {

@@ -17,6 +17,7 @@ import Drawer from "@/components/ui/Drawer";
 import EmptyState from "@/components/ui/EmptyState";
 import Field from "@/components/ui/Field";
 import FolderCard, { FolderAddCard } from "@/components/ui/FolderCard";
+import GoalMosaic from "@/components/ui/GoalMosaic";
 import {
   Archive,
   CircleAlert,
@@ -653,6 +654,16 @@ function MoreSections() {
         <Card elevated className="w-60 p-4 text-sm">
           테두리 없이 옅은 그림자 (다크는 1px 테두리 그림자)
         </Card>
+      </Section>
+
+      <Section id="goal-mosaic" title="목표 모자이크 · 56 / 44 · 40 · 칸 한 줄 14">
+        <GoalMosaic counts={{ done: 2, doing: 1, todo: 1 }} tone="doing" />
+        <GoalMosaic counts={{ done: 1, doing: 1, todo: 4 }} tone="doing" />
+        <GoalMosaic counts={{ done: 5, doing: 3, todo: 4 }} tone="doing" />
+        <GoalMosaic counts={{ done: 9, doing: 4, todo: 7 }} tone="doing" />
+        <GoalMosaic counts={{ done: 0, doing: 0, todo: 0 }} tone="todo" />
+        <GoalMosaic counts={{ done: 3, doing: 0, todo: 0 }} tone="done" size="compact" />
+        <GoalMosaic counts={{ done: 2, doing: 1, todo: 1 }} tone="doing" variant="strip" />
       </Section>
 
       <Section id="checkbox" title="체크박스 · 해제 · 선택 · 일부">

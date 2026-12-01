@@ -11,6 +11,7 @@ import { DeleteConfirmDialog, DiscardConfirmDialog } from "@/components/ui/Confi
 import DateField from "@/components/ui/DateField";
 import Drawer from "@/components/ui/Drawer";
 import Field from "@/components/ui/Field";
+import GoalMosaic from "@/components/ui/GoalMosaic";
 import { CircleAlert, Copy, Maximize2, Minimize2, Trash2 } from "@/components/ui/icon";
 import { MenuItem, MenuSeparator, MoreMenu } from "@/components/ui/Menu";
 import PeriodFields from "@/components/ui/PeriodFields";
@@ -28,7 +29,11 @@ import {
   TOAST_TEXT,
 } from "@/content/ui";
 import { useGoalMutations } from "@/features/goals/hooks/useGoalMutations";
-import { getGoalStats } from "@/features/goals/list/goalListModel";
+import {
+  getGoalStats,
+  GOAL_MOSAIC_TONE,
+  goalMosaicCounts,
+} from "@/features/goals/list/goalListModel";
 import { getProjects } from "@/features/projects/api/projects";
 import {
   GOAL_STATUS_BADGE,
@@ -394,6 +399,15 @@ export default function GoalDetailDrawer({ goal, tasks, onClose }: GoalDetailDra
                   {stats.done} / {stats.total} 완료 · {stats.percent}%
                 </span>
               </strong>
+              {stats.total ? (
+                // 진행 막대 대신 태스크마다 칸 하나 (CHANGES-1201 H-2 · 보드 04-b)
+                <GoalMosaic
+                  variant="strip"
+                  counts={goalMosaicCounts(stats)}
+                  tone={GOAL_MOSAIC_TONE[current.status]}
+                  className="py-1"
+                />
+              ) : null}
               <ul>
                 {ownTasks.map((task) => {
                   const late = getTaskLateDays(

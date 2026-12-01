@@ -3,10 +3,14 @@
 import Badge from "@/components/ui/Badge";
 import Card from "@/components/ui/Card";
 import { Tag } from "@/components/ui/Chip";
+import GoalMosaic from "@/components/ui/GoalMosaic";
 import { Check, ChevronRight, Trash2 } from "@/components/ui/icon";
 import { MenuItem, MenuSeparator, MoreMenu } from "@/components/ui/Menu";
 
+import { GOAL_MOSAIC_TONE, goalMosaicCounts } from "@/features/goals/list/goalListModel";
 import { formatMonthDot, GOAL_STATUS_BADGE } from "@/features/projects/detail/projectOverviewModel";
+
+import { cn } from "@/lib/cn";
 
 import type { GoalStats } from "@/features/goals/list/goalListModel";
 import type { Goal } from "@/features/goals/types/goal";
@@ -23,15 +27,11 @@ type GoalRowProps = {
   isSelected?: boolean;
 };
 
-const barClassName = "block h-1.5 overflow-hidden rounded-full bg-[var(--track)]";
-/** 진행 막대 채움: 100%는 완료 색(success), 나머지는 info (CHANGES-1130 I) */
-const fillClassName = (percent: number) =>
-  `block h-full rounded-full ${percent >= 100 ? "bg-[var(--badge-ok-dot)]" : "bg-[var(--badge-info-dot)]"}`;
-
 /**
  * 목표 줄 (보드 04 · T · M 04 · 프로토타입 goalsBlock).
- * 웹: 카드 16 · 사이 16 — 이름 + 태그 / 막대 240 + 「50% · 태스크 2/4」 | 마감 120 | 상태 96 | 지연 88 | ⋯.
- * 태블릿 · 모바일: 위 선 · 위아래 12 — 이름 500 + 상태 / 막대 + % + 「지연」.
+ * 웹: 카드 16 · 사이 16 — 모자이크 56 | 이름 + 태그 / 큰 % 20/24 + 「태스크 a/b」 | 마감 120 | 상태 96 | 지연 88 | ⋯.
+ * 태블릿 · 모바일: 위 선 · 위아래 12 — 모자이크 44 / 40 | 이름 500 + 상태 / % 16 + 「태스크 a/b」 + 「마감 지남」.
+ * 태스크가 없으면 % 대신 「—」(보조색) + 「태스크 없음」 (CHANGES-1201 H-1).
  * 줄을 누르면 상세(04-b), ⋯는 상세 보기 · 완료 · 삭제(04-e).
  */
 export default function GoalRow({
@@ -44,6 +44,26 @@ export default function GoalRow({
   isSelected = false,
 }: GoalRowProps) {
   const badge = GOAL_STATUS_BADGE[goal.status];
+  const mosaic = (size: "lg" | "compact") => (
+    <GoalMosaic counts={goalMosaicCounts(stats)} tone={GOAL_MOSAIC_TONE[goal.status]} size={size} />
+  );
+  // 큰 % 는 상태 색이 아니라 기본 글자색. 태스크가 없으면 「—」 보조색
+  const percent = (sizeClassName: string) => (
+    <strong
+      className={cn(
+        "font-semibold tabular-nums",
+        sizeClassName,
+        stats.total ? "text-[var(--text)]" : "text-[var(--t3)]",
+      )}
+    >
+      {stats.total ? `${stats.percent}%` : "—"}
+    </strong>
+  );
+  const taskCount = (
+    <span className="text-xs text-[var(--t3)] tabular-nums">
+      {stats.total ? `태스크 ${stats.done}/${stats.total}` : "태스크 없음"}
+    </span>
+  );
 
   return (
     <li className="relative">
@@ -61,6 +81,7 @@ export default function GoalRow({
           aria-label={`‘${goal.title}’ 상세 열기`}
           className="kit-focus absolute inset-0 cursor-pointer rounded-[inherit]"
         />
+        {mosaic("lg")}
         <span className="flex min-w-0 flex-1 flex-col gap-2">
           <span className="flex min-w-0 items-center gap-2">
             <strong className="truncate text-sm">{goal.title}</strong>
@@ -68,13 +89,9 @@ export default function GoalRow({
               <Tag key={tag}>{tag}</Tag>
             ))}
           </span>
-          <span className="flex items-center gap-3">
-            <span className={`${barClassName} w-60`}>
-              <i className={fillClassName(stats.percent)} style={{ width: `${stats.percent}%` }} />
-            </span>
-            <span className="text-xs text-[var(--t3)] tabular-nums">
-              {stats.percent}% · 태스크 {stats.done}/{stats.total}
-            </span>
+          <span className="flex items-baseline gap-2">
+            {percent("text-xl leading-6")}
+            {taskCount}
           </span>
         </span>
         <span className="w-30 text-xs text-[var(--t3)]">
@@ -135,20 +152,21 @@ export default function GoalRow({
         data-list-row
         data-list-open
         onClick={onOpen}
-        className="kit-focus flex w-full cursor-pointer flex-col gap-1.5 border-t border-[var(--divider)] py-3 text-left transition-colors duration-120 hover:bg-[var(--s2)] lg:hidden"
+        className="kit-focus flex w-full cursor-pointer items-start gap-3 border-t border-[var(--divider)] py-3 text-left transition-colors duration-120 hover:bg-[var(--s2)] lg:hidden"
       >
-        <span className="flex w-full items-center gap-2">
-          <span className="min-w-0 flex-1 truncate text-sm font-medium">{goal.title}</span>
-          <Badge tone={badge.tone} dot>
-            {badge.label}
-          </Badge>
-        </span>
-        <span className="flex w-full items-center gap-2 text-xs text-[var(--t3)]">
-          <span className={`${barClassName} flex-1`}>
-            <i className={fillClassName(stats.percent)} style={{ width: `${stats.percent}%` }} />
+        {mosaic("compact")}
+        <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <span className="flex w-full items-center gap-2">
+            <span className="min-w-0 flex-1 truncate text-sm font-medium">{goal.title}</span>
+            <Badge tone={badge.tone} dot>
+              {badge.label}
+            </Badge>
           </span>
-          <span className="tabular-nums">{stats.percent}%</span>
-          {stats.lateDays != null ? <Badge tone="bad">마감 지남</Badge> : null}
+          <span className="flex w-full items-baseline gap-2">
+            {percent("text-base leading-6")}
+            {taskCount}
+            {stats.lateDays != null ? <Badge tone="bad">마감 지남</Badge> : null}
+          </span>
         </span>
       </button>
     </li>

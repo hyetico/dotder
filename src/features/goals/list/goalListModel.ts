@@ -1,5 +1,6 @@
 import { getGoalLateDays } from "@/features/projects/detail/projectOverviewModel";
 
+import type { GoalMosaicTone } from "@/components/ui/GoalMosaic";
 import type { Goal, GoalStatus } from "@/features/goals/types/goal";
 import type { ProjectStatus } from "@/features/projects/types/project";
 import type { Task } from "@/features/tasks/types/task";
@@ -13,10 +14,26 @@ export const GOAL_SORT_LABEL: Record<GoalSort, string> = {
   updated: "최근 수정순",
 };
 
+/** 목표 상태 → 모자이크 색 갈래 (CHANGES-1201 H-2: 계획 회색 · 진행 중 파랑 · 완료 초록) */
+export const GOAL_MOSAIC_TONE: Record<GoalStatus, GoalMosaicTone> = {
+  NOT_STARTED: "todo",
+  IN_PROGRESS: "doing",
+  COMPLETED: "done",
+};
+
+/** 모자이크에 넘길 태스크 상태별 개수 */
+export const goalMosaicCounts = (stats: GoalStats) => ({
+  done: stats.done,
+  doing: stats.doing,
+  todo: stats.total - stats.done - stats.doing,
+});
+
 export type GoalStats = {
   /** 묶인 태스크 수 */
   total: number;
   done: number;
+  /** 진행 중 태스크 수 (모자이크 칸) */
+  doing: number;
   /** 0–100. 완료한 목표는 100 */
   percent: number;
   /** 마감 지남 일수. 표시하지 않으면 null (진행 중 프로젝트 · 프로젝트 없음일 때만) */
@@ -39,11 +56,13 @@ export function getGoalStats(
 ): GoalStats {
   const own = tasks.filter((task) => task.goalId === goal.id);
   const done = own.filter((task) => task.status === "DONE").length;
+  const doing = own.filter((task) => task.status === "IN_PROGRESS").length;
   const isDone = goal.status === "COMPLETED";
 
   return {
     total: own.length,
     done,
+    doing,
     percent: isDone ? 100 : own.length ? Math.round((done / own.length) * 100) : 0,
     lateDays: getGoalLateDays(goal, today, projectStatus, fallbackDue),
   };
