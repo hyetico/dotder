@@ -355,8 +355,8 @@ function DetailBody({ projectId }: { projectId: number }) {
             </Button>
           }
         >
-          지연된 프로젝트에는 새 목표 · 태스크를 추가할 수 없어요. 남은 일을 끝내거나 마감일을 바꿔
-          주세요.
+          지연된 프로젝트에는 새 목표 · 태스크 · 메모를 추가할 수 없어요. 남은 일을 끝내거나
+          마감일을 바꿔 주세요.
         </NoticeBand>
       ) : null}
 

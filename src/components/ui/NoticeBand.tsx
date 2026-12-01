@@ -29,7 +29,7 @@ const toneClassName: Record<NoticeBandTone, string> = {
  *
  * @example
  * <NoticeBand tone="warn" icon={<CirclePause size={18} />} title="보류 중인 프로젝트예요." action={<Button size="sm">진행 재개</Button>}>
- *   새 목표 · 태스크를 추가할 수 없어요.
+ *   새 목표 · 태스크 · 메모를 추가할 수 없어요.
  * </NoticeBand>
  */
 export default function NoticeBand({ tone, icon, title, children, action }: NoticeBandProps) {

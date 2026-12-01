@@ -58,7 +58,8 @@ export function MemoComposer({
       className={cn(
         "flex flex-col",
         isWide ? "gap-3 p-4 max-lg:hidden" : "gap-2 px-3.5 py-3 lg:hidden",
-        lockedTip && "opacity-40",
+        // 막힌 쓰기 카드는 흐림 .55 (CHANGES-1201 M-15 · 보드 07)
+        lockedTip && "opacity-55",
       )}
     >
       <textarea

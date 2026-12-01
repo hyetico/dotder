@@ -422,7 +422,7 @@ function Gallery() {
             title="마감일이 3일 지났어요."
             action={<Button size="sm">마감일 변경</Button>}
           >
-            지연된 프로젝트에는 새 목표 · 태스크를 추가할 수 없어요.
+            지연된 프로젝트에는 새 목표 · 태스크 · 메모를 추가할 수 없어요.
           </NoticeBand>
           <NoticeBand
             tone="warn"
@@ -430,7 +430,7 @@ function Gallery() {
             title="보류 중인 프로젝트예요."
             action={<Button size="sm">진행 재개</Button>}
           >
-            새 목표 · 태스크를 추가할 수 없어요.
+            새 목표 · 태스크 · 메모를 추가할 수 없어요.
           </NoticeBand>
           <Button lockedTip="지연된 프로젝트에는 추가할 수 없어요">추가</Button>
         </Section>
