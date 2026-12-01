@@ -242,17 +242,11 @@ export default function ProjectListScreen({ scope }: { scope: ProjectListScope }
                   ))}
                 </ul>
               )}
-              {/* 더 보기 (보드 01-m): 목록 아래 40 · 「N개 중 M개」 12 --t3 · 보조 버튼 웹 · 태블릿 최소 200 · 모바일 가득 찬 폭 48 */}
+              {/* 더 보기 1종 (CHANGES-1201 M-12 · 보드 01-m): secondary sm 「프로젝트 n개 더 보기」(남은 개수) · 가운데 · 아이콘 없음 */}
               {shown.length < visible.length ? (
-                <div className="mt-4 flex flex-col items-center gap-3">
-                  <span className="text-xs text-[var(--t3)] tabular-nums">
-                    {visible.length}개 중 {shown.length}개
-                  </span>
-                  <Button className="min-w-50 max-md:hidden" onClick={showMore}>
-                    더 보기
-                  </Button>
-                  <Button size="lg" className="w-full md:hidden" onClick={showMore}>
-                    더 보기
+                <div className="mt-4 flex flex-col items-center py-2">
+                  <Button size="sm" onClick={showMore}>
+                    프로젝트 {visible.length - shown.length}개 더 보기
                   </Button>
                 </div>
               ) : null}

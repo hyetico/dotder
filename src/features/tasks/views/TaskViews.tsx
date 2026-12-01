@@ -370,7 +370,12 @@ export function TaskBoardView({ tasks, goals, today, ...handlers }: TaskViewProp
               );
             })}
             {status === "DONE" && all.length > 2 && !isCompact ? (
-              <Button variant="ghost" size="sm" onClick={() => setShowAllDone((open) => !open)}>
+              // 더 보기 1종 = secondary sm (CHANGES-1201 M-12)
+              <Button
+                size="sm"
+                className="self-center"
+                onClick={() => setShowAllDone((open) => !open)}
+              >
                 {showAllDone ? "접기" : `완료 ${all.length - 2}개 더 보기`}
               </Button>
             ) : null}

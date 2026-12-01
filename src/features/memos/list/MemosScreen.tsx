@@ -8,7 +8,7 @@ import { usePageMeta } from "@/components/shell/PageMeta";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import EmptyState from "@/components/ui/EmptyState";
-import { ChevronDown, Inbox, Search } from "@/components/ui/icon";
+import { Inbox, Search } from "@/components/ui/icon";
 import PageTitle from "@/components/ui/PageTitle";
 import SearchField from "@/components/ui/SearchField";
 import { useToast } from "@/components/ui/Toast";
@@ -161,9 +161,9 @@ export default function MemosScreen() {
             </ul>
             {/* 더 보기 secondary sm · 「12개 중 8개」 글은 뺌 (M-11) · 다 보면 「메모 n개를 모두 봤어요」 (L-3 · 보드 MU-W-P3) */}
             {visible.length > shown.length ? (
-              <div className="flex flex-col items-center gap-2">
+              <div className="flex flex-col items-center py-2">
+                {/* 아이콘 없음 (M-12) */}
                 <Button size="sm" onClick={() => setShownCount((count) => count + PAGE_SIZE)}>
-                  <ChevronDown size={16} aria-hidden />
                   이전 메모 {visible.length - shown.length}개 더 보기
                 </Button>
               </div>
