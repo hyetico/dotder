@@ -280,10 +280,8 @@ export function TaskBoardView({ tasks, goals, today, ...handlers }: TaskViewProp
                     <h3 className="text-base leading-6 font-semibold">
                       {TASK_STATUS_LABEL[status]}
                     </h3>
-                    <span className="text-xs tabular-nums opacity-70">
-                      {all.length}
-                      {isDoneOpen ? "" : " · 접힘"}
-                    </span>
+                    {/* 개수는 숫자만 · 접힘은 › 화살표로만 (CHANGES-1201 M-10) */}
+                    <span className="text-xs tabular-nums opacity-70">{all.length}</span>
                   </button>
                 ) : (
                   <>
@@ -921,10 +919,8 @@ export function TaskListView({
                       <ChevronRight size={16} aria-hidden className="opacity-70" />
                     )}
                     <h3 className="text-base leading-6 font-semibold">{panel.label}</h3>
-                    <span className="text-xs tabular-nums opacity-70">
-                      {panel.items.length}
-                      {isOpen ? "" : " · 접힘"}
-                    </span>
+                    {/* 개수는 숫자만 · 접힘은 › 화살표로만 (CHANGES-1201 M-10) */}
+                    <span className="text-xs tabular-nums opacity-70">{panel.items.length}</span>
                   </button>
                 ) : (
                   <>
