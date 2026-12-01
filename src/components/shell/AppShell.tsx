@@ -84,7 +84,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
             <aside
               className={cn(
                 // 막대 툴팁 · 프로젝트 전환 팝오버가 헤더 위로 뜨도록 헤더보다 한 층 위 (DOC4 --z-sidebar)
-                "sticky top-[var(--tour-bar-h)] z-[var(--z-sidebar)] hidden h-[calc(100dvh-var(--tour-bar-h))] shrink-0 md:block",
+                "sticky top-[var(--tour-bar-h)] z-[var(--z-sidebar)] hidden h-[calc(100dvh-var(--tour-bar-h))] shrink-0 lg:block",
                 // 펼칠 때만 잘라 낸다 (막대 툴팁은 오른쪽 밖에 뜬다)
                 isCollapsed ? "w-16" : "w-61.25 overflow-hidden",
                 canAnimate &&
@@ -92,7 +92,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
               )}
             >
               <Suspense fallback={null}>
-                {/* 태블릿도 웹처럼 245 + 접기, 접으면 64 막대 · 상태는 같이 기억 (REBUILD 6 · 11.25) */}
+                {/* 웹만 245 + 접기, 접으면 64 막대. 태블릿 · 모바일은 늘 닫고 ☰ 시트 (CHANGES-1201 M-16) */}
                 <ShellSidebar
                   isRail={isCollapsed}
                   onToggle={() => writeCollapsed(!isCollapsed)}
@@ -116,7 +116,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
   );
 }
 
-/** 모바일 ☰ 시트 (보드 M 01-g): 왼쪽 300 · 그림자 · 덮개, 메뉴를 누르거나 Esc · 바깥으로 닫는다. */
+/** 태블릿 · 모바일 ☰ 시트 (보드 T · M 01-g · CHANGES-1201 M-16): 왼쪽 300 · 그림자 · 덮개, 메뉴 · 닫기 X · Esc · 바깥으로 닫는다. */
 function NavSheet({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
   const panelRef = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
@@ -138,7 +138,7 @@ function NavSheet({ isOpen, onClose }: { isOpen: boolean; onClose: () => void })
   }
 
   return createPortal(
-    <div className="fixed inset-0 z-[var(--z-drawer)] md:hidden">
+    <div className="fixed inset-0 z-[var(--z-drawer)] lg:hidden">
       <div
         aria-hidden
         onClick={onClose}

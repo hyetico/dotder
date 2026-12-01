@@ -84,7 +84,7 @@ export default function ShellHeader({ onOpenMenu }: ShellHeaderProps) {
           </Button>
         ) : null}
         {back ? null : (
-          <span className="inline-flex w-7 shrink-0 md:hidden">
+          <span className="inline-flex w-7 shrink-0 lg:hidden">
             <Image
               src="/brand/dotder-logo.svg"
               alt=""
@@ -121,7 +121,7 @@ export default function ShellHeader({ onOpenMenu }: ShellHeaderProps) {
               iconOnly
               aria-label="메뉴"
               onClick={onOpenMenu}
-              className="md:hidden"
+              className="lg:hidden"
             >
               <Menu size={18} aria-hidden />
             </Button>
