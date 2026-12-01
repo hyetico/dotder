@@ -26,9 +26,9 @@ export const memoHeading = (memo: Pick<Memo, "title">) => memo.title.split("\n")
 /**
  * 메모 ⋯ · 메모 상세의 「태스크 추가」 · 「목표 추가」 · 「삭제」 (CHANGES-1201 A).
  *
- * 누르면 드로어 없이 바로 그 프로젝트에 추가한다(제목 = 메모 첫 줄, 설명 = 메모 내용). 몇 번이든 되고 메모는 남는다.
- * 토스트 「태스크에 추가했어요 [보기]」 → 그 상세. 추가가 막힌 프로젝트는 `addLockTip`, 프로젝트 없는 메모는 `canAdd` false
- * (프로젝트 없는 태스크 · 목표는 아직 정하는 중 — CHANGES-1201 A 정할 것 1).
+ * 누르면 드로어 없이 바로 추가한다(제목 = 메모 첫 줄, 설명 = 메모 내용). 몇 번이든 되고 메모는 남는다.
+ * 프로젝트 메모 → 그 프로젝트에, 프로젝트 없는 메모 → 프로젝트 없는 태스크 · 목표로 (CHANGES-1201 K-3).
+ * 토스트 「태스크에 추가했어요 [보기]」 → 그 상세. 추가가 막힌 프로젝트(지연 · 보류 · 완료)는 `canAdd` false + `addLockTip`.
  *
  * @param onChanged - 메모 목록을 다시 읽는다
  */
@@ -44,7 +44,7 @@ export function useMemoActions(memo: Memo, onChanged: () => Promise<unknown>) {
   const { createTaskMutation } = useTaskMutations(project?.id ?? "all");
   const { addGoalAsync } = useGoalMutations();
   const addLockTip = getProjectAddLockTip(project);
-  const canAdd = project != null;
+  const canAdd = !addLockTip;
 
   const failed = (error: unknown) =>
     toast(error instanceof Error && error.message ? error.message : TOAST_TEXT.saveFailed, {
@@ -52,14 +52,15 @@ export function useMemoActions(memo: Memo, onChanged: () => Promise<unknown>) {
     });
 
   const addTask = async () => {
-    if (!project || addLockTip) {
+    if (addLockTip) {
       return;
     }
     try {
       const id = createTaskId();
       await createTaskMutation.mutateAsync({
         id,
-        projectId: project.id,
+        // 프로젝트 없는 태스크는 0 (tasks API 약속)
+        projectId: project?.id ?? 0,
         title: memoHeading(memo),
         description: memo.title,
         status: "TODO",
@@ -81,17 +82,17 @@ export function useMemoActions(memo: Memo, onChanged: () => Promise<unknown>) {
   };
 
   const addGoal = async () => {
-    if (!project || addLockTip) {
+    if (addLockTip) {
       return;
     }
     try {
       const goal = await addGoalAsync({
-        projectId: project.id,
-        teamId: project.teamId ?? null,
+        projectId: project?.id ?? null,
+        teamId: project?.teamId ?? null,
         title: memoHeading(memo),
         description: memo.title,
         status: "NOT_STARTED",
-        color: project.color ?? null,
+        color: project?.color ?? null,
         icon: "layout",
         tags: [],
         startDate: "",

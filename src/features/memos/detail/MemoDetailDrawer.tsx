@@ -245,7 +245,7 @@ export default function MemoDetailDrawer({
             <Button
               size="sm"
               disabled={!canAdd}
-              lockedTip={canAdd ? addLockTip : undefined}
+              lockedTip={addLockTip}
               onClick={() => void addTask()}
             >
               <ListChecks size={16} aria-hidden />
@@ -254,7 +254,7 @@ export default function MemoDetailDrawer({
             <Button
               size="sm"
               disabled={!canAdd}
-              lockedTip={canAdd ? addLockTip : undefined}
+              lockedTip={addLockTip}
               onClick={() => void addGoal()}
             >
               <Target size={16} aria-hidden />

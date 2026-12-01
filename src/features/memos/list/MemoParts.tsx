@@ -156,11 +156,11 @@ export function MemoCard({ memo, onChanged }: { memo: Memo; onChanged: () => Pro
                 상세 보기
               </MenuItem>
               <MenuSeparator />
-              {/* 누르면 바로 추가 · 몇 번이든 (CHANGES-1201 A). 프로젝트 없는 메모는 아직 정하는 중이라 막는다 */}
+              {/* 누르면 바로 추가 · 몇 번이든 (CHANGES-1201 A). 프로젝트 없는 메모는 프로젝트 없는 태스크 · 목표로 (K-3) */}
               <MenuItem
                 icon={<ListChecks />}
                 disabled={!canAdd}
-                disabledTip={canAdd ? addLockTip : undefined}
+                disabledTip={addLockTip}
                 onSelect={() => {
                   close();
                   void addTask();
@@ -171,7 +171,7 @@ export function MemoCard({ memo, onChanged }: { memo: Memo; onChanged: () => Pro
               <MenuItem
                 icon={<Target />}
                 disabled={!canAdd}
-                disabledTip={canAdd ? addLockTip : undefined}
+                disabledTip={addLockTip}
                 onSelect={() => {
                   close();
                   void addGoal();
