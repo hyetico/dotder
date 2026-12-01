@@ -38,6 +38,8 @@ const ALLOWED_NEW = new Set([
   "--state-done-fg",
   // CHANGES-1201 H-4 · 태스크 보드 열 그림자
   "--shadow-col",
+  // CHANGES-1201 K-8 · L-3 · 메모지 바탕
+  "--memo-bg",
 ]);
 
 function git(args) {

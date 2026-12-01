@@ -8,7 +8,7 @@ import { usePageMeta } from "@/components/shell/PageMeta";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import EmptyState from "@/components/ui/EmptyState";
-import { Inbox } from "@/components/ui/icon";
+import { ChevronDown, Inbox, Search } from "@/components/ui/icon";
 import PageTitle from "@/components/ui/PageTitle";
 import SearchField from "@/components/ui/SearchField";
 import { useToast } from "@/components/ui/Toast";
@@ -24,8 +24,8 @@ const PAGE_SIZE = 8;
 
 /**
  * 메모 페이지 (보드 PR-L?-11 · CHANGES-1201 A · B). 프로젝트 없는 메모만 보인다 — 프로젝트 메모는 각 프로젝트의 메모 탭에서 쓴다.
- * 웹: 제목 「메모」 + 안내 → 쓰는 카드(글 칸 · ⌘ Enter · [저장]) → 검색 240 → 카드 · 「이전 메모 N개 더 보기」.
- * 태블릿 · 모바일: 쓰는 칸 + 한 열 카드. 탭 · 칸(전체 · 연결 없음 · 이번 주) · 연결 고르기는 없앴다.
+ * 웹: 제목 「메모」 + 안내 → 쓰는 카드(글 칸 · [저장], ⌘ Enter로도 저장) → 검색 240 → 핀 메모 4열 · 「이전 메모 N개 더 보기」.
+ * 태블릿 · 모바일: 쓰는 칸 → 검색 아이콘 → 한 열 핀 메모. 메모 필터 · 보기는 내용이 정해지지 않아 아직 없다.
  */
 export default function MemosScreen() {
   const toast = useToast();
@@ -33,6 +33,7 @@ export default function MemosScreen() {
   const [text, setText] = useState("");
   const [query, setQuery] = useState("");
   const [shownCount, setShownCount] = useState(PAGE_SIZE);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
 
   const { data: memos = [], isLoading } = useQuery({
     queryKey: memoQueryKeys.all,
@@ -101,9 +102,9 @@ export default function MemosScreen() {
             }}
             className="kit-input min-h-16 resize-none bg-transparent text-sm leading-5.5 outline-none placeholder:text-[var(--t3)]"
           />
+          {/* 늘 보이던 「⌘ Enter」 표시는 뺐다 (L-3 · 키는 그대로 동작) */}
           <div className="flex items-center gap-2">
             <span className="flex-1" />
-            <span className="text-xs text-[var(--t3)]">⌘ Enter</span>
             <Button variant="primary" size="sm" disabled={!text.trim()} onClick={saveComposer}>
               {BUTTON_LABEL.save}
             </Button>
@@ -112,9 +113,10 @@ export default function MemosScreen() {
         {/* 태블릿 · 모바일 쓰는 칸 (보드 T · M 11) */}
         <MemoComposer placeholder="메모 입력" onSave={save} />
 
-        <div className="flex items-center gap-2 max-lg:hidden">
+        {/* 도구 줄 (M-1): 웹 검색 240 · 태블릿 · 모바일 검색 아이콘 36 → 누르면 검색 칸 */}
+        <div className="flex items-center gap-2">
           <span className="flex-1" />
-          <div className="w-60">
+          <div className="w-60 max-lg:hidden">
             <SearchField
               value={query}
               onChange={setQuery}
@@ -123,7 +125,29 @@ export default function MemosScreen() {
               disabled={isEmpty}
             />
           </div>
+          <Button
+            size="sm"
+            iconOnly
+            aria-label="메모 검색"
+            tip="메모 검색"
+            aria-expanded={isSearchOpen}
+            disabled={isEmpty}
+            className="lg:hidden"
+            onClick={() => setIsSearchOpen((open) => !open)}
+          >
+            <Search size={16} aria-hidden />
+          </Button>
         </div>
+        {isSearchOpen ? (
+          <div className="lg:hidden">
+            <SearchField
+              value={query}
+              onChange={setQuery}
+              placeholder="메모 검색"
+              ariaLabel="메모 검색"
+            />
+          </div>
+        ) : null}
 
         {visible.length === 0 ? (
           <EmptyState
@@ -138,15 +162,21 @@ export default function MemosScreen() {
                 <MemoCard key={memo.id} memo={memo} onChanged={refresh} />
               ))}
             </ul>
+            {/* 더 보기 secondary sm + 아래 「12개 중 8개」 · 다 보면 「메모 n개를 모두 봤어요」 (L-3 · 보드 MU-W-P3) */}
             {visible.length > shown.length ? (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="self-center"
-                onClick={() => setShownCount((count) => count + PAGE_SIZE)}
-              >
-                이전 메모 {visible.length - shown.length}개 더 보기
-              </Button>
+              <div className="flex flex-col items-center gap-2">
+                <Button size="sm" onClick={() => setShownCount((count) => count + PAGE_SIZE)}>
+                  <ChevronDown size={16} aria-hidden />
+                  이전 메모 {visible.length - shown.length}개 더 보기
+                </Button>
+                <span className="text-xs text-[var(--t3)]">
+                  {visible.length}개 중 {shown.length}개
+                </span>
+              </div>
+            ) : visible.length > PAGE_SIZE ? (
+              <span className="self-center text-xs text-[var(--t3)]">
+                메모 {visible.length}개를 모두 봤어요
+              </span>
             ) : null}
           </>
         )}
