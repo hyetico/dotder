@@ -35,6 +35,7 @@ import {
   canChangeProjectStatus,
   getProjectStatusLabel,
   getProjectStatusLockTip,
+  isShownAsMain,
 } from "@/features/projects/utils/projectUtils";
 import { useTaskMutations } from "@/features/tasks/hooks/useTaskMutations";
 
@@ -130,6 +131,8 @@ export default function ProjectEditDrawer({
     }
   }
 
+  // 메인 막힘 · 도움말 · 「메인 프로젝트」 줄은 진행 중(지연 포함)인 메인에만 (CHANGES-1201 M-25)
+  const isMain = isShownAsMain(project);
   const update = (next: Partial<FormState>) => setForm((current) => ({ ...current, ...next }));
   const requestClose = () => (isDirty ? setConfirm("discard") : onClose());
   const lateDays =
@@ -307,7 +310,7 @@ export default function ProjectEditDrawer({
           label="상태"
           help={
             // 메인은 진행 중으로만 (CHANGES-1130 E · 보드 ST-W-08)
-            project.isMain
+            isMain
               ? "메인 프로젝트는 진행 중으로만 둘 수 있어요. 계획 · 보류로 바꾸려면 먼저 메인을 해제해 주세요."
               : project.status === "ON_HOLD"
                 ? // 보류는 계획으로 못 돌아간다 (보드 EX-W-05 · CHANGES-1130 J)
@@ -327,10 +330,10 @@ export default function ProjectEditDrawer({
               value: status,
               // 상태 바꾸기 표 (CHANGES-1130 H) + 메인은 계획 · 보류 ✕ (E)
               disabled:
-                !canChangeProjectStatus(project.status, status, project.isMain) ||
-                (project.isMain && status === "PLANNED"),
+                !canChangeProjectStatus(project.status, status, isMain) ||
+                (isMain && status === "PLANNED"),
               // 막힌 칸은 마우스 · 초점에 까닭 툴팁 (CHANGES-1130 M)
-              disabledTip: getProjectStatusLockTip(project.status, status, project.isMain),
+              disabledTip: getProjectStatusLockTip(project.status, status, isMain),
               label: (
                 <>
                   <span
@@ -347,7 +350,7 @@ export default function ProjectEditDrawer({
           />
         </Field>
         {/* 메인일 때 상태 칸 아래 「메인 프로젝트」 줄 + [메인 해제] (보드 MM-W-01 · CHANGES-1130 K) */}
-        {project.isMain ? (
+        {isMain ? (
           <Field label="메인 프로젝트">
             <div className="flex min-h-10 items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--border)] pr-1 pl-3 text-sm">
               <Crown

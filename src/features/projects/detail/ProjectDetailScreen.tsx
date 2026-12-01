@@ -51,7 +51,7 @@ import ProjectTasksTab from "@/features/projects/detail/ProjectTasksTab";
 import { useProjectMutations } from "@/features/projects/hooks/useProjectMutations";
 import { ProjectStatusBadge, getLateDays } from "@/features/projects/list/ProjectCard";
 import { useProjectActions } from "@/features/projects/list/useProjectActions";
-import { getProjectEditLockTip } from "@/features/projects/utils/projectUtils";
+import { getProjectEditLockTip, isShownAsMain } from "@/features/projects/utils/projectUtils";
 import { getTasks } from "@/features/tasks/api/tasks";
 
 import { useIsClient } from "@/hooks/useIsClient";
@@ -160,7 +160,9 @@ function DetailBody({ projectId }: { projectId: number }) {
   const lateDays = getLateDays(project);
   const isDone = project.status === "DONE";
   // 제목 위: 메인이면 왕관 14(프로젝트 색) + 글자만 「메인 프로젝트」 배지, 아니면 색 점 (CHANGES-1201 M-20)
-  const mainMark = project.isMain ? (
+  // 메인 표시는 진행 중 · 지연에만 (CHANGES-1201 M-25)
+  const isMain = isShownAsMain(project);
+  const mainMark = isMain ? (
     <>
       <span
         title="메인 프로젝트"
@@ -318,7 +320,7 @@ function DetailBody({ projectId }: { projectId: number }) {
       {/* 다른 탭에서는 배지 · 기간 줄 없이 탭부터 (보드 T · M 04) */}
       <div className={cn("flex flex-col gap-3 lg:hidden", tab !== "overview" && "hidden")}>
         <div className="flex items-center gap-1.5">
-          {project.isMain ? mainMark : null}
+          {isMain ? mainMark : null}
           <ProjectStatusBadge project={project} />
         </div>
         <span className="text-xs text-[var(--t3)]">

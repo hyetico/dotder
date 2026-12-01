@@ -3,7 +3,12 @@
 import { Archive, Calendar, Copy, Crown, Pencil, Star, Trash2 } from "@/components/ui/icon";
 import { MenuItem, MenuSeparator, MoreMenu } from "@/components/ui/Menu";
 
-import { canBeMainProject, getProjectEditLockTip } from "@/features/projects/utils/projectUtils";
+import {
+  MAIN_ONLY_IN_PROGRESS_TIP,
+  canBeMainProject,
+  getProjectEditLockTip,
+  isShownAsMain,
+} from "@/features/projects/utils/projectUtils";
 
 import type { ButtonVariant } from "@/components/ui/Button";
 import type { Project } from "@/features/projects/types/project";
@@ -42,6 +47,8 @@ export default function ProjectDetailMenu({
   onArchive,
   onDelete,
 }: ProjectDetailMenuProps) {
+  const isMain = isShownAsMain(project);
+
   return (
     <MoreMenu label="더보기" title="프로젝트" size="sm" variant={variant} width={280}>
       {(close) => {
@@ -63,14 +70,17 @@ export default function ProjectDetailMenu({
                 수정
               </MenuItem>
             ) : null}
+            {/* 진행 중(지연 포함)만 메인 (CHANGES-1130 E · CHANGES-1201 M-25): 아니면 「메인 지정」 흐림 + 툴팁 */}
             <MenuItem
               icon={<Crown />}
               onSelect={run(onToggleMain)}
-              // 진행 중인 프로젝트만 메인 (CHANGES-1130 E). 해제는 늘 된다
-              disabled={!project.isMain && !canBeMainProject(project)}
-              help={project.isMain ? undefined : "사이드바 맨 위 메인 프로젝트 칸에 고정돼요 (1개)"}
+              disabled={!isMain && !canBeMainProject(project)}
+              disabledTip={
+                !isMain && !canBeMainProject(project) ? MAIN_ONLY_IN_PROGRESS_TIP : undefined
+              }
+              help={isMain ? undefined : "사이드바 맨 위 메인 프로젝트 칸에 고정돼요 (1개)"}
             >
-              {project.isMain ? "메인 해제" : "메인 지정"}
+              {isMain ? "메인 해제" : "메인 지정"}
             </MenuItem>
             {/* 메인 프로젝트는 즐겨찾기에 넣지 않아서 숨긴다 (CHANGES-1130 K · 보드 PR-LW-03e) */}
             {project.isMain ? null : (

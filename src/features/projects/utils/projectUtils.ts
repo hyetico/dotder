@@ -128,6 +128,15 @@ export const MAIN_ONLY_IN_PROGRESS_TIP = "진행 중인 프로젝트만 메인�
  *
  * 진행 중(지연 포함)이고 보관하지 않은 프로젝트만. 계획 · 보류 · 완료 · 보관은 안 된다.
  */
+/**
+ * 메인 표시(왕관 · 「메인 프로젝트」 배지 · 「메인 해제」)를 보일지 확인한다 (CHANGES-1201 M-25).
+ *
+ * 메인은 진행 중(지연 포함)만 — 계획 · 보류 · 완료면 메인 값이 남아 있어도 표시하지 않는다.
+ */
+export function isShownAsMain(project: Pick<Project, "isMain" | "status">) {
+  return project.isMain && project.status === "IN_PROGRESS";
+}
+
 export function canBeMainProject(project: Pick<Project, "status" | "archivedAt">) {
   return project.status === "IN_PROGRESS" && !project.archivedAt;
 }
