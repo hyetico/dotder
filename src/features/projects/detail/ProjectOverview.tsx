@@ -270,7 +270,9 @@ function NextTaskRow({
             index > 0 && "border-t border-[var(--divider)]",
           )}
         >
+          {/* 상태 상자 18 (CHANGES-1201 M-21 · 목록과 같음) */}
           <Checkbox
+            state={looksDone ? "done" : task.status === "IN_PROGRESS" ? "doing" : "todo"}
             checked={looksDone}
             onChange={start}
             label={`‘${task.title}’ 완료`}

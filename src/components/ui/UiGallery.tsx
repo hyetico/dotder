@@ -728,6 +728,9 @@ function MoreSections() {
         <GoalMosaic counts={{ done: 0, doing: 0, todo: 0 }} tone="todo" />
         <GoalMosaic counts={{ done: 3, doing: 0, todo: 0 }} tone="done" size="compact" />
         <GoalMosaic counts={{ done: 2, doing: 1, todo: 1 }} tone="doing" variant="strip" />
+        <GoalMosaic counts={{ done: 2, doing: 1, todo: 1 }} tone="doing" size="sm" />
+        <GoalMosaic counts={{ done: 3, doing: 0, todo: 0 }} tone="done" size="sm" />
+        <GoalMosaic counts={{ done: 0, doing: 0, todo: 4 }} tone="todo" size="sm" />
       </Section>
 
       <Section id="checkbox" title="체크박스 · 해제 · 선택 · 일부">
@@ -757,6 +760,18 @@ function MoreSections() {
           <span key={state} className="flex items-center gap-2 text-sm">
             <Checkbox state={state} checked={state === "done"} onChange={() => undefined} />
             상태 {state === "todo" ? "할 일" : state === "doing" ? "진행 중" : "완료"}
+          </span>
+        ))}
+        {(["todo", "doing", "done"] as const).map((state) => (
+          <span key={`sm-${state}`} className="flex items-center gap-2 text-sm">
+            <Checkbox
+              state={state}
+              size="sm"
+              readOnly
+              checked={state === "done"}
+              onChange={() => undefined}
+            />
+            14 보기만 (일정 줄)
           </span>
         ))}
       </Section>

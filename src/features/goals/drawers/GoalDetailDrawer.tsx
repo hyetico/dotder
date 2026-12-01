@@ -423,7 +423,9 @@ export default function GoalDetailDrawer({ goal, tasks, onClose }: GoalDetailDra
                       key={task.id}
                       className="flex min-h-10 items-center gap-2.5 border-t border-[var(--divider)] text-sm"
                     >
+                      {/* 상태 상자 18 (CHANGES-1201 M-21 · 목록과 같음) */}
                       <Checkbox
+                        state={isDone ? "done" : task.status === "IN_PROGRESS" ? "doing" : "todo"}
                         checked={isDone}
                         onChange={() => void toggleTask(task)}
                         label={`‘${task.title}’ 완료`}

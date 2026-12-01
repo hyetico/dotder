@@ -21,7 +21,8 @@ type GoalMosaicProps = {
    * strip: 목표 상세 드로어의 칸 한 줄 (칸 14 · 간격 4 · 판 없음 · 태스크마다 한 칸, 넘치면 줄바꿈).
    */
   variant?: "grid" | "strip";
-  size?: "lg" | "compact";
+  /** sm: 일정 줄 작은 것 18 · 늘 2×2 · 칸 6 · 간격 2 · 패딩 2 (CHANGES-1201 M-21). 칸은 태스크 비율 */
+  size?: "lg" | "compact" | "sm";
   className?: string;
 };
 
@@ -65,12 +66,12 @@ export function goalMosaicLabel({ done, doing, todo }: GoalMosaicCounts) {
   return `태스크 ${total}개 중 ${parts.join(", ")}`;
 }
 
-/** 16개를 넘으면 16칸에 비율로 나눈다 (큰 나머지 순으로 남은 칸을 준다) */
-function scaleTo16({ done, doing, todo }: GoalMosaicCounts): GoalMosaicCounts {
+/** n칸에 비율로 나눈다 (큰 나머지 순으로 남은 칸을 준다) */
+function scaleTo({ done, doing, todo }: GoalMosaicCounts, size: number): GoalMosaicCounts {
   const total = done + doing + todo;
-  const raw = [done, doing, todo].map((count) => (count / total) * GRID_MAX);
+  const raw = [done, doing, todo].map((count) => (count / total) * size);
   const base = raw.map(Math.floor);
-  let left = GRID_MAX - base.reduce((sum, value) => sum + value, 0);
+  let left = size - base.reduce((sum, value) => sum + value, 0);
   const order = raw
     .map((value, index) => ({ index, rest: value - Math.floor(value) }))
     .sort((a, b) => b.rest - a.rest);
@@ -82,11 +83,16 @@ function scaleTo16({ done, doing, todo }: GoalMosaicCounts): GoalMosaicCounts {
   return { done: base[0], doing: base[1], todo: base[2] };
 }
 
-/** 칸 목록과 한 줄 칸 수: 2×2 → 3×3 → 4×4. 순서는 완료 → 진행 중 → 할 일 → 빈 칸 */
-function buildGrid(counts: GoalMosaicCounts) {
+/** 칸 목록과 한 줄 칸 수: 2×2 → 3×3 → 4×4 (작은 것은 늘 2×2 비율). 순서는 완료 → 진행 중 → 할 일 → 빈 칸 */
+function buildGrid(counts: GoalMosaicCounts, isSmall: boolean) {
   const total = counts.done + counts.doing + counts.todo;
+  if (isSmall) {
+    const cells = total ? listCells(scaleTo(counts, 4)) : [];
+    while (cells.length < 4) cells.push("empty");
+    return { side: 2, cells };
+  }
   const side = total <= 4 ? 2 : total <= 9 ? 3 : 4;
-  const shown = total > GRID_MAX ? scaleTo16(counts) : counts;
+  const shown = total > GRID_MAX ? scaleTo(counts, GRID_MAX) : counts;
   const cells = listCells(shown);
   while (cells.length < side * side) cells.push("empty");
   return { side, cells };
@@ -136,7 +142,8 @@ export default function GoalMosaic({
     );
   }
 
-  const { side, cells } = buildGrid(counts);
+  const isSmall = size === "sm";
+  const { side, cells } = buildGrid(counts, isSmall);
 
   return (
     <span
@@ -148,8 +155,14 @@ export default function GoalMosaic({
         gridTemplateColumns: `repeat(${side}, 1fr)`,
       }}
       className={cn(
-        "box-border grid shrink-0 gap-0.75 rounded-[var(--radius-md)]",
-        size === "lg" ? "size-14 p-1.75" : "size-10 p-1.25 md:size-11",
+        "box-border grid shrink-0",
+        // 작은 것: 판 모서리 6 · 칸 모서리 2 (문서 5 · 1.5는 토큰이 없어 가장 가까운 값)
+        isSmall
+          ? "size-4.5 gap-0.5 rounded-[var(--radius-xs)] p-0.5"
+          : cn(
+              "gap-0.75 rounded-[var(--radius-md)]",
+              size === "lg" ? "size-14 p-1.75" : "size-10 p-1.25 md:size-11",
+            ),
         className,
       )}
     >
@@ -157,7 +170,10 @@ export default function GoalMosaic({
         <i
           key={index}
           style={CELL_STYLE[cell]}
-          className="box-border rounded-[var(--radius-bar)]"
+          className={cn(
+            "box-border",
+            isSmall ? "rounded-[var(--radius-tile)]" : "rounded-[var(--radius-bar)]",
+          )}
         />
       ))}
     </span>

@@ -2,15 +2,20 @@
 
 import { useState, type CSSProperties, type ReactNode } from "react";
 
-import Badge, { badgeDotClassName } from "@/components/ui/Badge";
+import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
+import Checkbox from "@/components/ui/Checkbox";
+import GoalMosaic from "@/components/ui/GoalMosaic";
 import { ChevronDown, ChevronRight, Flag } from "@/components/ui/icon";
 import Segmented from "@/components/ui/Segmented";
 
 import GoalDetailDrawer from "@/features/goals/drawers/GoalDetailDrawer";
-import { getGoalStats } from "@/features/goals/list/goalListModel";
 import {
-  GOAL_STATUS_BADGE,
+  GOAL_MOSAIC_TONE,
+  getGoalStats,
+  goalMosaicCounts,
+} from "@/features/goals/list/goalListModel";
+import {
   formatMonthDot,
   getTaskLateDays,
   makeDueFallbackLookup,
@@ -93,6 +98,9 @@ function ticksOf(view: View, range: Range) {
   }
   return ticks;
 }
+
+// 일정 줄 태스크 상태 상자 14 (CHANGES-1201 M-21): 할 일 빈 상자 · 진행 중 왼쪽 반
+const TASK_BOX = { TODO: "todo", IN_PROGRESS: "doing", DONE: "done" } as const;
 
 const STATUS_FILL = {
   NOT_STARTED: "bg-[var(--badge-n-dot)]",
@@ -290,8 +298,6 @@ export default function ProjectScheduleCard({
   const gridLines = ticks.filter(
     (tick) => view !== "today" || parseDateKey(tick.key)?.getDay() === 1,
   );
-  const taskDot = (task: Task) =>
-    task.status === "IN_PROGRESS" ? "bg-[var(--badge-info-dot)]" : "bg-[var(--badge-n-dot)]";
 
   return (
     <section
@@ -426,7 +432,6 @@ export default function ProjectScheduleCard({
             <div className="mt-0.5 mb-1 h-px bg-[var(--divider)]" />
             {openGoals.map((goal) => {
               const stats = statsOf(goal);
-              const status = GOAL_STATUS_BADGE[goal.status];
               const children = tasksOf(goal);
               const isFolded = folded[`g${goal.id}`];
               return (
@@ -454,12 +459,10 @@ export default function ProjectScheduleCard({
                         ) : (
                           <span className="w-3.5 shrink-0" />
                         )}
-                        <i
-                          aria-hidden
-                          className={cn(
-                            "size-2 shrink-0 rounded-full",
-                            badgeDotClassName[status.tone],
-                          )}
+                        <GoalMosaic
+                          size="sm"
+                          counts={goalMosaicCounts(stats)}
+                          tone={GOAL_MOSAIC_TONE[goal.status]}
                         />
                         <span className="truncate text-sm">{goal.title}</span>
                       </>
@@ -500,9 +503,12 @@ export default function ProjectScheduleCard({
                           label: (
                             <>
                               <span className="w-9 shrink-0" />
-                              <i
-                                aria-hidden
-                                className={cn("size-1.5 shrink-0 rounded-full", taskDot(task))}
+                              <Checkbox
+                                state={TASK_BOX[task.status]}
+                                size="sm"
+                                readOnly
+                                checked={task.status === "DONE"}
+                                onChange={() => undefined}
                               />
                               <span className="truncate text-sm text-[var(--t2)]">
                                 {task.title}
@@ -615,7 +621,6 @@ export default function ProjectScheduleCard({
         />
         {openGoals.map((goal) => {
           const stats = statsOf(goal);
-          const status = GOAL_STATUS_BADGE[goal.status];
           return (
             <div
               key={goal.id}
@@ -625,9 +630,10 @@ export default function ProjectScheduleCard({
                 onOpen={() => setOpenGoalId(goal.id)}
                 title={
                   <span className="flex min-w-0 items-center gap-2 text-sm">
-                    <i
-                      aria-hidden
-                      className={cn("size-2 shrink-0 rounded-full", badgeDotClassName[status.tone])}
+                    <GoalMosaic
+                      size="sm"
+                      counts={goalMosaicCounts(stats)}
+                      tone={GOAL_MOSAIC_TONE[goal.status]}
                     />
                     <span className="truncate">{goal.title}</span>
                   </span>
@@ -662,9 +668,12 @@ export default function ProjectScheduleCard({
                     onClick={() => setOpenTaskId(task.id)}
                     className="kit-focus flex h-7 cursor-pointer items-center gap-2 pl-4 text-left text-sm"
                   >
-                    <i
-                      aria-hidden
-                      className={cn("size-1.5 shrink-0 rounded-full", taskDot(task))}
+                    <Checkbox
+                      state={TASK_BOX[task.status]}
+                      size="sm"
+                      readOnly
+                      checked={task.status === "DONE"}
+                      onChange={() => undefined}
                     />
                     <span className="min-w-0 flex-1 truncate">{task.title}</span>
                     {late != null ? (
