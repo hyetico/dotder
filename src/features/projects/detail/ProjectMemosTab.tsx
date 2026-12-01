@@ -62,7 +62,7 @@ export default function ProjectMemosTab({ project, memos }: ProjectMemosTabProps
       </div>
       {/* 태블릿 · 모바일 (보드 T · M 07): 쓰는 칸 + [저장] */}
       <MemoComposer
-        placeholder="이 프로젝트에 대한 생각…"
+        placeholder={QUICK_ADD_PLACEHOLDER.memo}
         lockedTip={addLockTip}
         onSave={(title) => create.mutateAsync(title).catch(() => toast(TOAST_TEXT.saveFailed))}
       />

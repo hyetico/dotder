@@ -15,16 +15,7 @@ import MemoDetailDrawer from "@/features/memos/detail/MemoDetailDrawer";
 import { useMemoActions } from "@/features/memos/list/useMemoActions";
 import { formatMonthDot } from "@/features/projects/detail/projectOverviewModel";
 
-import { formatRelativeTime } from "@/lib/date";
-
 import type { Memo } from "@/features/memos/types/memo";
-
-// 이틀 안이면 「n시간 전 · 어제」, 그 뒤는 MM.DD (보드 T 07 「어제」 · 「11.18」)
-/** 이틀 안이면 「n시간 전 · 어제」, 그 뒤는 MM.DD */
-export const memoWhen = (createdAt: string) => {
-  const text = formatRelativeTime(createdAt);
-  return /^\d{4}\./.test(text) ? formatMonthDot(createdAt.slice(0, 10)) : text;
-};
 
 /**
  * 메모 쓰는 칸 (보드 T · M 07 · T · M 11). 카드 안 글 칸 + 오른쪽 [저장] xs, ⌘/Ctrl+Enter로도 저장.
@@ -81,14 +72,14 @@ export function MemoComposer({
   );
 }
 
-/** 웹 카드 날짜: 「11.09 작성」 · 고쳤으면 「11.10 수정」 (CHANGES-1201 B). 옛 데이터에 updatedAt이 없으면 작성 */
+/** 카드 날짜 (세 기기 같음): 「11.09 작성」 · 고쳤으면 「11.10 수정」 (CHANGES-1201 B). 옛 데이터에 updatedAt이 없으면 작성 */
 const memoStamp = (memo: Memo) =>
   memo.updatedAt
     ? `${formatMonthDot(memo.updatedAt.slice(0, 10))} 수정`
     : `${formatMonthDot(memo.createdAt.slice(0, 10))} 작성`;
 
 /**
- * 메모 카드 (보드 07 · 11 · 07-a · 11-a · 07-b · 11-b). 웹은 3열 카드(16/48/16/16 · 최소 128), 태블릿 · 모바일은 한 열 14.
+ * 메모 카드 (보드 07 · 11 · 07-a · 11-a · 07-b · 11-b). 웹은 여러 열 · 최소 높이 280, 태블릿 · 모바일은 한 열 (같은 모양).
  * 누르면 그 자리에서 고치고(테두리 --primary) 칸을 벗어나면 바로 저장 · 「저장됨」 (REBUILD 4-3).
  * ⋯: 상세 보기 · ─ · 태스크 추가 · 목표 추가 · ─ · 삭제(확인창) (CHANGES-1201 A · 아이콘 16).
  */
@@ -140,8 +131,8 @@ export function MemoCard({ memo, onChanged }: { memo: Memo; onChanged: () => Pro
       elevated
       // 고치는 중이거나 상세를 연 카드는 2px 진한 테두리 (CHANGES-1201 D)
       selected={isEditing || isDetailOpen}
-      // 보드 PR-LW-11 · E-2: 웹 높이 280 · 안쪽 16 · 줄 사이 10 / 태블릿 · 모바일 14 · 사이 6
-      className="flex min-w-0 flex-col gap-1.5 p-3.5 lg:min-h-70 lg:gap-2.5 lg:p-4"
+      // 보드 PR-LW-11 · E-2: 안쪽 16 · 줄 사이 10, 웹만 높이 280 (태블릿 · 모바일도 같은 카드 · CHANGES-1201 I)
+      className="flex min-w-0 flex-col gap-2.5 p-4 lg:min-h-70"
     >
       {isEditing || isReadOnly ? null : (
         <button
@@ -153,9 +144,7 @@ export function MemoCard({ memo, onChanged }: { memo: Memo; onChanged: () => Pro
       )}
       {/* 맨 위 줄: 제목(16/24 · 700) + 오른쪽 끝 ⋯ — 제목은 내용 첫 줄 */}
       <div className="flex min-w-0 items-start gap-2">
-        <strong className="lg:text-md min-w-0 flex-1 truncate text-sm font-normal lg:leading-6 lg:font-bold">
-          {heading}
-        </strong>
+        <strong className="text-md min-w-0 flex-1 truncate leading-6 font-bold">{heading}</strong>
         <span className="relative z-10 -mr-2 shrink-0">
           <MoreMenu label="메모 메뉴" title="메모" size="xs">
             {(close) => (
@@ -227,8 +216,8 @@ export function MemoCard({ memo, onChanged }: { memo: Memo; onChanged: () => Pro
           className="kit-input min-h-16.5 w-full flex-1 resize-none bg-transparent text-sm leading-5 outline-none"
         />
       ) : (
-        // 내용 14/20 · 보조 글자색 · 6줄까지 (웹만, 태블릿 · 모바일은 제목 한 줄)
-        <span className="line-clamp-6 text-sm leading-5 [overflow-wrap:anywhere] text-[var(--t2)] max-lg:hidden">
+        // 내용 14/20 · 보조 글자색 · 웹 6줄 · 태블릿 · 모바일 3줄 (보드 T · M 07 · 11)
+        <span className="line-clamp-3 text-sm leading-5 [overflow-wrap:anywhere] text-[var(--t2)] lg:line-clamp-6">
           {memo.title}
         </span>
       )}
@@ -238,8 +227,7 @@ export function MemoCard({ memo, onChanged }: { memo: Memo; onChanged: () => Pro
         <AddedLabel kind="task" count={addedTaskCount} />
         <AddedLabel kind="goal" count={addedGoalCount} />
         <span className="ml-auto shrink-0 whitespace-nowrap">
-          <span className="max-lg:hidden">{memoStamp(memo)}</span>
-          <span className="lg:hidden">{memoWhen(memo.updatedAt ?? memo.createdAt)}</span>
+          {memoStamp(memo)}
           {saveState === "saved" ? <> · {INLINE_SAVE_TEXT.saved}</> : null}
         </span>
         {saveState === "failed" ? (

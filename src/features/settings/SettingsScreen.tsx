@@ -245,8 +245,8 @@ export default function SettingsScreen() {
                   <WideRow label="프로젝트 색 사용" help="끄면 폴더 카드가 모두 회색">
                     <Switch label="프로젝트 색 사용" {...feature("color")} />
                   </WideRow>
-                  <WideRow label="활동 잔디" help="프로젝트 카드에 최근 20주 활동 표시">
-                    <Switch label="활동 잔디" {...feature("mosaic")} />
+                  <WideRow label="활동 모자이크" help="프로젝트 카드에 최근 20주 활동 표시">
+                    <Switch label="활동 모자이크" {...feature("mosaic")} />
                   </WideRow>
                   <WideRow label="완료 항목 숨기기" help="목록에서 완료를 기본으로 접어 둬요">
                     <Switch label="완료 항목 숨기기" {...feature("hideDone")} />

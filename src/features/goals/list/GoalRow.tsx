@@ -30,7 +30,7 @@ type GoalRowProps = {
 /**
  * 목표 줄 (보드 04 · T · M 04 · 프로토타입 goalsBlock).
  * 웹: 카드 16 · 사이 16 — 모자이크 56 | 이름 + 태그 / 큰 % 20/24 + 「태스크 a/b」 | 마감 120 | 상태 96 | 지연 88 | ⋯.
- * 태블릿 · 모바일: 위 선 · 위아래 12 — 모자이크 44 / 40 | 이름 500 + 상태 / % 16 + 「태스크 a/b」 + 「마감 지남」.
+ * 태블릿 · 모바일: 위 선 · 위아래 12 — 모자이크 44 / 40 | 이름 500 + 상태 / % 16 + 「태스크 a/b」 + 「N일 지남」 (이름이 잘려도 숫자는 줄지 않음).
  * 태스크가 없으면 % 대신 「—」(보조색) + 「태스크 없음」 (CHANGES-1201 H-1).
  * 줄을 누르면 상세(04-b), ⋯는 상세 보기 · 완료 · 삭제(04-e).
  */
@@ -51,7 +51,7 @@ export default function GoalRow({
   const percent = (sizeClassName: string) => (
     <strong
       className={cn(
-        "font-semibold tabular-nums",
+        "shrink-0 font-semibold whitespace-nowrap tabular-nums",
         sizeClassName,
         stats.total ? "text-[var(--text)]" : "text-[var(--t3)]",
       )}
@@ -60,7 +60,7 @@ export default function GoalRow({
     </strong>
   );
   const taskCount = (
-    <span className="text-xs text-[var(--t3)] tabular-nums">
+    <span className="shrink-0 text-xs whitespace-nowrap text-[var(--t3)] tabular-nums">
       {stats.total ? `태스크 ${stats.done}/${stats.total}` : "태스크 없음"}
     </span>
   );
@@ -165,7 +165,7 @@ export default function GoalRow({
           <span className="flex w-full items-baseline gap-2">
             {percent("text-base leading-6")}
             {taskCount}
-            {stats.lateDays != null ? <Badge tone="bad">마감 지남</Badge> : null}
+            {stats.lateDays != null ? <Badge tone="bad">{stats.lateDays}일 지남</Badge> : null}
           </span>
         </span>
       </button>

@@ -135,6 +135,13 @@ function GoalsBody({ scope }: { scope: GoalsScope }) {
       .lateDays;
   const count = (key: GoalStatusFilter) =>
     scoped.filter((goal) => key === "all" || goal.status === key).length;
+  // 상태 칩은 세 기기 같음: 전체 · 진행 중 · 계획 · 완료 (보드 09 · T · M 09 · CHANGES-1201 I)
+  const statusItems = [
+    { value: "all" as const, label: "전체", count: count("all") },
+    { value: "IN_PROGRESS" as const, label: "진행 중", count: count("IN_PROGRESS") },
+    { value: "NOT_STARTED" as const, label: "계획", count: count("NOT_STARTED") },
+    { value: "COMPLETED" as const, label: "완료", count: count("COMPLETED") },
+  ];
   const lateCount = scoped.filter((goal) => lateOf(goal) != null).length;
   const visible = scoped
     .filter((goal) => status === "all" || goal.status === status)
@@ -326,12 +333,7 @@ function GoalsBody({ scope }: { scope: GoalsScope }) {
           value={status}
           onChange={setStatus}
           disabled={isEmpty}
-          items={[
-            { value: "all", label: "전체", count: count("all") },
-            { value: "IN_PROGRESS", label: "진행 중", count: count("IN_PROGRESS") },
-            { value: "NOT_STARTED", label: "계획", count: count("NOT_STARTED") },
-            { value: "COMPLETED", label: "완료", count: count("COMPLETED") },
-          ]}
+          items={statusItems}
         />
         <span className="flex-1" />
         {/* [필터 n](마감 지남만 · 태그) · [보기](묶기) · 사이 8 (보드 09 · 09f · 09e) */}
@@ -358,11 +360,7 @@ function GoalsBody({ scope }: { scope: GoalsScope }) {
           value={status}
           onChange={setStatus}
           disabled={isEmpty}
-          items={[
-            { value: "all", label: "전체", count: count("all") },
-            { value: "IN_PROGRESS", label: "진행 중", count: count("IN_PROGRESS") },
-            { value: "COMPLETED", label: "완료", count: count("COMPLETED") },
-          ]}
+          items={statusItems}
         />
         <span className="flex-1" />
         <Button
