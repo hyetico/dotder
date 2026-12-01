@@ -190,6 +190,8 @@
   --label-goal-bg: #e3f5e8;
   --label-goal-fg: #2f8a4c;
   --shadow-soft: 0 1px 2px rgb(0 0 0 / 6%), 0 6px 16px rgb(0 0 0 / 6%);
+  /* 태스크 보드 열 그림자 — 종이 한 장 느낌 (CHANGES-1201 H-4) */
+  --shadow-col: 0 1px 2px rgb(0 0 0 / 5%), 0 8px 20px rgb(0 0 0 / 6%);
   /* 태스크 보드 열 아래 「태스크 추가」 점선 (CHANGES-1201 C) */
   --line-dashed-add: #d4d7db;
   /* 상태 색 — 진한 색 · 파스텔 바탕 (목표 모자이크 · 태스크 보드 열 · CHANGES-1201 H). todo = 할 일 · 목표 계획 */
@@ -309,6 +311,7 @@
   --label-goal-fg: #6fd394;
   /* 다크는 그림자 대신 1px 테두리 그림자 */
   --shadow-soft: 0 0 0 1px #30353b;
+  --shadow-col: 0 1px 2px rgb(0 0 0 / 30%);
   --line-dashed-add: #3a3f46;
   --state-todo: #8b949e;
   --state-doing: #5b8ff7;

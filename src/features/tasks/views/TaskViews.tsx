@@ -236,7 +236,7 @@ export function TaskBoardView({ tasks, goals, today, ...handlers }: TaskViewProp
             onDragLeave={() => setDragOver(null)}
             onDrop={(event) => drop(event, status)}
             className={cn(
-              "relative mt-2 flex min-h-30 flex-col gap-2.5 rounded-[var(--radius-lg)] px-4 pt-5.5 pb-4",
+              "relative mt-2 flex min-h-30 flex-col gap-2.5 rounded-[var(--radius-lg)] px-4 pt-5.5 pb-4 shadow-[var(--shadow-col)]",
               COLUMN_TONE[status].box,
               dragOver === status && "shadow-[inset_0_0_0_2px_var(--primary)]",
             )}
