@@ -33,7 +33,7 @@ export function useIsMobile() {
   );
 }
 
-/** 태블릿 · 모바일(1023 이하)인지. 필터 · 보기를 팝오버 대신 바텀시트로 연다 (CHANGES-1201 M-2) */
+/** 태블릿 · 모바일(1023 이하)인지. 좁은 화면 배치(목록만 · 아이콘 버튼 툴팁)를 고를 때 쓴다 */
 export function useIsCompact() {
   return useSyncExternalStore(
     (onChange) => {

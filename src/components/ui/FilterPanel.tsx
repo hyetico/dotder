@@ -8,7 +8,7 @@ import Checkbox from "@/components/ui/Checkbox";
 import { ChevronLeft, ChevronRight, Search } from "@/components/ui/icon";
 import Popover from "@/components/ui/Popover";
 import Switch from "@/components/ui/Switch";
-import { useIsCompact } from "@/components/ui/useLayer";
+import { useIsMobile } from "@/components/ui/useLayer";
 
 export type FilterOption = {
   value: string;
@@ -31,7 +31,7 @@ export type FilterCategory = {
 };
 
 const rowClassName =
-  "kit-focus flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-[var(--radius-xs)] px-2 text-left text-sm transition-colors duration-120 hover:bg-[var(--s3)] max-lg:min-h-11";
+  "kit-focus flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-[var(--radius-xs)] px-2 text-left text-sm transition-colors duration-120 hover:bg-[var(--s3)] max-md:min-h-11";
 
 function SearchRow({
   value,
@@ -127,7 +127,7 @@ export function FilterPanel({ categories }: { categories: FilterCategory[] }) {
           placeholder={`${active.label} 검색`}
         />
         {/* 7줄(32)이 보이고 스크롤 */}
-        <div className="flex max-h-56 flex-col overflow-y-auto p-1 max-lg:max-h-none [&>*]:shrink-0">
+        <div className="flex max-h-56 flex-col overflow-y-auto p-1 max-md:max-h-none [&>*]:shrink-0">
           {picked.map(row)}
           {picked.length > 0 && rest.length > 0 ? (
             <span aria-hidden className="my-1 h-px bg-[var(--divider)]" />
@@ -260,8 +260,8 @@ export function ViewSwitchRow({
 }
 
 /**
- * 필터 · 보기를 여는 자리 (CHANGES-1201 M-2). 웹은 버튼 바로 아래 8 팝오버(오른쪽 끝 맞춤),
- * 태블릿 · 모바일은 바텀시트(머리 제목 · [초기화] · ✕ · 맨 아래 [결과 n개 보기]).
+ * 필터 · 보기를 여는 자리 (CHANGES-1201 M-2 · M-5). 웹 · 태블릿은 버튼 바로 아래 8 팝오버(오른쪽 끝 맞춤),
+ * 모바일(767 이하)만 바텀시트(머리 제목 · [초기화] · ✕ · 맨 아래 [결과 n개 보기]).
  *
  * @example
  * <ToolLayer isOpen={open} onClose={close} anchorRef={filterRef} title="필터" width={280} resultCount={9} onReset={reset}><FilterPanel … /></ToolLayer>
@@ -289,9 +289,9 @@ export function ToolLayer({
   isResetDisabled?: boolean;
   children: ReactNode;
 }) {
-  const isCompact = useIsCompact();
+  const isMobile = useIsMobile();
 
-  if (isCompact) {
+  if (isMobile) {
     return (
       <BottomSheet
         isOpen={isOpen}

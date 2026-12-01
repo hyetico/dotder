@@ -49,7 +49,7 @@ export function FilterButton({
       aria-expanded={isOpen}
       aria-disabled={disabled || undefined}
       aria-label={count > 0 ? `필터 ${count}개 적용` : "필터"}
-      tip={isCompact ? "필터" : undefined}
+      tip={isCompact && !isOpen ? "필터" : undefined}
       onClick={onClick}
       className={compactClassName}
     >
@@ -82,7 +82,7 @@ export function ViewButton({ ref, isOpen, onClick, disabled = false }: ToolbarBu
       aria-expanded={isOpen}
       aria-disabled={disabled || undefined}
       aria-label="보기"
-      tip={isCompact ? "보기" : undefined}
+      tip={isCompact && !isOpen ? "보기" : undefined}
       onClick={onClick}
       className={compactClassName}
     >

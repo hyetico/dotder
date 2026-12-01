@@ -65,6 +65,47 @@ export default function GoalRow({
     </span>
   );
 
+  // ⋯ 메뉴: 웹은 줄 끝, 태블릿은 터치라 늘 보이게 (CHANGES-1201 M-5 · 보드 PR-LT-04e · 09g)
+  const menu = (
+    <MoreMenu label={`‘${goal.title}’ 메뉴`} title="목표" size="xs">
+      {(close) => (
+        <>
+          <MenuItem
+            icon={<ChevronRight />}
+            onSelect={() => {
+              close();
+              onOpen();
+            }}
+          >
+            상세 보기
+          </MenuItem>
+          <MenuItem
+            icon={<Check />}
+            disabled={isLocked || goal.status === "COMPLETED"}
+            onSelect={() => {
+              close();
+              onComplete();
+            }}
+          >
+            완료
+          </MenuItem>
+          <MenuSeparator />
+          <MenuItem
+            danger
+            icon={<Trash2 />}
+            disabled={isLocked}
+            onSelect={() => {
+              close();
+              onDelete();
+            }}
+          >
+            삭제
+          </MenuItem>
+        </>
+      )}
+    </MoreMenu>
+  );
+
   return (
     <li className="relative">
       {/* 웹 */}
@@ -105,70 +146,35 @@ export default function GoalRow({
         <span className="flex w-22 justify-end">
           {stats.lateDays != null ? <Badge tone="bad">{stats.lateDays}일 지남</Badge> : null}
         </span>
-        <span className="relative z-10">
-          <MoreMenu label={`‘${goal.title}’ 메뉴`} title="목표" size="xs">
-            {(close) => (
-              <>
-                <MenuItem
-                  icon={<ChevronRight />}
-                  onSelect={() => {
-                    close();
-                    onOpen();
-                  }}
-                >
-                  상세 보기
-                </MenuItem>
-                <MenuItem
-                  icon={<Check />}
-                  disabled={isLocked || goal.status === "COMPLETED"}
-                  onSelect={() => {
-                    close();
-                    onComplete();
-                  }}
-                >
-                  완료
-                </MenuItem>
-                <MenuSeparator />
-                <MenuItem
-                  danger
-                  icon={<Trash2 />}
-                  disabled={isLocked}
-                  onSelect={() => {
-                    close();
-                    onDelete();
-                  }}
-                >
-                  삭제
-                </MenuItem>
-              </>
-            )}
-          </MoreMenu>
-        </span>
+        <span className="relative z-10">{menu}</span>
       </Card>
 
       {/* 태블릿 · 모바일 */}
-      <button
-        type="button"
-        data-list-row
-        data-list-open
-        onClick={onOpen}
-        className="kit-focus flex w-full cursor-pointer items-start gap-3 border-t border-[var(--divider)] py-3 text-left transition-colors duration-120 hover:bg-[var(--s2)] lg:hidden"
-      >
-        {mosaic("compact")}
-        <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-          <span className="flex w-full items-center gap-2">
-            <span className="min-w-0 flex-1 truncate text-sm font-medium">{goal.title}</span>
-            <Badge tone={badge.tone} dot>
-              {badge.label}
-            </Badge>
+      <div className="flex items-center gap-2 border-t border-[var(--divider)] lg:hidden">
+        <button
+          type="button"
+          data-list-row
+          data-list-open
+          onClick={onOpen}
+          className="kit-focus flex min-w-0 flex-1 cursor-pointer items-start gap-3 py-3 text-left transition-colors duration-120 hover:bg-[var(--s2)]"
+        >
+          {mosaic("compact")}
+          <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+            <span className="flex w-full items-center gap-2">
+              <span className="min-w-0 flex-1 truncate text-sm font-medium">{goal.title}</span>
+              <Badge tone={badge.tone} dot>
+                {badge.label}
+              </Badge>
+            </span>
+            <span className="flex w-full items-baseline gap-2">
+              {percent("text-base leading-6")}
+              {taskCount}
+              {stats.lateDays != null ? <Badge tone="bad">{stats.lateDays}일 지남</Badge> : null}
+            </span>
           </span>
-          <span className="flex w-full items-baseline gap-2">
-            {percent("text-base leading-6")}
-            {taskCount}
-            {stats.lateDays != null ? <Badge tone="bad">{stats.lateDays}일 지남</Badge> : null}
-          </span>
-        </span>
-      </button>
+        </button>
+        <span className="shrink-0 max-md:hidden">{menu}</span>
+      </div>
     </li>
   );
 }

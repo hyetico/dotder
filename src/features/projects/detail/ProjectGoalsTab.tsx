@@ -57,7 +57,7 @@ const SORT_OPTIONS = (["due", "name", "updated"] as GoalSort[]).map((sort) => ({
 /**
  * 상세 목표 탭 (보드 04 · 04-a ~ 04-e · T · M 04 · CHANGES-1201 M-1 · M-2).
  * 도구 줄: 왼쪽 상태 칩(전체 · 진행 중 · 계획 · 완료 + 숫자) · 오른쪽 [필터 n](태그 · 마감) · [보기](정렬 · 완료 항목 숨기기) · [+ 추가]
- * → 칩 줄 → 목표 줄(사이 8, 모양은 그대로 · M-4). 태블릿 · 모바일도 같은 도구 줄(아이콘 36 · 바텀시트, [+ 추가]는 헤더).
+ * → 칩 줄 → 목표 줄(사이 8, 모양은 그대로 · M-4). 태블릿 · 모바일도 같은 도구 줄(아이콘 36 · 태블릿 팝오버 · 모바일 바텀시트, [+ 추가]는 헤더).
  */
 export default function ProjectGoalsTab({ project, goals, tasks, today }: ProjectGoalsTabProps) {
   const toast = useToast();
