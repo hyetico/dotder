@@ -12,9 +12,12 @@ import {
   Check,
   ChevronDown,
   ChevronRight,
+  Clock,
   ListChecks,
   Plus,
+  Search,
   Trash2,
+  X,
 } from "@/components/ui/icon";
 import { MenuItem, MenuSeparator, MoreMenu } from "@/components/ui/Menu";
 import { collapseClassName, useDelayedComplete } from "@/components/ui/useDelayedComplete";
@@ -507,13 +510,213 @@ export function TaskRow({
   );
 }
 
-export type TaskGroupBy = "due" | "project";
+export type TaskGroupBy = "due" | "status" | "project" | "none";
+
+/** 상태 묶음 판 색: 바탕 = 상태 파스텔 · 머리 글자 = 상태 글자색 · 클립 = 상태 진한 색 (보드 TL-W-E) */
+const STATUS_PANEL: Record<TaskStatus, { box: string; head: string; clip: string }> = {
+  TODO: {
+    box: "bg-[var(--state-todo-bg)]",
+    head: "text-[var(--state-todo-fg)]",
+    clip: "var(--state-todo)",
+  },
+  IN_PROGRESS: {
+    box: "bg-[var(--state-doing-bg)]",
+    head: "text-[var(--state-doing-fg)]",
+    clip: "var(--state-doing)",
+  },
+  DONE: {
+    box: "bg-[var(--state-done-bg)]",
+    head: "text-[var(--state-done-fg)]",
+    clip: "var(--state-done)",
+  },
+};
+
+const CHECK_STATE: Record<TaskStatus, "todo" | "doing" | "done"> = {
+  TODO: "todo",
+  IN_PROGRESS: "doing",
+  DONE: "done",
+};
+
+/** 마감 칸 (보드 10 · CHANGES-1201 L-1): 지남 = 빨강 600 + 시계 12 · 오늘 = 기본 글자 600 · 나머지 --t3 */
+function DueCell({ task, today, late }: { task: Task; today: string; late: number | null }) {
+  if (task.status === "DONE") {
+    return null;
+  }
+  if (late != null) {
+    return (
+      <>
+        <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--bad)] max-lg:hidden">
+          <Clock size={12} aria-hidden />
+          {late}일 지남
+        </span>
+        <span className="lg:hidden">
+          <Badge tone="bad">{late}일 지남</Badge>
+        </span>
+      </>
+    );
+  }
+  if (task.dueDate === today) {
+    return <span className="text-xs font-semibold">오늘</span>;
+  }
+  return (
+    <>
+      <span className="text-xs text-[var(--t3)] max-lg:hidden">{dueText(task, today)}</span>
+      {task.dueDate ? (
+        <span className="text-xs text-[var(--t3)] lg:hidden">{formatMonthDot(task.dueDate)}</span>
+      ) : null}
+    </>
+  );
+}
 
 /**
- * 목록 보기 (보드 10 · T · M 10 · 프로토타입 taskList).
- * 웹: (전체 태스크) 열 제목 헤더 줄 36 → 묶음 카드 — 머리 44 · --s2 바탕(펼침 화살표 · 이름 · 수 · +), 줄 48 = 체크 · 이름 · (프로젝트 220) · 목표 150 · 마감 100 · 우선 60 · ⋯.
- * 태블릿 · 모바일: 묶음 머리 36(이름 · 수) → 줄 56 = 체크 · 이름 + 프로젝트 · 지연 배지 · ⋯.
- * 마감일로 묶으면 지연 · 오늘 · 이번 주 · 나중 · 완료(접힘), 프로젝트로 묶을 수도 있다.
+ * 태스크 목록의 흰 줄 카드 (보드 PR-LW-10 · CHANGES-1201 L-1). 판 안에 줄 사이 8로 쌓는다.
+ * 높이 52(태블릿 · 모바일 56 · 두 줄) · --surface · 그림자(다크는 1px 선) · 호버 --s2.
+ * 칸: 상태 체크 상자 18 · 이름 · 프로젝트(점 + 이름) 196 · 목표 150 · 마감 96 · 우선순위 64 · ⋯(웹은 호버 때).
+ */
+function TaskCardRow({
+  task,
+  goals,
+  today,
+  project,
+  showProject,
+  ...handlers
+}: {
+  task: Task;
+  goals: Goal[];
+  today: string;
+  project?: ListProject;
+  showProject: boolean;
+} & TaskViewHandlers) {
+  const late = getTaskLateDays(
+    task,
+    today,
+    handlers.projectStatusOf(task),
+    handlers.dueFallbackOf?.(task),
+  );
+  const goal = goalName(goals, task);
+  const isDone = task.status === "DONE";
+  const editLock = handlers.editLockOf?.(task) ?? null;
+  // 체크하면 1초 동안 완료 모양을 보여 준 뒤 접히며 완료 (보드 S5)
+  const { stage, start } = useDelayedComplete(() => handlers.onToggleDone(task));
+  const looksDone = isDone || stage !== "idle";
+  const projectDot = project ? (
+    <span
+      aria-hidden
+      className="size-2 shrink-0 rounded-full"
+      style={{ background: projectColorVar(project.color) }}
+    />
+  ) : null;
+
+  return (
+    <li className={collapseClassName(stage)}>
+      <div className="min-h-0 overflow-hidden p-px">
+        <div
+          data-list-row
+          className={cn(
+            "group/row relative isolate flex min-h-13 items-center gap-3 rounded-[var(--radius-sm)] bg-[var(--surface)] px-3 transition-colors duration-120 hover:bg-[var(--s2)] max-lg:min-h-14",
+            // 상세를 연 줄은 2px 진한 테두리 (CHANGES-1201 D)
+            task.id === handlers.selectedTaskId
+              ? "shadow-[inset_0_0_0_2px_var(--primary)]"
+              : "shadow-[var(--shadow-soft)]",
+          )}
+        >
+          <button
+            type="button"
+            data-list-open
+            onClick={() => handlers.onOpen(task)}
+            aria-label={`‘${task.title}’ 열기`}
+            className="kit-focus absolute inset-0 cursor-pointer rounded-[inherit]"
+          />
+          <span className="relative z-10 inline-flex">
+            <Checkbox
+              state={looksDone ? "done" : CHECK_STATE[task.status]}
+              checked={looksDone}
+              onChange={() => (isDone ? handlers.onToggleDone(task) : start())}
+              label={`‘${task.title}’ 완료`}
+              disabled={Boolean(editLock)}
+              disabledTip={editLock?.tip}
+            />
+          </span>
+          <span className="flex min-w-0 flex-1 flex-col gap-0.5 xl:gap-0">
+            <span
+              className={cn(
+                "truncate text-sm transition-colors duration-150",
+                looksDone && "text-[var(--t3)] line-through",
+              )}
+            >
+              {task.title}
+            </span>
+            {/* 1279까지는 이름 아래 프로젝트 (보드 T · M 10 · 10r) */}
+            {showProject && project ? (
+              <span className="flex min-w-0 items-center gap-1.5 text-xs text-[var(--t3)] xl:hidden">
+                {projectDot}
+                <span className="truncate">{project.name}</span>
+              </span>
+            ) : null}
+          </span>
+          {showProject ? (
+            <span className="flex w-49 min-w-0 items-center gap-1.5 text-xs text-[var(--t2)] max-xl:hidden">
+              {project ? (
+                <>
+                  {projectDot}
+                  <span className="truncate">{project.name}</span>
+                </>
+              ) : (
+                "—"
+              )}
+            </span>
+          ) : null}
+          <span className="w-37.5 truncate text-xs text-[var(--t2)] max-xl:hidden">
+            {goal ?? "—"}
+          </span>
+          <span className="flex shrink-0 lg:w-24">
+            <DueCell task={task} today={today} late={late} />
+          </span>
+          <span className="flex w-16 items-center gap-1 text-xs max-lg:hidden">
+            {isDone ? null : (
+              <>
+                <span
+                  aria-hidden
+                  className={cn("size-2 rounded-full", TASK_PRIORITY_DOT[task.priority])}
+                />
+                {TASK_PRIORITY_LABEL[task.priority]}
+              </>
+            )}
+          </span>
+          {/* ⋯는 웹에서 호버 · 초점 · 메뉴 열림 때만 (보드 10) */}
+          <span className="relative z-10 transition-opacity duration-120 lg:opacity-0 lg:group-focus-within/row:opacity-100 lg:group-hover/row:opacity-100 lg:has-[[aria-expanded=true]]:opacity-100">
+            <TaskMenu task={task} {...handlers} />
+          </span>
+        </div>
+      </div>
+    </li>
+  );
+}
+
+type Panel = {
+  key: string;
+  label: string;
+  items: Task[];
+  /** 클립 색 (CSS 값) */
+  clip: string;
+  /** 판 바탕 · 머리 글자 (상태 묶기) */
+  box?: string;
+  head?: string;
+  /** 머리 이름 빨강 (마감 지남) */
+  bad?: boolean;
+  /** 머리 ＋ 누르면 넘길 값. 없으면 ＋ 없음 */
+  addPreset?: { status?: TaskStatus; dueDate?: string };
+  /** 완료 판: 접힘이 기본 */
+  isDone?: boolean;
+};
+
+/**
+ * 목록 보기 (보드 PR-LW-10 · TL-W-D ~ L · CHANGES-1201 L-1). 묶음은 「판」, 줄은 「흰 카드」.
+ *
+ * 판: --panel · 모서리 16 · 안쪽 위 22 / 좌우 16 / 아래 16 · 판 사이 24 · 위 왼쪽 40에 클립 72 × 12(6 걸침).
+ * 머리: 이름 16/24 · 개수(같은 색 70%) · 오른쪽 ＋ 28 (마감 지남 · 완료 없음).
+ * 묶기: 마감(지남 · 오늘 · 이번 주 · 나중) · 상태(판 = 상태 파스텔) · 프로젝트(줄에서 프로젝트 칸 뺌) · 없음(판 하나 · 머리 없음).
+ * 완료는 맨 아래 판 하나로 접힘이 기본. 빈 묶음은 판째 숨긴다. 결과가 없으면 판 안 흰 카드에 빈 상태.
  */
 export function TaskListView({
   tasks,
@@ -522,126 +725,216 @@ export function TaskListView({
   projects = [],
   showProject = false,
   isFiltered,
+  filterSummary,
+  onResetFilters,
   groupBy = "due",
+  hideDone = false,
   ...handlers
 }: TaskViewProps & {
   /** 프로젝트 이름 · 색 (전체 태스크) */
   projects?: ListProject[];
-  /** 프로젝트 칸을 보인다 (전체 태스크 보드 10) */
+  /** 프로젝트 칸을 보인다 (전체 태스크) */
   showProject?: boolean;
   groupBy?: TaskGroupBy;
-  /**
-   * 빈 목록 문구를 고른다 (전체 태스크 화면). true: 「조건에 맞는 태스크가 없어요」,
-   * false: 「아직 태스크가 없어요」 + 위 입력칸 안내. 넘기지 않으면 예전 공통 문구
-   */
+  /** 완료 항목 숨기기 (보기 팝오버) */
+  hideDone?: boolean;
+  /** 필터가 걸려 있다. 결과가 없으면 「조건에 맞는 태스크가 없어요」 */
   isFiltered?: boolean;
+  /** 결과 없음 설명에 쓰는 조건 글. 예: 「우선순위 높음 · 프로젝트 문서 정리」 */
+  filterSummary?: string;
+  /** 결과 없음 [✕ 필터 초기화] */
+  onResetFilters?: () => void;
 }) {
-  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({ done: false });
+  const [isDoneOpen, setIsDoneOpen] = useState(false);
+  const projectOf = (task: Task) => projects.find((project) => project.id === task.projectId);
+  const shown = hideDone ? tasks.filter((task) => task.status !== "DONE") : tasks;
+  const open = shown.filter((task) => task.status !== "DONE");
+  const done = shown.filter((task) => task.status === "DONE");
+  const gray = "var(--state-todo)";
+  const donePanel: Panel = {
+    key: "done",
+    label: TASK_STATUS_LABEL.DONE,
+    items: done,
+    clip: gray,
+    isDone: true,
+  };
 
-  if (tasks.length === 0) {
-    const empty =
-      isFiltered == null
-        ? { title: "태스크가 없어요", text: "조건을 바꾸거나 새 태스크를 추가해 보세요." }
-        : isFiltered
-          ? { title: "조건에 맞는 태스크가 없어요", text: "조건을 바꿔 보세요." }
-          : { title: "아직 태스크가 없어요", text: "위 입력칸에서 태스크를 추가해 보세요." };
-    return <EmptyState icon={<ListChecks size={24} />} title={empty.title} text={empty.text} />;
+  const panels: Panel[] =
+    groupBy === "status"
+      ? TASK_STATUS_ORDER.map((status) => ({
+          key: status,
+          label: TASK_STATUS_LABEL[status],
+          items: shown.filter((task) => task.status === status),
+          clip: STATUS_PANEL[status].clip,
+          box: STATUS_PANEL[status].box,
+          head: STATUS_PANEL[status].head,
+          addPreset: status === "DONE" ? undefined : { status },
+          isDone: status === "DONE",
+        }))
+      : groupBy === "project"
+        ? [
+            ...[...new Set(open.map((task) => task.projectId))].map((projectId) => {
+              const project = projects.find((item) => item.id === projectId);
+              return {
+                key: `p${projectId}`,
+                label: project?.name ?? "프로젝트 없음",
+                items: open.filter((task) => task.projectId === projectId),
+                clip: project ? projectColorVar(project.color) : gray,
+              };
+            }),
+            donePanel,
+          ]
+        : groupBy === "none"
+          ? [{ key: "all", label: "", items: open, clip: gray }, donePanel]
+          : [
+              ...TASK_BUCKETS.filter((bucket) => bucket.key !== "done").map((bucket) => ({
+                key: bucket.key,
+                label: bucket.label,
+                bad: bucket.tone === "bad",
+                clip: bucket.tone === "bad" ? "var(--bad)" : gray,
+                items: open.filter(
+                  (task) =>
+                    getTaskBucket(
+                      task,
+                      today,
+                      handlers.projectStatusOf(task),
+                      handlers.dueFallbackOf?.(task),
+                    ) === bucket.key,
+                ),
+                // 머리 ＋는 오늘 · 이번 주 · 나중만 (F-4)
+                addPreset:
+                  bucket.key === "late"
+                    ? undefined
+                    : { dueDate: bucket.key === "today" ? today : undefined },
+              })),
+              donePanel,
+            ];
+  const visiblePanels = panels.filter((panel) => panel.items.length > 0);
+
+  if (visiblePanels.length === 0) {
+    return (
+      <section className="relative mt-1.5 rounded-[var(--radius-lg)] bg-[var(--panel)] px-4 pt-5.5 pb-4">
+        <span
+          aria-hidden
+          className="absolute -top-1.5 left-10 h-3 w-18 rounded-[var(--radius-xs)]"
+          style={{ background: gray }}
+        />
+        {isFiltered ? (
+          <EmptyState
+            variant="card"
+            icon={<Search size={32} />}
+            title="조건에 맞는 태스크가 없어요"
+            text={filterSummary ? `${filterSummary} 조건으로 찾았어요.` : undefined}
+            actions={
+              onResetFilters ? (
+                <Button size="sm" onClick={onResetFilters}>
+                  <X size={16} aria-hidden />
+                  필터 초기화
+                </Button>
+              ) : undefined
+            }
+          />
+        ) : (
+          <EmptyState
+            variant="card"
+            icon={<ListChecks size={32} />}
+            title="아직 태스크가 없어요"
+            text="위 「태스크 추가」에서 태스크를 추가해 보세요."
+          />
+        )}
+      </section>
+    );
   }
 
-  const projectOf = (task: Task) => projects.find((project) => project.id === task.projectId);
-  const groups: { key: string; label: string; bad?: boolean; items: Task[]; canAdd: boolean }[] =
-    groupBy === "project"
-      ? [...new Set(tasks.map((task) => task.projectId))].map((projectId) => ({
-          key: `p${projectId}`,
-          label: projects.find((project) => project.id === projectId)?.name ?? "프로젝트 없음",
-          items: tasks.filter((task) => task.projectId === projectId),
-          canAdd: false,
-        }))
-      : TASK_BUCKETS.map((bucket) => ({
-          key: bucket.key,
-          label: bucket.label,
-          bad: bucket.tone === "bad",
-          items: tasks.filter(
-            (task) =>
-              getTaskBucket(
-                task,
-                today,
-                handlers.projectStatusOf(task),
-                handlers.dueFallbackOf?.(task),
-              ) === bucket.key,
-          ),
-          // 묶음 머리 ＋는 오늘 · 이번 주 · 나중만 (F-4)
-          canAdd: bucket.key !== "done" && bucket.key !== "late",
-        }));
-
   return (
-    <div className="flex flex-col gap-3 lg:gap-6">
-      {groups
-        .filter((group) => group.items.length > 0)
-        .map((group) => {
-          const isOpen = openGroups[group.key] ?? true;
-          const dueOf = (key: string) => (key === "today" ? today : undefined);
+    <div className="flex flex-col gap-6">
+      {visiblePanels.map((panel) => {
+        const isOpen = !panel.isDone || isDoneOpen;
+        const showHead = groupBy !== "none" || panel.isDone;
 
-          return (
-            <section
-              key={group.key}
-              className="lg:overflow-hidden lg:rounded-[var(--radius-md)] lg:border lg:border-[var(--border)] lg:bg-[var(--surface)]"
-            >
-              {/* 묶음 머리는 바탕 없이 글자만 — --s2는 줄 호버 (CHANGES-1201 K-7) */}
-              <div className="flex h-9 items-center gap-1.5 lg:h-11 lg:gap-2 lg:px-3">
-                <button
-                  type="button"
-                  aria-expanded={isOpen}
-                  onClick={() => setOpenGroups((current) => ({ ...current, [group.key]: !isOpen }))}
-                  className="kit-focus flex min-w-0 cursor-pointer items-center gap-1.5 rounded-[var(--radius-xs)] lg:gap-2"
-                >
-                  <span className="text-[var(--t3)] max-lg:hidden">
-                    {isOpen ? (
-                      <ChevronDown size={16} aria-hidden />
-                    ) : (
-                      <ChevronRight size={16} aria-hidden />
-                    )}
-                  </span>
-                  <strong className={cn("truncate text-sm", group.bad && "text-[var(--bad)]")}>
-                    {group.label}
-                  </strong>
-                  <span className="text-xs text-[var(--t3)] tabular-nums">
-                    {group.items.length}
-                  </span>
-                </button>
-                <span className="flex-1" />
-                {group.canAdd ? (
-                  <Button
-                    variant="ghost"
-                    size="xs"
-                    iconOnly
-                    aria-label="태스크 추가"
-                    className="max-lg:hidden"
-                    lockedTip={handlers.addLockTip}
-                    onClick={() => handlers.onAdd({ dueDate: dueOf(group.key) })}
+        return (
+          <section
+            key={panel.key}
+            aria-label={panel.label || "태스크"}
+            className={cn(
+              "relative mt-1.5 flex flex-col gap-3 rounded-[var(--radius-lg)] px-4 pt-5.5 pb-4",
+              panel.box ?? "bg-[var(--panel)]",
+            )}
+          >
+            <span
+              aria-hidden
+              className="absolute -top-1.5 left-10 h-3 w-18 rounded-[var(--radius-xs)]"
+              style={{ background: panel.clip }}
+            />
+            {showHead ? (
+              <div className={cn("flex min-h-7 items-center gap-2", panel.head)}>
+                {panel.isDone ? (
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    onClick={() => setIsDoneOpen((value) => !value)}
+                    className="kit-focus flex min-w-0 cursor-pointer items-center gap-2 rounded-[var(--radius-xs)]"
                   >
-                    <Plus size={16} aria-hidden />
-                  </Button>
+                    {isOpen ? (
+                      <ChevronDown size={16} aria-hidden className="opacity-70" />
+                    ) : (
+                      <ChevronRight size={16} aria-hidden className="opacity-70" />
+                    )}
+                    <h3 className="text-base leading-6 font-semibold">{panel.label}</h3>
+                    <span className="text-xs tabular-nums opacity-70">
+                      {panel.items.length}
+                      {isOpen ? "" : " · 접힘"}
+                    </span>
+                  </button>
+                ) : (
+                  <>
+                    <h3
+                      className={cn(
+                        "truncate text-base leading-6 font-semibold",
+                        panel.bad && "text-[var(--bad)]",
+                      )}
+                    >
+                      {panel.label}
+                    </h3>
+                    <span
+                      className={cn(
+                        "text-xs tabular-nums opacity-70",
+                        panel.bad && "text-[var(--bad)]",
+                      )}
+                    >
+                      {panel.items.length}
+                    </span>
+                  </>
+                )}
+                <span className="flex-1" />
+                {panel.addPreset ? (
+                  <HeadAddButton
+                    label={`${panel.label}에 태스크 추가`}
+                    lockedTip={handlers.addLockTip}
+                    onClick={() => handlers.onAdd(panel.addPreset ?? {})}
+                  />
                 ) : null}
               </div>
-              {isOpen ? (
-                <ul>
-                  {group.items.map((task) => (
-                    <TaskRow
-                      key={task.id}
-                      task={task}
-                      goals={goals}
-                      today={today}
-                      project={projectOf(task)}
-                      showProject={showProject}
-                      {...handlers}
-                    />
-                  ))}
-                </ul>
-              ) : null}
-            </section>
-          );
-        })}
+            ) : null}
+            {isOpen ? (
+              <ul className="flex flex-col gap-2">
+                {panel.items.map((task) => (
+                  <TaskCardRow
+                    key={task.id}
+                    task={task}
+                    goals={goals}
+                    today={today}
+                    project={projectOf(task)}
+                    // 프로젝트로 묶으면 줄에서 프로젝트 칸을 뺀다 (머리에 있음)
+                    showProject={showProject && groupBy !== "project"}
+                    {...handlers}
+                  />
+                ))}
+              </ul>
+            ) : null}
+          </section>
+        );
+      })}
     </div>
   );
 }

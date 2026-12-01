@@ -9,6 +9,11 @@ type EmptyStateProps = {
   text?: ReactNode;
   /** 아래 버튼들 (사이 8) */
   actions?: ReactNode;
+  /**
+   * card: 판 안 흰 카드 (태스크 목록 결과 없음 · CHANGES-1201 L-1 · 보드 TL-W-J).
+   * --surface · 그림자 · 아이콘 상자 없이 아이콘 32 · 제목 18
+   */
+  variant?: "dashed" | "card";
   className?: string;
 };
 
@@ -19,7 +24,32 @@ type EmptyStateProps = {
  * @example
  * <EmptyState icon={<Folder size={24} />} title="프로젝트가 없어요" text="첫 프로젝트를 만들어 보세요" actions={<Button variant="primary">추가</Button>} />
  */
-export default function EmptyState({ icon, title, text, actions, className }: EmptyStateProps) {
+export default function EmptyState({
+  icon,
+  title,
+  text,
+  actions,
+  variant = "dashed",
+  className,
+}: EmptyStateProps) {
+  if (variant === "card") {
+    return (
+      <div
+        className={cn(
+          "flex flex-col items-center gap-2 rounded-[var(--radius-md)] bg-[var(--surface)] px-4 py-14 text-center shadow-[var(--shadow-soft)]",
+          className,
+        )}
+      >
+        <span aria-hidden className="mb-1 inline-flex text-[var(--t3)]">
+          {icon}
+        </span>
+        <strong className="text-lg font-semibold text-[var(--text)]">{title}</strong>
+        {text ? <span className="text-sm text-[var(--t2)]">{text}</span> : null}
+        {actions ? <div className="mt-2 flex gap-2">{actions}</div> : null}
+      </div>
+    );
+  }
+
   return (
     <div
       className={cn(

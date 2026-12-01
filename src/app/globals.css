@@ -205,6 +205,8 @@
   --state-todo-fg: #4b5563;
   --state-doing-fg: #2552b8;
   --state-done-fg: #1d6b3d;
+  /* 태스크 목록 묶음 「판」 바탕 (CHANGES-1201 L-1) */
+  --panel: #eef0f3;
   /* 메모지 바탕 (CHANGES-1201 K-8 이름 · L-3 값) */
   --memo-bg: #f7f6f2;
 }
@@ -324,6 +326,7 @@
   --state-todo-fg: #c3c8cf;
   --state-doing-fg: #a9c1ff;
   --state-done-fg: #9fe0b6;
+  --panel: #22262b;
   --memo-bg: #262a30;
 }
 
