@@ -55,7 +55,7 @@ export default function Select<T extends string>({
           variant === "field"
             ? cn(
                 "rounded-[var(--radius-sm)] border border-[var(--input-line)] bg-[var(--surface)] px-3 transition-[border-color] hover:border-[var(--input-line-h)]",
-                size === "sm" ? "h-7 w-37" : "h-10 w-full max-md:h-12",
+                size === "sm" ? "h-7 w-37" : "h-10 w-full max-lg:h-12",
               )
             : "h-9 rounded-[var(--radius-xs)] text-[var(--t2)]",
           className,

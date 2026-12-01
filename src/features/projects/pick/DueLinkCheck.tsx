@@ -22,7 +22,7 @@ const TARGET_LABEL = { project: "프로젝트", goal: "목표" } as const;
 
 /**
  * 마감일 칸 아래 「프로젝트 마감일 연동」 · 「목표 마감일 연동」 체크 (CHANGES-1130 L · 보드 DL-W-01 ~ 08).
- * 끄면 기준 마감일까지만 고를 수 있다는 도움말, 켜면 같이 바뀐다는 도움말.
+ * 끄면 「켜면 ○○ 마감일(MM.DD)을 따라가요. 끄면 그날까지만 선택할 수 있어요.」, 켜면 같이 바뀐다는 도움말 (M-7).
  */
 export default function DueLinkCheck({
   target,
@@ -36,11 +36,12 @@ export default function DueLinkCheck({
     ? showLinkedHelp
       ? `${TARGET_LABEL[target]} 마감일이 바뀌면 이 태스크 마감도 같이 바뀌어요`
       : null
-    : `켜지 않으면 ${TARGET_LABEL[target]} 마감일(${formatMonthDot(targetEnd)})까지만 고를 수 있어요`;
+    : `켜면 ${TARGET_LABEL[target]} 마감일(${formatMonthDot(targetEnd)})을 따라가요. 끄면 그날까지만 선택할 수 있어요.`;
 
   return (
-    // 라벨을 눌러도 체크가 바뀐다 (button은 label로 누를 수 있는 요소)
-    <label className="-mt-2 flex cursor-pointer items-start gap-2 text-sm">
+    // 라벨을 눌러도 체크가 바뀐다 (button은 label로 누를 수 있는 요소).
+    // 마감일 칸 아래 12 (CHANGES-1201 M-7): 드로어 필드 사이(모바일 16 · 태블릿 이상 24)에서 뺀다
+    <label className="-mt-1 flex cursor-pointer items-start gap-2 text-sm md:-mt-3">
       <span className="inline-flex h-5 items-center">
         <Checkbox checked={checked} onChange={onChange} />
       </span>

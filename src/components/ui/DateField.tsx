@@ -23,7 +23,7 @@ type DateFieldProps = {
   invalid?: boolean;
   /** 바꿀 수 없는 칸 (보드 03-g 「지금 마감일」) */
   disabled?: boolean;
-  /** 비었을 때 글 (기본 「YYYY.MM.DD」). 예: 태스크 시작일 「시작 전」 (CHANGES-1201 D) */
+  /** 비었을 때 글 (기본 「날짜 선택」 · CHANGES-1201 M-7). 예: 태스크 시작일 「시작 전」 (CHANGES-1201 D) */
   placeholder?: string;
   /** 마감일 연동으로 잠긴 칸 (보드 DL-W-02 · 08): 비활성 + 달력 대신 연결 아이콘 14 */
   linked?: boolean;
@@ -57,7 +57,7 @@ export default function DateField({
   invalid = false,
   disabled = false,
   linked = false,
-  placeholder = "YYYY.MM.DD",
+  placeholder = "날짜 선택",
   variant = "field",
   trailing,
   id,
@@ -122,7 +122,7 @@ export default function DateField({
             variant === "row"
               ? "-ml-2.5 min-h-9 px-2.5 hover:bg-[var(--s3)]"
               : cn(
-                  "h-10 border bg-[var(--surface)] px-3 transition-[border-color] max-md:h-12",
+                  "h-10 border bg-[var(--surface)] px-3 transition-[border-color] max-lg:h-12",
                   invalid
                     ? "border-[var(--bad)]"
                     : "border-[var(--input-line)] hover:border-[var(--input-line-h)]",
