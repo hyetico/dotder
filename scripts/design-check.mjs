@@ -24,23 +24,18 @@ const ALLOWED_NEW = new Set([
   "--label-goal-bg",
   "--label-goal-fg",
   "--shadow-soft",
-  // CHANGES-1201 C · 태스크 보드 열 위 상태 띠 · 「태스크 추가」 점선
-  "--band-todo",
-  "--band-doing",
-  "--band-done",
-  "--band-fg",
-  "--band-add-bg",
-  "--shadow-band-todo",
-  "--shadow-band-doing",
-  "--shadow-band-done",
+  // CHANGES-1201 C · 태스크 보드 「태스크 추가」 점선
   "--line-dashed-add",
-  // CHANGES-1201 H · 상태 진한 색 · 파스텔 바탕 (목표 모자이크 · 태스크 보드 열)
+  // CHANGES-1201 H · 상태 진한 색 · 파스텔 바탕 · 머리 글자색 (목표 모자이크 · 태스크 보드 열)
   "--state-todo",
   "--state-doing",
   "--state-done",
   "--state-todo-bg",
   "--state-doing-bg",
   "--state-done-bg",
+  "--state-todo-fg",
+  "--state-doing-fg",
+  "--state-done-fg",
 ]);
 
 function git(args) {

@@ -115,15 +115,27 @@ export function TaskMenu({
   );
 }
 
-/** 상태 띠 색 · 같은 색 옅은 그림자 (CHANGES-1201 C) */
-const BAND_CLASS_NAME: Record<TaskStatus, string> = {
-  TODO: "bg-[var(--band-todo)] shadow-[var(--shadow-band-todo)]",
-  IN_PROGRESS: "bg-[var(--band-doing)] shadow-[var(--shadow-band-doing)]",
-  DONE: "bg-[var(--band-done)] shadow-[var(--shadow-band-done)]",
+/** 열 색: 상태 파스텔 바탕 · 위 클립 진한 색 · 머리 글자색 · 머리 아래 선 25% (CHANGES-1201 H-3) */
+const COLUMN_TONE: Record<TaskStatus, { box: string; clip: string; head: string }> = {
+  TODO: {
+    box: "bg-[var(--state-todo-bg)]",
+    clip: "bg-[var(--state-todo)]",
+    head: "text-[var(--state-todo-fg)] border-[color-mix(in_srgb,var(--state-todo)_25%,transparent)]",
+  },
+  IN_PROGRESS: {
+    box: "bg-[var(--state-doing-bg)]",
+    clip: "bg-[var(--state-doing)]",
+    head: "text-[var(--state-doing-fg)] border-[color-mix(in_srgb,var(--state-doing)_25%,transparent)]",
+  },
+  DONE: {
+    box: "bg-[var(--state-done-bg)]",
+    clip: "bg-[var(--state-done)]",
+    head: "text-[var(--state-done-fg)] border-[color-mix(in_srgb,var(--state-done)_25%,transparent)]",
+  },
 };
 
-/** 띠 안 오른쪽 [＋] 22 · 모서리 8 · 흰색 24% 바탕. 잠기면 흐리게 + 까닭 툴팁 */
-function BandAddButton({
+/** 열 머리 오른쪽 [＋] 28 · 고스트 · 머리 글자색. 잠기면 흐리게 + 까닭 툴팁 */
+function HeadAddButton({
   label,
   lockedTip,
   onClick,
@@ -139,11 +151,13 @@ function BandAddButton({
       aria-disabled={lockedTip ? true : undefined}
       onClick={lockedTip ? undefined : onClick}
       className={cn(
-        "kit-focus inline-flex size-5.5 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--band-add-bg)] text-current",
-        lockedTip ? "cursor-not-allowed opacity-45" : "cursor-pointer",
+        "kit-focus inline-flex size-7 items-center justify-center rounded-[var(--radius-sm)] text-current",
+        lockedTip
+          ? "cursor-not-allowed opacity-45"
+          : "cursor-pointer hover:bg-[color-mix(in_srgb,currentColor_10%,transparent)]",
       )}
     >
-      <Plus size={14} aria-hidden />
+      <Plus size={16} aria-hidden />
     </button>
   );
   return lockedTip ? (
@@ -186,10 +200,10 @@ const goalName = (goals: Goal[], task: Task) =>
   goals.find((goal) => goal.id === task.goalId)?.title;
 
 /**
- * 칸반 보기 (보드 05 · CHANGES-1201 C). 할 일 · 진행 중 · 완료 3칸(사이 16).
- * 열 상자: --s2 · 모서리 16 · 안쪽 위 34 / 옆 · 아래 16 · 위 바깥 22(띠 자리) · 카드 사이 12.
- * 상태 띠: 열 위 가운데 · 열 폭 50% · 36 · 모서리 12 · 위로 18 걸침 · 14/600 + 개수(500 · .8) · 오른쪽 [＋] 22.
- * 카드: 테두리 없음 + 옅은 그림자 · 모서리 10 · 14/16. 끌어서 다른 칸으로 옮긴다. 완료 칸은 2개만 보이고 「완료 N개 더 보기」.
+ * 칸반 보기 (보드 05 · CHANGES-1201 H-3 「종이 클립」). 할 일 · 진행 중 · 완료 3칸(사이 16).
+ * 열: 상태 파스텔 바탕 · 모서리 16 · 안쪽 22 / 16 / 16 · 위 가운데 클립 72 × 12(반쯤 걸침) · 카드 사이 10.
+ * 머리: 이름 16/24 600 + 개수 12 + [＋] 28, 아래 상태 색 25% 선. 완료 열은 [＋] · 「태스크 추가」 없음.
+ * 카드: 테두리 없음 + 옅은 그림자 · 끌어서 다른 칸으로 옮긴다. 완료 칸은 2개만 보이고 「완료 N개 더 보기」.
  */
 export function TaskBoardView({ tasks, goals, today, ...handlers }: TaskViewProps) {
   const [showAllDone, setShowAllDone] = useState(false);
@@ -222,26 +236,33 @@ export function TaskBoardView({ tasks, goals, today, ...handlers }: TaskViewProp
             onDragLeave={() => setDragOver(null)}
             onDrop={(event) => drop(event, status)}
             className={cn(
-              "relative mt-5.5 flex min-h-30 flex-col gap-3 rounded-[var(--radius-lg)] bg-[var(--s2)] px-4 pt-8.5 pb-4",
+              "relative mt-2 flex min-h-30 flex-col gap-2.5 rounded-[var(--radius-lg)] px-4 pt-5.5 pb-4",
+              COLUMN_TONE[status].box,
               dragOver === status && "shadow-[inset_0_0_0_2px_var(--primary)]",
             )}
           >
-            {/* 열 위 가운데 상태 띠 (보드 PR-LW-05) */}
-            <div
+            {/* 위 가운데 클립 (보드 PR-LW-05) */}
+            <span
+              aria-hidden
               className={cn(
-                "absolute -top-4.5 left-1/2 flex h-9 w-1/2 -translate-x-1/2 items-center justify-center gap-2 rounded-[var(--radius-md)] px-9 text-sm font-semibold whitespace-nowrap text-[var(--band-fg)]",
-                BAND_CLASS_NAME[status],
+                "absolute -top-1.5 left-1/2 h-3 w-18 -translate-x-1/2 rounded-[var(--radius-xs)]",
+                COLUMN_TONE[status].clip,
               )}
-            >
-              <h3>{TASK_STATUS_LABEL[status]}</h3>
-              <span className="font-medium tabular-nums opacity-80">{all.length}</span>
-              <span className="absolute top-1/2 right-1.75 -translate-y-1/2">
-                <BandAddButton
-                  label={`${TASK_STATUS_LABEL[status]}에 태스크 추가`}
-                  lockedTip={handlers.addLockTip}
-                  onClick={() => handlers.onAdd({ status })}
-                />
-              </span>
+            />
+            {/* 머리 줄 높이 28은 [＋]가 없는 완료 열도 같게 (카드 시작선 맞춤) */}
+            <div className={cn("border-b pb-3", COLUMN_TONE[status].head)}>
+              <div className="flex min-h-7 items-center gap-2">
+                <h3 className="text-base leading-6 font-semibold">{TASK_STATUS_LABEL[status]}</h3>
+                <span className="text-xs tabular-nums opacity-70">{all.length}</span>
+                <span className="flex-1" />
+                {status === "DONE" ? null : (
+                  <HeadAddButton
+                    label={`${TASK_STATUS_LABEL[status]}에 태스크 추가`}
+                    lockedTip={handlers.addLockTip}
+                    onClick={() => handlers.onAdd({ status })}
+                  />
+                )}
+              </div>
             </div>
             {shown.map((task) => {
               const late = getTaskLateDays(
@@ -316,11 +337,13 @@ export function TaskBoardView({ tasks, goals, today, ...handlers }: TaskViewProp
                 {showAllDone ? "접기" : `완료 ${all.length - 2}개 더 보기`}
               </Button>
             ) : null}
-            {/* 열 아래: 가운데 · 40 · 점선 · 모서리 (보드 PR-LW-05) */}
-            <ColumnAddButton
-              lockedTip={handlers.addLockTip}
-              onClick={() => handlers.onAdd({ status })}
-            />
+            {/* 열 아래: 가운데 · 40 · 점선 · 모서리 (보드 PR-LW-05). 완료 열에는 없음 */}
+            {status === "DONE" ? null : (
+              <ColumnAddButton
+                lockedTip={handlers.addLockTip}
+                onClick={() => handlers.onAdd({ status })}
+              />
+            )}
           </section>
         );
       })}
