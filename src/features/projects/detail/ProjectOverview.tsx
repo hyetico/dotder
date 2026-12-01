@@ -219,21 +219,23 @@ function RecentRecordsCard({ entries, href }: { entries: ProjectHistoryEntry[]; 
           기록 보기
         </Button>
       </div>
-      {entries.slice(0, 3).map((entry) => {
-        const { text, strong } = historyWideText(entry);
-        return (
-          <div key={entry.id} className="flex flex-col gap-0.5 text-sm">
-            <span className="truncate">
-              {text}
-              {strong}
-            </span>
-            <span className="text-xs text-[var(--t3)]">
-              {formatMonthDot(entry.at.slice(0, 10))}
-              {entry.reason ? ` · 사유: ${entry.reason}` : ""}
-            </span>
-          </div>
-        );
-      })}
+      {/* 한 줄 = 제목(왼쪽) + 날짜(오른쪽) · 32 · 사유는 기록 탭에서 (CHANGES-1201 M-22) */}
+      <ul className="flex flex-col">
+        {entries.slice(0, 3).map((entry) => {
+          const { text, strong } = historyWideText(entry);
+          return (
+            <li key={entry.id} className="flex min-h-8 items-center gap-3 text-sm">
+              <span className="min-w-0 flex-1 truncate">
+                {text}
+                {strong}
+              </span>
+              <span className="shrink-0 text-xs text-[var(--t3)] tabular-nums">
+                {formatMonthDot(entry.at.slice(0, 10))}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 }

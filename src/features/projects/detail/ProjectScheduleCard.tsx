@@ -160,6 +160,8 @@ export default function ProjectScheduleCard({
     .filter((goal) => goal.status !== "COMPLETED")
     .sort((a, b) => order(a) - order(b) || (a.endDate || "9").localeCompare(b.endDate || "9"));
   const doneGoals = goals.filter((goal) => goal.status === "COMPLETED");
+  // 완료 묶음 머리: 완료 목표 모자이크 S 18 (4칸 채움 · CHANGES-1201 M-22)
+  const doneMosaic = <GoalMosaic size="sm" counts={{ done: 4, doing: 0, todo: 0 }} tone="done" />;
   // 오늘 보기에서만: 지났거나 오늘 범위 안에 마감이 있는 미완료 태스크 · 지난 것 먼저
   const tasksOf = (goal: Goal) =>
     view === "today"
@@ -552,7 +554,7 @@ export default function ProjectScheduleCard({
                   ) : (
                     <ChevronDown size={14} aria-hidden />
                   )}
-                  <i aria-hidden className="size-2 rounded-full bg-[var(--badge-ok-dot)]" />
+                  {doneMosaic}
                   완료 <span className="text-[var(--t3)]">{doneGoals.length}</span>
                 </button>
                 {folded.done
@@ -564,7 +566,7 @@ export default function ProjectScheduleCard({
                         onOpen: () => setOpenGoalId(goal.id),
                         label: (
                           <>
-                            <span className="w-7.5 shrink-0" />
+                            <span className="w-10 shrink-0" />
                             <span className="truncate text-sm text-[var(--t3)]">{goal.title}</span>
                           </>
                         ),
@@ -688,7 +690,7 @@ export default function ProjectScheduleCard({
         {doneGoals.length ? (
           <div className="flex flex-col gap-1 border-t border-[var(--divider)] pt-3">
             <span className="flex items-center gap-2 text-sm">
-              <i aria-hidden className="size-2 rounded-full bg-[var(--badge-ok-dot)]" />
+              {doneMosaic}
               완료 <span className="text-[var(--t3)]">{doneGoals.length}</span>
             </span>
             {doneGoals.map((goal) => (
@@ -696,7 +698,7 @@ export default function ProjectScheduleCard({
                 key={goal.id}
                 type="button"
                 onClick={() => setOpenGoalId(goal.id)}
-                className="kit-focus flex h-8 cursor-pointer items-center pl-4 text-left text-sm text-[var(--t3)]"
+                className="kit-focus flex h-8 cursor-pointer items-center pl-6.5 text-left text-sm text-[var(--t3)]"
               >
                 <span className="min-w-0 flex-1 truncate">{goal.title}</span>
                 {goal.endDate ? (
