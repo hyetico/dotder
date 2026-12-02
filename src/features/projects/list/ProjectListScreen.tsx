@@ -198,7 +198,6 @@ export default function ProjectListScreen({ scope }: { scope: ProjectListScope }
                 <EmptyState
                   icon={<Folder size={24} />}
                   title="아직 프로젝트가 없어요"
-                  text="프로젝트를 추가하면 메인 프로젝트로 정할 수 있어요."
                   actions={
                     <Button href={getNewProjectPath()} variant="primary">
                       <Plus size={16} aria-hidden />

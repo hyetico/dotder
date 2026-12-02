@@ -200,11 +200,8 @@ export default function ProjectGoalsTab({ project, goals, tasks, today }: Projec
         <EmptyState
           icon={<Target size={24} />}
           title={goals.length ? "조건에 맞는 목표가 없어요" : "아직 목표가 없어요"}
-          text={
-            goals.length
-              ? "필터를 바꿔 보세요."
-              : "목표를 추가하면 태스크를 묶어서 진행률을 볼 수 있어요."
-          }
+          // 데이터 없음은 제목만 (Guide 14 · CHANGES-1201 M-26)
+          text={goals.length ? "필터를 바꿔 보세요." : undefined}
           actions={
             isFiltered ? (
               <Button

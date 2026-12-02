@@ -59,11 +59,7 @@ export default function ProjectMemosTab({ project, memos }: ProjectMemosTabProps
         onSave={(title) => create.mutateAsync(title).catch(() => toast(TOAST_TEXT.saveFailed))}
       />
       {memos.length === 0 ? (
-        <EmptyState
-          icon={<Inbox size={24} />}
-          title="아직 메모가 없어요"
-          text="위 입력칸에 메모를 추가해 보세요."
-        />
+        <EmptyState icon={<Inbox size={24} />} title="아직 메모가 없어요" />
       ) : (
         <ul className="grid grid-cols-1 gap-3 lg:grid-cols-4 lg:gap-5">
           {memos.map((memo) => (

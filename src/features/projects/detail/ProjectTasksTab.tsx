@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
 import Button from "@/components/ui/Button";
+import EmptyState from "@/components/ui/EmptyState";
 import {
   FilterPanel,
   ToolLayer,
@@ -18,6 +19,7 @@ import {
   ChartNoAxesColumnIncreasing,
   ChevronLeft,
   ChevronRight,
+  ListChecks,
   Plus,
   Target,
 } from "@/components/ui/icon";
@@ -333,7 +335,19 @@ export default function ProjectTasksTab({ project, goals, tasks, today }: Projec
         ) : null}
         {toolbar}
         <AppliedFilters items={applied} onReset={resetFilters} />
-        {view === "board" ? (
+        {isEmpty && isCompact ? (
+          // 태블릿 · 모바일 태스크 0개: 빈 상태 + [태스크 추가] (웹은 보드 세 칸 0개 그대로 · Guide 14 · 보드 PR-LT/LM-050)
+          <EmptyState
+            icon={<ListChecks size={24} />}
+            title="아직 태스크가 없어요"
+            actions={
+              <Button variant="primary" lockedTip={addLockTip} onClick={() => setAddPreset({})}>
+                <Plus size={16} aria-hidden />
+                태스크 추가
+              </Button>
+            }
+          />
+        ) : view === "board" ? (
           <TaskBoardView tasks={shownTasks} goals={goals} today={today} {...handlers} />
         ) : view === "list" ? (
           <TaskListView

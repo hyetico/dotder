@@ -393,7 +393,6 @@ function GoalsBody({ scope }: { scope: GoalsScope }) {
         <EmptyState
           icon={<Target size={24} />}
           title="먼저 프로젝트를 추가해 주세요"
-          text="목표는 프로젝트 안에 만들어요."
           actions={
             <Button href={getNewProjectPath()} variant="primary">
               <Plus size={16} aria-hidden />
@@ -405,11 +404,8 @@ function GoalsBody({ scope }: { scope: GoalsScope }) {
         <EmptyState
           icon={<Target size={24} />}
           title={scoped.length ? "조건에 맞는 목표가 없어요" : "아직 목표가 없어요"}
-          text={
-            scoped.length
-              ? "필터를 바꿔 보세요."
-              : "목표를 추가하면 태스크를 묶어서 진행률을 볼 수 있어요."
-          }
+          // 데이터 없음은 제목만 (Guide 14 · CHANGES-1201 M-26)
+          text={scoped.length ? "필터를 바꿔 보세요." : undefined}
           actions={
             isFiltered ? (
               <Button onClick={resetFilters}>필터 초기화</Button>

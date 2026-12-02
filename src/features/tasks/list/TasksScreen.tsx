@@ -473,7 +473,6 @@ function TasksBody({ scope }: { scope: TasksScope }) {
           <EmptyState
             icon={<ListChecks size={24} />}
             title="먼저 프로젝트를 추가해 주세요"
-            text="태스크는 프로젝트 안에 만들어요."
             actions={
               <Button href={getNewProjectPath()} variant="primary">
                 <Plus size={16} aria-hidden />
@@ -481,6 +480,9 @@ function TasksBody({ scope }: { scope: TasksScope }) {
               </Button>
             }
           />
+        ) : isEmpty ? (
+          // 태스크 0개: 점선 빈 상태 · 버튼 없음 (빠른 입력 · 헤더 [+ 추가]가 살아 있음 · 보드 PR-L?-100)
+          <EmptyState icon={<ListChecks size={24} />} title="아직 태스크가 없어요" />
         ) : shownView === "list" ? (
           <TaskListView
             tasks={visible}
