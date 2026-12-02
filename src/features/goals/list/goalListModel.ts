@@ -1,8 +1,4 @@
-import {
-  getDueMarkTone,
-  getGoalLateDays,
-  type DueMarkTone,
-} from "@/features/projects/detail/projectOverviewModel";
+import { getGoalLateDays } from "@/features/projects/detail/projectOverviewModel";
 
 import type { GoalMosaicTone } from "@/components/ui/GoalMosaic";
 import type { Goal, GoalStatus } from "@/features/goals/types/goal";
@@ -42,8 +38,6 @@ export type GoalStats = {
   percent: number;
   /** 마감 지남 일수. 표시하지 않으면 null (진행 중 프로젝트 · 프로젝트 없음일 때만) */
   lateDays: number | null;
-  /** 「N일 지남」 색: 진행 중 · 지연 · 프로젝트 없음 빨강 · 계획 · 보류 회색 (CHANGES-1201 M-24) */
-  lateTone: DueMarkTone | null;
 };
 
 /**
@@ -71,7 +65,6 @@ export function getGoalStats(
     doing,
     percent: isDone ? 100 : own.length ? Math.round((done / own.length) * 100) : 0,
     lateDays: getGoalLateDays(goal, today, projectStatus, fallbackDue),
-    lateTone: getDueMarkTone(projectStatus),
   };
 }
 

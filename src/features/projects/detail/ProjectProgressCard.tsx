@@ -1,5 +1,7 @@
 import { Calendar, Target } from "@/components/ui/icon";
 
+import { canShowDueMark } from "@/features/projects/detail/projectOverviewModel";
+
 import { cn } from "@/lib/cn";
 import { formatDate } from "@/lib/date";
 import { projectColorVar } from "@/lib/projectPalette";
@@ -14,10 +16,8 @@ type ProjectProgressCardProps = {
   lateTaskIds: Set<number>;
   /** 프로젝트 지연 일수. 지연이 아니면 null */
   lateDays: number | null;
-  /** 계획 · 보류 프로젝트가 마감을 넘긴 일수 (회색 「N일 지남」 · M-23 · M-24). 아니면 null */
+  /** 계획 · 보류 프로젝트가 마감을 넘긴 일수 (회색 「N일 지남」 · M-23). 아니면 null */
   pastDueDays?: number | null;
-  /** 「마감 지남」 칸 · 범례 색 (CHANGES-1201 M-24): bad 빨강 · muted 회색 */
-  lateTone?: "bad" | "muted" | null;
 };
 
 const cardClassName =
@@ -34,14 +34,7 @@ export default function ProjectProgressCard({
   lateTaskIds,
   lateDays,
   pastDueDays = null,
-  lateTone = "bad",
 }: ProjectProgressCardProps) {
-  const isMuted = lateTone === "muted";
-  // 마감 지남 칸 테두리: 진행 중 · 지연 빨강(--late-line) · 계획 · 보류 회색(--t4) (M-24)
-  const lateRing = isMuted
-    ? "shadow-[inset_0_0_0_2px_var(--t4)]"
-    : "shadow-[inset_0_0_0_2px_var(--late-line)]";
-  const lateBorder = isMuted ? "border-[var(--t4)]" : "border-[var(--late-line)]";
   const done = tasks.filter((task) => task.status === "DONE").length;
   const late = tasks.filter((task) => lateTaskIds.has(task.id)).length;
   const remaining = tasks.length - done - late;
@@ -81,7 +74,8 @@ export default function ProjectProgressCard({
                   style={segmentTone(task) === "done" ? { background: color } : undefined}
                   className={cn(
                     "h-3 flex-1 rounded-[var(--radius-kbd)]",
-                    segmentTone(task) === "late" && cn("bg-[var(--surface)]", lateRing),
+                    segmentTone(task) === "late" &&
+                      "bg-[var(--surface)] shadow-[inset_0_0_0_2px_var(--late-line)]",
                     segmentTone(task) === "rest" && "bg-[var(--track)]",
                   )}
                 />
@@ -100,26 +94,17 @@ export default function ProjectProgressCard({
             >
               {done}
             </LegendItem>
-            <LegendItem
-              swatch={
-                <span
-                  className={cn(
-                    "size-2 rounded-[var(--radius-tile)] bg-[var(--surface)]",
-                    lateRing,
-                  )}
-                />
-              }
-              label="마감 지남"
-            >
-              <span
-                className={cn(
-                  late > 0 && "font-semibold",
-                  late > 0 && (isMuted ? "text-[var(--t3)]" : "text-[var(--bad)]"),
-                )}
+            {/* 계획 · 보류 · 완료 프로젝트는 「마감 지남」 범례 없음 (CHANGES-1201 M-26) */}
+            {canShowDueMark(project.status) ? (
+              <LegendItem
+                swatch={
+                  <span className="size-2 rounded-[var(--radius-tile)] bg-[var(--surface)] shadow-[inset_0_0_0_2px_var(--late-line)]" />
+                }
+                label="마감 지남"
               >
-                {late}
-              </span>
-            </LegendItem>
+                <span className={cn(late > 0 && "font-semibold text-[var(--bad)]")}>{late}</span>
+              </LegendItem>
+            ) : null}
             <LegendItem
               swatch={<span className="size-2 rounded-[var(--radius-tile)] bg-[var(--track)]" />}
               label="남음"
@@ -170,7 +155,7 @@ export default function ProjectProgressCard({
                 className={cn(
                   "h-3.5 flex-1 rounded-[var(--radius-bar)]",
                   segmentTone(task) === "late" &&
-                    cn("border-[length:var(--line-dash)]", lateBorder),
+                    "border-[length:var(--line-dash)] border-[var(--late-line)]",
                   segmentTone(task) === "rest" && "bg-[var(--track)]",
                 )}
               />
@@ -179,11 +164,7 @@ export default function ProjectProgressCard({
         </div>
         <div className="flex items-center gap-3 text-xs text-[var(--t3)]">
           <span>■ 완료 {done}</span>
-          {late > 0 ? (
-            <span className={isMuted ? "text-[var(--t3)]" : "text-[var(--bad)]"}>
-              □ 마감 지남 {late}
-            </span>
-          ) : null}
+          {late > 0 ? <span className="text-[var(--bad)]">□ 마감 지남 {late}</span> : null}
         </div>
       </div>
     </section>

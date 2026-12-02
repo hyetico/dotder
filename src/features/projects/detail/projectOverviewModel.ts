@@ -126,34 +126,16 @@ export function getActivityInRange(activity: ActivityDay[], range: TimelineRange
   return activity.filter((day) => day.count > 0 && day.date >= range.from && day.date <= range.to);
 }
 
-/** 목표 · 태스크 「N일 지남」 색 갈래: 빨강(진행 중 · 지연 · 프로젝트 없음) · 회색(계획 · 보류) */
-export type DueMarkTone = "bad" | "muted";
-
 /**
- * 목표 · 태스크 「N일 지남」을 어떤 색으로 보일지 프로젝트 상태로 정한다 (CHANGES-1201 M-24).
+ * 목표 · 태스크에 「N일 지남」(빨강)을 붙일 수 있는 프로젝트 상태인지 확인한다 (PRD 「지연 · 마감 지남」 · CHANGES-1201 M-26).
  *
- * 진행 중(지연 포함) · 프로젝트 없음 = 빨강, 계획 · 보류 = 회색, 완료 = 표시 없음.
- * 배지 · 글자 · ‹ 마감 칩 · 지난 줄 · 개요 막대 테두리 · 범례 · 캘린더 점이 모두 이 값을 따른다.
- *
- * @param projectStatus - 연결된 프로젝트 상태. 프로젝트가 없으면 null
- * @returns 색 갈래. 표시하지 않으면 null
- */
-export function getDueMarkTone(projectStatus: ProjectStatus | null): DueMarkTone | null {
-  if (projectStatus === "DONE") {
-    return null;
-  }
-  return projectStatus === "PLANNED" || projectStatus === "ON_HOLD" ? "muted" : "bad";
-}
-
-/**
- * 마감 지남 표시를 붙일 수 있는 프로젝트 상태인지 확인한다 (상태표 ST-T-02 · 03 · CHANGES-1201 M-24).
- *
- * 완료 프로젝트 안의 목표 · 태스크만 날짜만 보여 준다. 색은 `getDueMarkTone`.
+ * 진행 중(지연 포함) · 프로젝트 없음만 붙인다. 계획 · 보류 · 완료 프로젝트 안의 목표 · 태스크는 날짜만 보여 준다
+ * — 지남 글자 · 지난 줄 · 「마감 지남」 범례 · 칸 · 묶음 모두 없음.
  *
  * @param projectStatus - 연결된 프로젝트 상태. 프로젝트가 없으면 null
  */
 export function canShowDueMark(projectStatus: ProjectStatus | null) {
-  return getDueMarkTone(projectStatus) != null;
+  return projectStatus == null || projectStatus === "IN_PROGRESS";
 }
 
 /**
@@ -193,7 +175,7 @@ export function makeDueFallbackLookup(
 /**
  * 태스크 마감 지남 일수 (「n일 지남」). 끝나지 않았고(할 일 포함) 마감이 지났을 때만.
  *
- * 프로젝트가 완료이면 붙지 않는다 — 목표 안에 있어도 프로젝트 상태를 따른다 (상태표 ST-T-03 · 색은 `getDueMarkTone`).
+ * 프로젝트가 진행 중이 아니면 붙지 않는다 — 목표 안에 있어도 프로젝트 상태를 따른다 (CHANGES-1201 M-26).
  * 마감이 비어 있으면 `fallbackDue`(목표 · 프로젝트 마감)로 판단한다 (CHANGES-1130 L).
  *
  * @param today - `YYYY-MM-DD`
@@ -219,7 +201,7 @@ export function getTaskLateDays(
 /**
  * 목표 마감 지남 일수. 끝나지 않았고(계획 포함) 마감이 지났을 때만.
  *
- * 프로젝트가 완료이면 붙지 않는다 (상태표 ST-T-02 · 색은 `getDueMarkTone`). 마감이 비어 있으면 `fallbackDue`(프로젝트 마감)로 판단한다.
+ * 프로젝트가 진행 중이 아니면 붙지 않는다 (CHANGES-1201 M-26). 마감이 비어 있으면 `fallbackDue`(프로젝트 마감)로 판단한다.
  *
  * @param today - `YYYY-MM-DD`
  * @param projectStatus - 목표가 연결된 프로젝트 상태. 프로젝트가 없으면 null

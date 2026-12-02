@@ -16,8 +16,8 @@ import {
   goalMosaicCounts,
 } from "@/features/goals/list/goalListModel";
 import {
+  canShowDueMark,
   formatMonthDot,
-  getDueMarkTone,
   getTaskLateDays,
   makeDueFallbackLookup,
 } from "@/features/projects/detail/projectOverviewModel";
@@ -161,9 +161,6 @@ export default function ProjectScheduleCard({
     .filter((goal) => goal.status !== "COMPLETED")
     .sort((a, b) => order(a) - order(b) || (a.endDate || "9").localeCompare(b.endDate || "9"));
   const doneGoals = goals.filter((goal) => goal.status === "COMPLETED");
-  // 목표 · 태스크 「N일 지남」 색: 진행 중 · 지연 빨강 · 계획 · 보류 회색 (CHANGES-1201 M-24)
-  const isItemMuted = getDueMarkTone(project.status) === "muted";
-  const lateText = isItemMuted ? "text-[var(--t3)]" : "text-[var(--late)]";
   // 완료 묶음 머리: 완료 목표 모자이크 S 18 (4칸 채움 · CHANGES-1201 M-22)
   const doneMosaic = <GoalMosaic size="sm" counts={{ done: 4, doing: 0, todo: 0 }} tone="done" />;
   // 오늘 보기에서만: 지났거나 오늘 범위 안에 마감이 있는 미완료 태스크 · 지난 것 먼저
@@ -196,7 +193,7 @@ export default function ProjectScheduleCard({
     fillClassName?: string;
     fillStyle?: CSSProperties;
     late: boolean;
-    /** 마감 줄을 회색으로 (계획 · 보류 · M-24) */
+    /** 마감 줄을 회색으로 (보류 · M-23) */
     isLateMuted?: boolean;
     tall: boolean;
   }) => {
@@ -248,10 +245,7 @@ export default function ProjectScheduleCard({
           <span
             key="chip"
             className={cn(
-              "absolute left-0 z-10 rounded-[var(--radius-kbd)] px-1 text-xs whitespace-nowrap shadow-[0_0_0_2px_var(--surface)]",
-              isLateMuted
-                ? "bg-[var(--s3)] text-[var(--t3)]"
-                : "bg-[var(--late-chip-bg)] text-[var(--late)]",
+              "absolute left-0 z-10 rounded-[var(--radius-kbd)] bg-[var(--late-chip-bg)] px-1 text-xs whitespace-nowrap text-[var(--late)] shadow-[0_0_0_2px_var(--surface)]",
               tall ? "top-3.5" : "top-2.5",
             )}
           >
@@ -332,15 +326,13 @@ export default function ProjectScheduleCard({
             <i className="size-2 rounded-full border-2 border-[var(--badge-info-dot)]" />
             태스크 마감
           </span>
-          <span className="inline-flex items-center gap-1.5">
-            <i
-              className={cn(
-                "h-0.5 w-4.5",
-                isItemMuted ? "bg-[var(--t4)]" : "bg-[var(--late-line)]",
-              )}
-            />
-            마감 지나서 오늘까지
-          </span>
+          {/* 계획 · 보류 · 완료 프로젝트는 빨간 지난 줄이 없어 범례도 뺀다 (CHANGES-1201 M-26) */}
+          {canShowDueMark(project.status) ? (
+            <span className="inline-flex items-center gap-1.5">
+              <i className="h-0.5 w-4.5 bg-[var(--late-line)]" />
+              마감 지나서 오늘까지
+            </span>
+          ) : null}
           <span className="inline-flex items-center gap-1.5">
             <i className="inline-flex size-3.5 items-center justify-center rounded-full bg-[var(--text)] text-[var(--surface)]">
               <Flag size={8} aria-hidden />
@@ -487,7 +479,6 @@ export default function ProjectScheduleCard({
                       progress: stats.percent,
                       fillClassName: STATUS_FILL[goal.status],
                       late: stats.lateDays != null,
-                      isLateMuted: isItemMuted,
                       tall: false,
                     }),
                     value:
@@ -495,7 +486,7 @@ export default function ProjectScheduleCard({
                         <>
                           <b className="font-semibold">{stats.percent}%</b>
                           {stats.lateDays != null ? (
-                            <span className={cn("font-semibold", lateText)}>
+                            <span className="font-semibold text-[var(--late)]">
                               {stats.lateDays}일 지남
                             </span>
                           ) : null}
@@ -537,7 +528,6 @@ export default function ProjectScheduleCard({
                                 end: task.dueDate,
                                 progress: 0,
                                 late: true,
-                                isLateMuted: isItemMuted,
                                 tall: false,
                               })
                             ) : inRange(task.dueDate) ? (
@@ -548,7 +538,7 @@ export default function ProjectScheduleCard({
                             ) : null,
                           value:
                             late != null ? (
-                              <span className={cn("font-medium", lateText)}>{late}일 지남</span>
+                              <span className="font-medium text-[var(--late)]">{late}일 지남</span>
                             ) : null,
                         });
                       })}
@@ -661,7 +651,10 @@ export default function ProjectScheduleCard({
                     <>
                       ~ {formatMonthDot(goal.endDate)}
                       {stats.lateDays != null ? (
-                        <b className={cn("font-semibold", lateText)}> · {stats.lateDays}일 지남</b>
+                        <b className="font-semibold text-[var(--late)]">
+                          {" "}
+                          · {stats.lateDays}일 지남
+                        </b>
                       ) : null}
                     </>
                   ) : null
@@ -690,7 +683,7 @@ export default function ProjectScheduleCard({
                     />
                     <span className="min-w-0 flex-1 truncate">{task.title}</span>
                     {late != null ? (
-                      <span className={cn("text-xs", lateText)}>{late}일 지남</span>
+                      <span className="text-xs text-[var(--late)]">{late}일 지남</span>
                     ) : null}
                   </button>
                 );
