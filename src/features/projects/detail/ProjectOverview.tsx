@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { useQueryClient } from "@tanstack/react-query";
 
 import Badge from "@/components/ui/Badge";
@@ -7,6 +9,7 @@ import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
 import { useToast } from "@/components/ui/Toast";
 import { collapseClassName, useDelayedComplete } from "@/components/ui/useDelayedComplete";
+import { useIsCompact } from "@/components/ui/useLayer";
 
 import { TOAST_TEXT } from "@/content/ui";
 import { historyWideText } from "@/features/projects/detail/projectHistoryModel";
@@ -54,7 +57,7 @@ const cardClassName =
 
 /**
  * 상세 개요 탭 (보드 03 · T · M 03). 진행 → 일정 → [다음에 할 일 2 | 최근 기록 1] (웹),
- * 태블릿 · 모바일은 진행 → 일정 → 다음에 할 일(2개)만.
+ * 태블릿 · 모바일은 진행 → 일정 → 다음에 할 일(2개) → 최근 기록 (CHANGES-1201 M-26).
  */
 export default function ProjectOverview({
   project,
@@ -100,7 +103,7 @@ export default function ProjectOverview({
         today={today}
         historyHref={tabHref("history")}
       />
-      <div className="grid items-start gap-6 lg:grid-cols-[2fr_1fr]">
+      <div className="grid items-start gap-6 max-lg:gap-3 lg:grid-cols-[2fr_1fr]">
         <NextTasksCard
           projectId={project.id}
           projectStatus={project.status}
@@ -199,26 +202,35 @@ function NextTasksCard({
   );
 }
 
+/**
+ * 최근 기록 카드. 웹은 오른쪽 1열 · 한 줄 32 (CHANGES-1201 M-22),
+ * 태블릿 · 모바일은 다음에 할 일 아래 · 머리 40(제목 + 기록 보기 ghost xs) · 한 줄 48 링크 → 기록 탭 (M-26 · 보드 T · M 03)
+ */
 function RecentRecordsCard({ entries, href }: { entries: ProjectHistoryEntry[]; href: string }) {
+  const isCompact = useIsCompact();
+
   return (
     <section
       aria-labelledby="project-records-title"
-      className={cn(cardClassName, "flex flex-col gap-3 p-5 max-lg:hidden")}
+      className={cn(cardClassName, "flex flex-col gap-3 p-5 max-lg:gap-0 max-lg:px-4 max-lg:py-2")}
     >
-      <div className="flex items-center gap-2">
-        <h3 id="project-records-title" className="flex-1 text-base font-semibold">
+      <div className="flex items-center gap-2 max-lg:min-h-10">
+        <h3
+          id="project-records-title"
+          className="flex-1 text-base font-semibold max-lg:text-sm max-lg:font-bold"
+        >
           최근 기록
         </h3>
         <Button href={href} variant="ghost" size="xs">
           기록 보기
         </Button>
       </div>
-      {/* 한 줄 = 제목(왼쪽) + 날짜(오른쪽) · 32 · 사유는 기록 탭에서 (CHANGES-1201 M-22) */}
+      {/* 한 줄 = 제목(왼쪽) + 날짜(오른쪽) · 사유는 기록 탭에서 (CHANGES-1201 M-22) */}
       <ul className="flex flex-col">
         {entries.slice(0, 3).map((entry) => {
           const { text, strong } = historyWideText(entry);
-          return (
-            <li key={entry.id} className="flex min-h-8 items-center gap-3 text-sm">
+          const row = (
+            <>
               <span className="min-w-0 flex-1 truncate">
                 {text}
                 {strong}
@@ -226,6 +238,20 @@ function RecentRecordsCard({ entries, href }: { entries: ProjectHistoryEntry[]; 
               <span className="shrink-0 text-xs text-[var(--t3)] tabular-nums">
                 {formatMonthDot(entry.at.slice(0, 10))}
               </span>
+            </>
+          );
+          return (
+            <li key={entry.id}>
+              {isCompact ? (
+                <Link
+                  href={href}
+                  className="kit-focus flex min-h-12 items-center gap-3 border-t border-[var(--divider)] text-sm"
+                >
+                  {row}
+                </Link>
+              ) : (
+                <div className="flex min-h-8 items-center gap-3 text-sm">{row}</div>
+              )}
             </li>
           );
         })}
