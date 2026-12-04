@@ -104,10 +104,10 @@ const memoStamp = (memo: Memo) =>
 
 /**
  * 메모 카드 = 핀 메모 (보드 MU-W-P1 · PN-W-01 ① · 11 · 07 · CHANGES-1201 L-3).
- * 겉 카드(--surface · 그림자 · 안쪽 좌우 · 아래 8 · 웹 높이 280) → 위 흰 칸 40(가운데 압정 · 오른쪽 ⋯ xs) →
+ * 겉 카드(--surface · 그림자 · 안쪽 좌우 · 아래 8 · 웹 높이 280) → 위 흰 칸 40(가운데 압정 · 오른쪽 ⋮ xs) →
  * 메모지(--memo-bg · 안쪽 16 / 16 / 14 · 줄 사이 10): 내용(제목 없음 · 14/22 · 웹 7줄 · 태블릿 · 모바일 3줄) → 맨 아래 라벨 · 날짜.
  * 누르면 그 자리에서 고치고(메모지 테두리 2 --primary) 칸을 벗어나면 바로 저장 · 「저장됨」 (REBUILD 4-3 · M-3).
- * ⋯: 상세 보기 · ─ · 태스크 추가 · 목표 추가 · ─ · 삭제(확인창) (CHANGES-1201 A · 아이콘 16).
+ * ⋮: 상세 보기 · ─ · 태스크 추가 · 목표 추가 · ─ · 삭제(확인창) (CHANGES-1201 A · 아이콘 16).
  */
 export function MemoCard({ memo, onChanged }: { memo: Memo; onChanged: () => Promise<unknown> }) {
   const cardRef = useRef<HTMLElement>(null);
@@ -165,11 +165,11 @@ export function MemoCard({ memo, onChanged }: { memo: Memo; onChanged: () => Pro
           className="kit-focus absolute inset-0 cursor-text rounded-[inherit]"
         />
       )}
-      {/* 위 흰 칸 40: 가운데 압정 · 오른쪽 ⋯ */}
+      {/* 위 흰 칸 40: 가운데 압정 · 오른쪽 ⋮ */}
       <div className="relative h-10 shrink-0">
         <Pin className="absolute top-2 left-1/2 -translate-x-1/2" />
         <span className="absolute top-1.5 right-0.5 z-10">
-          <MoreMenu label="메모 메뉴" title="메모" size="xs">
+          <MoreMenu label="메모 메뉴" title="메모" size="xs" orientation="vertical">
             {(close) => (
               <>
                 <MenuItem

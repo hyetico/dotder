@@ -52,7 +52,7 @@ export type TaskViewHandlers = {
   /** 마감이 빈 태스크의 「지남」 판단에 쓸 목표 · 프로젝트 마감 (CHANGES-1130 L) */
   dueFallbackOf?: (task: Task) => string;
   /**
-   * 이 태스크를 고칠 수 없는지 (보류 · 완료 프로젝트, 상태표 ST-T-01). 막으면 체크 · 끌어 옮기기 · ⋯ 완료 · 삭제가 비활성.
+   * 이 태스크를 고칠 수 없는지 (보류 · 완료 프로젝트, 상태표 ST-T-01). 막으면 체크 · 끌어 옮기기 · ⋮ 완료 · 삭제가 비활성.
    * `tip`은 툴팁 글(보류만)
    */
   editLockOf?: (task: Task) => { tip?: string } | null;
@@ -68,7 +68,7 @@ type TaskViewProps = TaskViewHandlers & {
   today: string;
 };
 
-/** 태스크 ⋯ 메뉴 (보드 05-d · 프로토타입 tmenu). 상세 보기 · 완료(완료 취소) · ─ · 삭제 */
+/** 태스크 ⋮ 메뉴 (보드 05-d · 프로토타입 tmenu). 상세 보기 · 완료(완료 취소) · ─ · 삭제 */
 export function TaskMenu({
   task,
   onOpen,
@@ -79,7 +79,7 @@ export function TaskMenu({
   const isLocked = Boolean(editLockOf?.(task));
 
   return (
-    <MoreMenu label={`‘${task.title}’ 메뉴`} title="태스크" size="xs">
+    <MoreMenu label={`‘${task.title}’ 메뉴`} title="태스크" size="xs" orientation="vertical">
       {(close) => (
         <>
           <MenuItem
@@ -610,7 +610,7 @@ function DueCell({ task, today, late }: { task: Task; today: string; late: numbe
 /**
  * 태스크 목록의 흰 줄 카드 (보드 PR-LW-10 · CHANGES-1201 L-1). 판 안에 줄 사이 8로 쌓는다.
  * 높이 52(태블릿 · 모바일 56 · 두 줄) · --surface · 그림자(다크는 1px 선) · 호버 --s2.
- * 칸: 상태 체크 상자 18 · 이름 · 프로젝트(점 + 이름) 196 · 목표 150 · 마감 96 · 우선순위 64 · ⋯(웹은 호버 때).
+ * 칸: 상태 체크 상자 18 · 이름 · 프로젝트(점 + 이름) 196 · 목표 150 · 마감 96 · 우선순위 64 · ⋮(웹은 호버 때).
  */
 function TaskCardRow({
   task,
@@ -726,7 +726,7 @@ function TaskCardRow({
               </>
             )}
           </span>
-          {/* ⋯는 웹에서 호버 · 초점 · 메뉴 열림 때만 (보드 10) */}
+          {/* ⋮는 웹에서 호버 · 초점 · 메뉴 열림 때만 (보드 10) */}
           <span className="relative z-10 transition-opacity duration-120 lg:opacity-0 lg:group-focus-within/row:opacity-100 lg:group-hover/row:opacity-100 lg:has-[[aria-expanded=true]]:opacity-100">
             <TaskMenu task={task} {...handlers} />
           </span>

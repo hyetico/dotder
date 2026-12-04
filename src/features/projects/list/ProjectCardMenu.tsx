@@ -27,7 +27,7 @@ type ProjectCardMenuProps = {
 };
 
 /**
- * 프로젝트 ⋯ 메뉴 (보드 EX-W-06 · MM-W-03 · 아이콘 16). 카드 제목 줄 오른쪽 아이콘 버튼 xs 28 · 메뉴 220.
+ * 프로젝트 ⋮ 메뉴 (보드 EX-W-06 · MM-W-03 · 아이콘 16). 카드 제목 줄 오른쪽 아이콘 버튼 xs 28 · 메뉴 220.
  * 상세 보기 · ─ · 메인 지정/해제 · 즐겨찾기 추가/해제(메인이면 숨김) · 복제 · ─ · 보관 · 삭제(확인창).
  */
 export default function ProjectCardMenu({ project, variant = "card" }: ProjectCardMenuProps) {
@@ -48,6 +48,7 @@ export default function ProjectCardMenu({ project, variant = "card" }: ProjectCa
         label={`‘${project.name}’ 메뉴`}
         size={variant === "card" ? "xs" : "sm"}
         onCard={variant === "card"}
+        orientation="vertical"
       >
         {(close) => {
           const run = (action: () => void) => () => {

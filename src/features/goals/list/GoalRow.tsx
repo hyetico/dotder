@@ -21,7 +21,7 @@ type GoalRowProps = {
   onOpen: () => void;
   onComplete: () => void;
   onDelete: () => void;
-  /** 보류 · 완료 프로젝트의 목표 — ⋯ 완료 · 삭제를 막는다 (상태표 ST-T-02) */
+  /** 보류 · 완료 프로젝트의 목표 — ⋮ 완료 · 삭제를 막는다 (상태표 ST-T-02) */
   isLocked?: boolean;
   /** 상세 드로어로 연 목표 — 2px 진한 테두리 (CHANGES-1201 D) */
   isSelected?: boolean;
@@ -29,10 +29,10 @@ type GoalRowProps = {
 
 /**
  * 목표 줄 (보드 04 · T · M 04 · 프로토타입 goalsBlock).
- * 웹: 카드 16 · 사이 16 — 모자이크 56 | 이름 + 태그 / 큰 % 20/24 + 「태스크 a/b」 | 마감 120 | 상태 96 | 지연 88 | ⋯.
+ * 웹: 카드 16 · 사이 16 — 모자이크 56 | 이름 + 태그 / 큰 % 20/24 + 「태스크 a/b」 | 마감 120 | 상태 96 | 지연 88 | ⋮.
  * 태블릿 · 모바일: 위 선 · 위아래 12 — 모자이크 44 / 40 | 이름 500 + 상태 / % 16 + 「태스크 a/b」 + 「N일 지남」 (이름이 잘려도 숫자는 줄지 않음).
  * 태스크가 없으면 % 대신 「—」(보조색) + 「태스크 없음」 (CHANGES-1201 H-1).
- * 줄을 누르면 상세(04-b), ⋯는 상세 보기 · 완료 · 삭제(04-e).
+ * 줄을 누르면 상세(04-b), ⋮는 상세 보기 · 완료 · 삭제(04-e).
  */
 export default function GoalRow({
   goal,
@@ -65,9 +65,9 @@ export default function GoalRow({
     </span>
   );
 
-  // ⋯ 메뉴: 웹은 줄 끝, 태블릿은 터치라 늘 보이게 (CHANGES-1201 M-5 · 보드 PR-LT-04e · 09g)
+  // ⋮ 메뉴: 웹은 줄 끝, 태블릿은 터치라 늘 보이게 (CHANGES-1201 M-5 · 보드 PR-LT-04e · 09g)
   const menu = (
-    <MoreMenu label={`‘${goal.title}’ 메뉴`} title="목표" size="xs">
+    <MoreMenu label={`‘${goal.title}’ 메뉴`} title="목표" size="xs" orientation="vertical">
       {(close) => (
         <>
           <MenuItem
