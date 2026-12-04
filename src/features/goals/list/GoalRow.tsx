@@ -113,7 +113,7 @@ export default function GoalRow({
         interactive
         selected={isSelected}
         data-list-row
-        className="flex items-center gap-4 p-4 max-lg:hidden"
+        className="group/row flex items-center gap-4 p-4 max-lg:hidden"
       >
         <button
           type="button"
@@ -146,7 +146,10 @@ export default function GoalRow({
         <span className="flex w-22 justify-end">
           {stats.lateDays != null ? <Badge tone="bad">{stats.lateDays}일 지남</Badge> : null}
         </span>
-        <span className="relative z-10">{menu}</span>
+        {/* ⋮는 웹에서 호버 · 초점 · 메뉴 열림 때만 (태스크 줄과 같게) */}
+        <span className="relative z-10 transition-opacity duration-120 lg:opacity-0 lg:group-focus-within/row:opacity-100 lg:group-hover/row:opacity-100 lg:has-[[aria-expanded=true]]:opacity-100">
+          {menu}
+        </span>
       </Card>
 
       {/* 태블릿 · 모바일 */}
