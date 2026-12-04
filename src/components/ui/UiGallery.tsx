@@ -450,6 +450,9 @@ function Gallery() {
             프로젝트 고르기
             <ChevronDown size={16} aria-hidden />
           </Button>
+          <MoreMenu label="프로젝트 메뉴" orientation="vertical">
+            {(close) => <MenuItem onSelect={close}>상세 보기</MenuItem>}
+          </MoreMenu>
           <MoreMenu label="프로젝트 메뉴">
             {(close) => (
               <>
@@ -543,7 +546,7 @@ function Gallery() {
               isMain
               title="팀 업무와 목표와 일정과 담당자를 한곳에서 관리하는 전사 협업 워크스페이스 구축 프로젝트"
               titleAction={
-                <MoreMenu label="프로젝트 메뉴">
+                <MoreMenu label="프로젝트 메뉴" orientation="vertical">
                   {(close) => <MenuItem onSelect={close}>상세 보기</MenuItem>}
                 </MoreMenu>
               }
