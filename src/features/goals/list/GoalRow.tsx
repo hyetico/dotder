@@ -65,7 +65,7 @@ export default function GoalRow({
     </span>
   );
 
-  // ⋮ 메뉴: 웹은 줄 끝, 태블릿은 터치라 늘 보이게 (CHANGES-1201 M-5 · 보드 PR-LT-04e · 09g)
+  // ⋮ 메뉴: 웹은 줄 끝(호버 때), 태블릿 · 모바일은 늘 보이게 (CHANGES-1204 10장 · 보드 PR-LT/LM-09 · 04)
   const menu = (
     <MoreMenu label={`‘${goal.title}’ 메뉴`} title="목표" size="xs" orientation="vertical">
       {(close) => (
@@ -176,7 +176,7 @@ export default function GoalRow({
             </span>
           </span>
         </button>
-        <span className="shrink-0 max-md:hidden">{menu}</span>
+        <span className="shrink-0">{menu}</span>
       </div>
     </li>
   );
