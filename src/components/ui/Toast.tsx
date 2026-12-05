@@ -51,7 +51,8 @@ export function useToast(): ShowToast {
 }
 
 /**
- * 토스트 자리 (프로토타입 toast). 아래 가운데 24 · 높이 48 · 폭 280–420 · 모서리 12 ·
+ * 토스트 자리 (프로토타입 toast · CMP-Notice 기기별). 웹 · 태블릿: 아래 가운데 24 · 폭 280–420,
+ * 모바일(767 이하): 아래 24 · 좌우 16 꽉 채움 (보드 PR-LM-01t). 높이 48 · 모서리 12 ·
  * 두 모드 모두 어두운 바탕 --toast-bg. 읽는 기기에는 role="status"로 알린다.
  */
 export function ToastProvider({ children }: { children: ReactNode }) {
@@ -73,7 +74,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={show}>
       {children}
-      <div className="pointer-events-none fixed bottom-6 left-1/2 z-[var(--z-toast)] flex -translate-x-1/2 flex-col items-center gap-2">
+      <div className="pointer-events-none fixed bottom-6 left-1/2 z-[var(--z-toast)] flex -translate-x-1/2 flex-col items-center gap-2 max-md:inset-x-4 max-md:translate-x-0 max-md:items-stretch">
         {items.map((item) => (
           <ToastRow
             key={item.id}
@@ -138,7 +139,7 @@ function ToastRow({
       onMouseLeave={start}
       onFocus={pause}
       onBlur={start}
-      className="pointer-events-auto flex h-12 max-w-105 min-w-70 items-center gap-2.5 rounded-[var(--radius-md)] bg-[var(--toast-bg)] pr-2 pl-4 text-sm text-[var(--toast-fg)] shadow-[0_8px_24px_rgb(0_0_0/25%)]"
+      className="pointer-events-auto flex h-12 max-w-105 min-w-70 items-center gap-2.5 rounded-[var(--radius-md)] bg-[var(--toast-bg)] pr-2 pl-4 text-sm text-[var(--toast-fg)] shadow-[0_8px_24px_rgb(0_0_0/25%)] max-md:max-w-none max-md:min-w-0"
     >
       {item.kind === "ok" ? (
         <Check size={16} aria-hidden className="shrink-0 text-[var(--toast-ok)]" />
