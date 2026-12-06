@@ -7,7 +7,14 @@ import { useQuery } from "@tanstack/react-query";
 
 import { useFavoriteProjectIds } from "@/components/shell/useFavoriteProjects";
 import { DeleteConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { Archive, ChevronRight, Copy, Crown, Star, Trash2 } from "@/components/ui/icon";
+import {
+  ArchiveIcon,
+  CrownIcon,
+  DuplicateIcon,
+  ForwardIcon,
+  StarIcon,
+  TrashIcon,
+} from "@/components/ui/icon";
 import { MenuItem, MenuSeparator, MoreMenu } from "@/components/ui/Menu";
 
 import { projectDeleteDetail } from "@/content/ui";
@@ -57,21 +64,21 @@ export default function ProjectCardMenu({ project, variant = "card" }: ProjectCa
           };
 
           return variant === "archived" ? (
-            <MenuItem danger icon={<Trash2 />} onSelect={run(() => setIsDeleteOpen(true))}>
+            <MenuItem danger icon={<TrashIcon />} onSelect={run(() => setIsDeleteOpen(true))}>
               삭제
             </MenuItem>
           ) : (
             <>
               {/* 순서 · 모양은 보드 EX-W-06 · MM-W-03 · 상세 ⋯(PR-LW-03e)와 같게: 아이콘 16 · 14 · 줄 36 (CHANGES-1201 D) */}
               <MenuItem
-                icon={<ChevronRight />}
+                icon={<ForwardIcon />}
                 onSelect={run(() => router.push(getProjectDetailPath(project.id)))}
               >
                 상세 보기
               </MenuItem>
               <MenuSeparator />
               <MenuItem
-                icon={<Crown />}
+                icon={<CrownIcon />}
                 // 진행 중인 프로젝트만 메인 (CHANGES-1130 E · 상세 ⋯와 같은 조건)
                 disabled={!project.isMain && !canBeMainProject(project)}
                 onSelect={run(() => void actions.toggleMain(project))}
@@ -80,18 +87,21 @@ export default function ProjectCardMenu({ project, variant = "card" }: ProjectCa
               </MenuItem>
               {/* 메인 프로젝트는 즐겨찾기에 넣지 않아서 숨긴다 (CHANGES-1130 K · 보드 EX-W-06) */}
               {project.isMain ? null : (
-                <MenuItem icon={<Star />} onSelect={run(() => actions.toggleFavorite(project))}>
+                <MenuItem icon={<StarIcon />} onSelect={run(() => actions.toggleFavorite(project))}>
                   {isFavorite ? "즐겨찾기 해제" : "즐겨찾기 추가"}
                 </MenuItem>
               )}
-              <MenuItem icon={<Copy />} onSelect={run(() => void actions.duplicate(project))}>
+              <MenuItem
+                icon={<DuplicateIcon />}
+                onSelect={run(() => void actions.duplicate(project))}
+              >
                 복제
               </MenuItem>
               <MenuSeparator />
-              <MenuItem icon={<Archive />} onSelect={run(() => void actions.archive(project))}>
+              <MenuItem icon={<ArchiveIcon />} onSelect={run(() => void actions.archive(project))}>
                 보관
               </MenuItem>
-              <MenuItem danger icon={<Trash2 />} onSelect={run(() => setIsDeleteOpen(true))}>
+              <MenuItem danger icon={<TrashIcon />} onSelect={run(() => setIsDeleteOpen(true))}>
                 삭제
               </MenuItem>
             </>

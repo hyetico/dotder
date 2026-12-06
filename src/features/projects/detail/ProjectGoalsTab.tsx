@@ -13,7 +13,7 @@ import {
   ViewSwitchRow,
   type FilterCategory,
 } from "@/components/ui/FilterPanel";
-import { Calendar, Plus, Tag, Target } from "@/components/ui/icon";
+import { CalendarIcon, GoalIcon, PlusIcon, Tag } from "@/components/ui/icon";
 import {
   AppliedFilters,
   FilterButton,
@@ -115,7 +115,7 @@ export default function ProjectGoalsTab({ project, goals, tasks, today }: Projec
     {
       key: "due",
       label: "마감",
-      icon: <Calendar size={16} aria-hidden />,
+      icon: <CalendarIcon size={16} aria-hidden />,
       // 마감 값은 지금 있는 「마감 지남」 하나 (나머지 값은 정할 것)
       options: [{ value: "late", label: "마감 지남", count: lateCount }],
       selected: lateOnly ? ["late"] : [],
@@ -190,7 +190,7 @@ export default function ProjectGoalsTab({ project, goals, tasks, today }: Projec
           lockedTip={addLockTip}
           onClick={() => setIsAddOpen(true)}
         >
-          <Plus size={16} aria-hidden />
+          <PlusIcon size={16} aria-hidden />
           추가
         </Button>
       </div>
@@ -198,7 +198,7 @@ export default function ProjectGoalsTab({ project, goals, tasks, today }: Projec
 
       {visible.length === 0 ? (
         <EmptyState
-          icon={<Target size={24} />}
+          icon={<GoalIcon size={48} />}
           title={goals.length ? "조건에 맞는 목표가 없어요" : "아직 목표가 없어요"}
           // 데이터 없음은 제목만 (Guide 14 · CHANGES-1201 M-26)
           text={goals.length ? "필터를 바꿔 보세요." : undefined}
@@ -214,7 +214,7 @@ export default function ProjectGoalsTab({ project, goals, tasks, today }: Projec
               </Button>
             ) : (
               <Button variant="primary" lockedTip={addLockTip} onClick={() => setIsAddOpen(true)}>
-                <Plus size={16} aria-hidden />
+                <PlusIcon size={16} aria-hidden />
                 목표 추가
               </Button>
             )

@@ -10,7 +10,13 @@ import { useQuery } from "@tanstack/react-query";
 import { SHELL_NAV_ITEMS, findNavItem } from "@/components/shell/navItems";
 import ProjectSwitcher from "@/components/shell/ProjectSwitcher";
 import Button from "@/components/ui/Button";
-import { ChevronsUpDown, Crown, PanelLeft, Settings, X } from "@/components/ui/icon";
+import {
+  ChevronsUpDownIcon,
+  CloseIcon,
+  CrownIcon,
+  SettingsIcon,
+  SidebarIcon,
+} from "@/components/ui/icon";
 import ProjectMarker from "@/components/ui/ProjectMarker";
 
 import { getProjects } from "@/features/projects/api/projects";
@@ -118,7 +124,7 @@ export default function ShellSidebar({
             onClick={onToggle}
             className="mb-2"
           >
-            <PanelLeft size={16} aria-hidden />
+            <SidebarIcon size={16} aria-hidden />
           </Button>
         ) : null}
         {SHELL_NAV_ITEMS.map((item) => {
@@ -156,7 +162,7 @@ export default function ShellSidebar({
             tip="설정"
             tipSide="right"
           >
-            <Settings size={16} aria-hidden />
+            <SettingsIcon size={16} aria-hidden />
           </Button>
         </span>
       </nav>
@@ -192,7 +198,7 @@ export default function ShellSidebar({
               onClick={onToggle}
             >
               {/* ☰ 시트(태블릿 · 모바일) 머리 오른쪽은 닫기 X (CHANGES-1201 M-16) */}
-              {fill ? <X size={16} aria-hidden /> : <PanelLeft size={16} aria-hidden />}
+              {fill ? <CloseIcon size={16} aria-hidden /> : <SidebarIcon size={16} aria-hidden />}
             </Button>
           </span>
         ) : null}
@@ -229,7 +235,7 @@ export default function ShellSidebar({
             aria-expanded={isSwitcherOpen}
             onClick={() => setIsSwitcherOpen((open) => !open)}
           >
-            <ChevronsUpDown size={16} aria-hidden className="text-[var(--t2)]" />
+            <ChevronsUpDownIcon size={18} aria-hidden className="text-[var(--t2)]" />
           </Button>
         </div>
       ) : (
@@ -247,7 +253,7 @@ export default function ShellSidebar({
             "kit-focus cursor-pointer justify-center gap-1.5 px-2 text-sm font-medium text-[var(--text)] hover:bg-[var(--s3)]",
           )}
         >
-          <Crown size={14} aria-hidden className="shrink-0 text-[var(--t3)]" />
+          <CrownIcon size={14} aria-hidden className="shrink-0 text-[var(--t3)]" />
           <span className="min-w-0 truncate">메인 프로젝트 설정</span>
         </button>
       )}
@@ -284,7 +290,7 @@ export default function ShellSidebar({
       {/* 아래는 설정만 · 오른쪽 끝 (맨 위 접기 버튼과 같은 세로줄 · 가짜 사용자 아바타 · 이름은 숨김 · PRD 숨긴 기능) */}
       <div className="mt-auto flex items-center justify-end gap-2 border-t border-[var(--border)] px-1.5 pt-2 text-sm text-[var(--text)]">
         <Button href="/settings" variant="ghost" size="xs" iconOnly aria-label="설정">
-          <Settings size={16} aria-hidden />
+          <SettingsIcon size={16} aria-hidden />
         </Button>
       </div>
     </nav>

@@ -4,7 +4,7 @@ import Badge from "@/components/ui/Badge";
 import Card from "@/components/ui/Card";
 import { Tag } from "@/components/ui/Chip";
 import GoalMosaic from "@/components/ui/GoalMosaic";
-import { Check, ChevronRight, Trash2 } from "@/components/ui/icon";
+import { CheckIcon, ForwardIcon, TrashIcon } from "@/components/ui/icon";
 import { MenuItem, MenuSeparator, MoreMenu } from "@/components/ui/Menu";
 
 import { GOAL_MOSAIC_TONE, goalMosaicCounts } from "@/features/goals/list/goalListModel";
@@ -71,7 +71,7 @@ export default function GoalRow({
       {(close) => (
         <>
           <MenuItem
-            icon={<ChevronRight />}
+            icon={<ForwardIcon />}
             onSelect={() => {
               close();
               onOpen();
@@ -80,7 +80,7 @@ export default function GoalRow({
             상세 보기
           </MenuItem>
           <MenuItem
-            icon={<Check />}
+            icon={<CheckIcon />}
             disabled={isLocked || goal.status === "COMPLETED"}
             onSelect={() => {
               close();
@@ -92,7 +92,7 @@ export default function GoalRow({
           <MenuSeparator />
           <MenuItem
             danger
-            icon={<Trash2 />}
+            icon={<TrashIcon />}
             disabled={isLocked}
             onSelect={() => {
               close();

@@ -9,7 +9,7 @@ import { DiscardConfirmDialog } from "@/components/ui/ConfirmDialog";
 import DateField from "@/components/ui/DateField";
 import Drawer from "@/components/ui/Drawer";
 import Field from "@/components/ui/Field";
-import { ChevronDown } from "@/components/ui/icon";
+import { ChevronDownIcon } from "@/components/ui/icon";
 import PeriodFields from "@/components/ui/PeriodFields";
 import TagField from "@/components/ui/TagField";
 import { GrowingInput, TextArea } from "@/components/ui/TextInput";
@@ -185,7 +185,7 @@ function ProjectCreateDrawer({ isOpen, onClose }: { isOpen: boolean; onClose: ()
           className="-ml-2 self-start"
         >
           {/* 펼쳐도 버튼은 남고 화살표만 위로 (REBUILD 6) */}
-          <ChevronDown
+          <ChevronDownIcon
             size={16}
             aria-hidden
             className={cn("transition-transform duration-150", isMoreOpen && "rotate-180")}

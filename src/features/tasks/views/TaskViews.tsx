@@ -8,16 +8,16 @@ import Card from "@/components/ui/Card";
 import Checkbox from "@/components/ui/Checkbox";
 import EmptyState from "@/components/ui/EmptyState";
 import {
-  Calendar,
-  Check,
-  ChevronDown,
-  ChevronRight,
-  Clock,
-  ListChecks,
-  Plus,
-  Search,
-  Trash2,
-  X,
+  CalendarIcon,
+  CheckIcon,
+  ChevronDownIcon,
+  CloseIcon,
+  ForwardIcon,
+  HistoryIcon,
+  PlusIcon,
+  SearchIcon,
+  TaskIcon,
+  TrashIcon,
 } from "@/components/ui/icon";
 import { MenuItem, MenuSeparator, MoreMenu } from "@/components/ui/Menu";
 import { collapseClassName, useDelayedComplete } from "@/components/ui/useDelayedComplete";
@@ -83,7 +83,7 @@ export function TaskMenu({
       {(close) => (
         <>
           <MenuItem
-            icon={<ChevronRight />}
+            icon={<ForwardIcon />}
             onSelect={() => {
               close();
               onOpen(task);
@@ -92,7 +92,7 @@ export function TaskMenu({
             상세 보기
           </MenuItem>
           <MenuItem
-            icon={<Check />}
+            icon={<CheckIcon />}
             disabled={isLocked}
             onSelect={() => {
               close();
@@ -104,7 +104,7 @@ export function TaskMenu({
           <MenuSeparator />
           <MenuItem
             danger
-            icon={<Trash2 />}
+            icon={<TrashIcon />}
             disabled={isLocked}
             onSelect={() => {
               close();
@@ -161,7 +161,7 @@ function HeadAddButton({
           : "cursor-pointer hover:bg-[color-mix(in_srgb,currentColor_10%,transparent)]",
       )}
     >
-      <Plus size={16} aria-hidden />
+      <PlusIcon size={16} aria-hidden />
     </button>
   );
   return lockedTip ? (
@@ -187,7 +187,7 @@ function ColumnAddButton({ lockedTip, onClick }: { lockedTip?: string; onClick: 
           : "cursor-pointer hover:bg-[var(--s3)] hover:text-[var(--text)]",
       )}
     >
-      <Plus size={16} aria-hidden />
+      <PlusIcon size={16} aria-hidden />
       태스크 추가
     </button>
   );
@@ -273,9 +273,9 @@ export function TaskBoardView({ tasks, goals, today, ...handlers }: TaskViewProp
                     className="kit-focus flex min-w-0 cursor-pointer items-center gap-2 rounded-[var(--radius-xs)]"
                   >
                     {isDoneOpen ? (
-                      <ChevronDown size={16} aria-hidden className="opacity-70" />
+                      <ChevronDownIcon size={16} aria-hidden className="opacity-70" />
                     ) : (
-                      <ChevronRight size={16} aria-hidden className="opacity-70" />
+                      <ForwardIcon size={16} aria-hidden className="opacity-70" />
                     )}
                     <h3 className="text-base leading-6 font-semibold">
                       {TASK_STATUS_LABEL[status]}
@@ -585,7 +585,7 @@ function DueCell({ task, today, late }: { task: Task; today: string; late: numbe
     return (
       <>
         <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--bad)] max-lg:hidden">
-          <Clock size={12} aria-hidden />
+          <HistoryIcon size={12} aria-hidden />
           {late}일 지남
         </span>
         <span className="lg:hidden">
@@ -865,13 +865,13 @@ export function TaskListView({
         {isFiltered ? (
           <EmptyState
             variant="card"
-            icon={<Search size={32} />}
+            icon={<SearchIcon size={48} />}
             title="조건에 맞는 태스크가 없어요"
             text={filterSummary ? `${filterSummary} 조건으로 찾았어요.` : undefined}
             actions={
               onResetFilters ? (
                 <Button size="sm" onClick={onResetFilters}>
-                  <X size={16} aria-hidden />
+                  <CloseIcon size={16} aria-hidden />
                   필터 초기화
                 </Button>
               ) : undefined
@@ -880,7 +880,7 @@ export function TaskListView({
         ) : (
           <EmptyState
             variant="card"
-            icon={<ListChecks size={32} />}
+            icon={<TaskIcon size={48} />}
             title="아직 태스크가 없어요"
             text="위 「태스크 추가」에서 태스크를 추가해 보세요."
           />
@@ -919,9 +919,9 @@ export function TaskListView({
                     className="kit-focus flex min-w-0 cursor-pointer items-center gap-2 rounded-[var(--radius-xs)]"
                   >
                     {isOpen ? (
-                      <ChevronDown size={16} aria-hidden className="opacity-70" />
+                      <ChevronDownIcon size={16} aria-hidden className="opacity-70" />
                     ) : (
-                      <ChevronRight size={16} aria-hidden className="opacity-70" />
+                      <ForwardIcon size={16} aria-hidden className="opacity-70" />
                     )}
                     <h3 className="text-base leading-6 font-semibold">{panel.label}</h3>
                     {/* 개수는 숫자만 · 접힘은 › 화살표로만 (CHANGES-1201 M-10) */}
@@ -1101,7 +1101,7 @@ export function TaskCalendarView({
             <span className="text-xs font-normal text-[var(--t3)]">{selectedTasks.length}개</span>
             <span className="flex-1" />
             <Button variant="ghost" size="xs" onClick={() => handlers.onAdd({ dueDate: selected })}>
-              <Plus size={14} aria-hidden />이 날 추가
+              <PlusIcon size={14} aria-hidden />이 날 추가
             </Button>
           </div>
           {selectedTasks.length ? (
@@ -1125,7 +1125,7 @@ export function TaskCalendarView({
         </section>
       ) : hasMonth ? null : (
         <EmptyState
-          icon={<Calendar size={24} />}
+          icon={<CalendarIcon size={48} />}
           title="이 달에는 마감인 태스크가 없어요"
           text="다른 달로 옮기거나 날짜를 눌러 추가해 보세요."
         />

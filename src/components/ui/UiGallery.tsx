@@ -21,16 +21,16 @@ import { FilterPanel, ViewPanel, ViewRow, ViewSwitchRow } from "@/components/ui/
 import FolderCard, { FolderAddCard } from "@/components/ui/FolderCard";
 import GoalMosaic from "@/components/ui/GoalMosaic";
 import {
-  Archive,
-  CircleAlert,
+  ArchiveIcon,
+  ChevronDownIcon,
   CirclePause,
-  ChevronDown,
-  Flag,
-  Folder,
-  LayoutGrid,
-  ListChecks,
-  Plus,
-  Search,
+  DeadlineChangedIcon,
+  OverviewIcon,
+  PlusIcon,
+  ProjectIcon,
+  SearchIcon,
+  TaskIcon,
+  WarningIcon,
 } from "@/components/ui/icon";
 import Kbd from "@/components/ui/Kbd";
 import { AppliedFilters, FilterButton, ViewButton } from "@/components/ui/ListToolbar";
@@ -146,7 +146,7 @@ function Gallery() {
             <PageTitle
               aside={
                 <Button variant="ghost" size="sm">
-                  <Archive size={16} aria-hidden />
+                  <ArchiveIcon size={16} aria-hidden />
                   보관함
                 </Button>
               }
@@ -167,7 +167,7 @@ function Gallery() {
               {(["primary", "secondary", "ghost", "secondaryDanger"] as const).map((variant) => (
                 <Fragment key={variant}>
                   <Button variant={variant} size={size}>
-                    <Plus size={16} aria-hidden />
+                    <PlusIcon size={16} aria-hidden />
                     추가
                   </Button>
                   {/* 보조 위험: 되돌릴 수 있는 가벼운 삭제 (즐겨찾기 해제) */}
@@ -180,7 +180,7 @@ function Gallery() {
                 삭제
               </Button>
               <Button variant="secondary" size={size} iconOnly aria-label="추가">
-                <Plus size={16} aria-hidden />
+                <PlusIcon size={16} aria-hidden />
               </Button>
               <Button variant="primary" size={size} disabled>
                 추가
@@ -254,7 +254,7 @@ function Gallery() {
           <Chip
             selected={late}
             onClick={() => setLate((value) => !value)}
-            icon={<CircleAlert size={16} aria-hidden />}
+            icon={<WarningIcon size={16} aria-hidden />}
             count={3}
           >
             마감 지남만
@@ -266,12 +266,12 @@ function Gallery() {
             items={[
               {
                 value: "card",
-                label: <LayoutGrid size={16} aria-hidden />,
+                label: <OverviewIcon size={16} aria-hidden />,
                 ariaLabel: "카드 보기",
               },
               {
                 value: "list",
-                label: <ListChecks size={16} aria-hidden />,
+                label: <TaskIcon size={16} aria-hidden />,
                 ariaLabel: "목록 보기",
               },
             ]}
@@ -310,7 +310,7 @@ function Gallery() {
                 { value: "active", label: "진행 중", count: 0 },
               ]}
             />
-            <Chip disabled icon={<CircleAlert size={16} aria-hidden />} count={0}>
+            <Chip disabled icon={<WarningIcon size={16} aria-hidden />} count={0}>
               마감 지남만
             </Chip>
             <div className="w-60 max-w-full">
@@ -351,7 +351,7 @@ function Gallery() {
                 {
                   key: "priority",
                   label: "우선순위",
-                  icon: <Flag size={16} aria-hidden />,
+                  icon: <DeadlineChangedIcon size={16} aria-hidden />,
                   options: [
                     { value: "HIGH", label: "높음", count: 2 },
                     { value: "LOW", label: "낮음", count: 1 },
@@ -418,7 +418,7 @@ function Gallery() {
         >
           <NoticeBand
             tone="bad"
-            icon={<CircleAlert size={18} />}
+            icon={<WarningIcon size={18} />}
             title="마감일이 3일 지났어요."
             action={<Button size="sm">마감일 변경</Button>}
           >
@@ -448,7 +448,7 @@ function Gallery() {
           </Button>
           <Button ref={popAnchorRef} onClick={() => setIsPopOpen((open) => !open)}>
             프로젝트 고르기
-            <ChevronDown size={16} aria-hidden />
+            <ChevronDownIcon size={16} aria-hidden />
           </Button>
           <MoreMenu label="프로젝트 메뉴" orientation="vertical">
             {(close) => <MenuItem onSelect={close}>상세 보기</MenuItem>}
@@ -522,14 +522,14 @@ function Gallery() {
         <Section id="empty" title="빈 상태 · 점선 · 판 안 흰 카드(결과 없음)">
           <EmptyState
             className="w-full"
-            icon={<Folder size={24} />}
+            icon={<ProjectIcon size={48} />}
             title="프로젝트가 없어요"
             actions={<Button variant="primary">추가</Button>}
           />
           <div className="w-full rounded-[var(--radius-lg)] bg-[var(--panel)] p-4">
             <EmptyState
               variant="card"
-              icon={<Search size={32} />}
+              icon={<SearchIcon size={48} />}
               title="조건에 맞는 태스크가 없어요"
               text="우선순위 높음 조건으로 찾았어요."
               actions={<Button size="sm">필터 초기화</Button>}
@@ -602,7 +602,7 @@ function Gallery() {
           <ColorSwatches value={color} onChange={setColor} labelledBy={`${colorLabelId}-d`} />
         </Field>
         <Button variant="ghost" size="sm" className="-ml-2 self-start" aria-expanded={false}>
-          <ChevronDown size={16} aria-hidden />
+          <ChevronDownIcon size={16} aria-hidden />
           추가 설정
           <span className="text-[var(--t3)]">· 기간, 설명, 태그</span>
         </Button>
@@ -782,12 +782,12 @@ function MoreSections() {
       <Section id="pickchip" title="고르기 칩 · 28 · 값 칩(× 지움) · 압정 (CHANGES-1201 L-2 · L-3)">
         <PickChip
           label="우선순위"
-          icon={<Flag size={14} aria-hidden />}
+          icon={<DeadlineChangedIcon size={14} aria-hidden />}
           onClick={() => undefined}
         />
         <PickChip
           label="우선순위"
-          icon={<Flag size={14} aria-hidden />}
+          icon={<DeadlineChangedIcon size={14} aria-hidden />}
           valueLabel="높음"
           onClick={() => undefined}
           onClear={() => undefined}

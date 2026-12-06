@@ -19,14 +19,14 @@ import {
   type FilterCategory,
 } from "@/components/ui/FilterPanel";
 import {
-  Calendar,
-  ChartNoAxesColumnIncreasing,
-  ChevronLeft,
-  ChevronRight,
-  Folder,
-  ListChecks,
-  Plus,
-  Target,
+  BackIcon,
+  CalendarIcon,
+  ForwardIcon,
+  GoalIcon,
+  PlusIcon,
+  PriorityIcon,
+  ProjectIcon,
+  TaskIcon,
 } from "@/components/ui/icon";
 import {
   AppliedFilters,
@@ -224,7 +224,7 @@ function TasksBody({ scope }: { scope: TasksScope }) {
     {
       key: "project",
       label: "프로젝트",
-      icon: <Folder size={16} aria-hidden />,
+      icon: <ProjectIcon size={16} aria-hidden />,
       options: projects.map((project) => ({
         value: String(project.id),
         label: project.name,
@@ -243,7 +243,7 @@ function TasksBody({ scope }: { scope: TasksScope }) {
     {
       key: "goal",
       label: "목표",
-      icon: <Target size={16} aria-hidden />,
+      icon: <GoalIcon size={16} aria-hidden />,
       options: goals.map((goal) => ({
         value: String(goal.id),
         label: goal.title,
@@ -255,7 +255,7 @@ function TasksBody({ scope }: { scope: TasksScope }) {
     {
       key: "priority",
       label: "우선순위",
-      icon: <ChartNoAxesColumnIncreasing size={16} aria-hidden />,
+      icon: <PriorityIcon size={16} aria-hidden />,
       options: TASK_PRIORITY_ORDER.map((priority) => ({
         value: priority,
         label: TASK_PRIORITY_LABEL[priority],
@@ -267,7 +267,7 @@ function TasksBody({ scope }: { scope: TasksScope }) {
     {
       key: "due",
       label: "마감",
-      icon: <Calendar size={16} aria-hidden />,
+      icon: <CalendarIcon size={16} aria-hidden />,
       options: DUE_FILTERS.map((bucket) => ({
         value: bucket.key,
         label: bucket.label,
@@ -389,7 +389,7 @@ function TasksBody({ scope }: { scope: TasksScope }) {
             className="max-lg:hidden"
             onClick={() => setAddPreset({})}
           >
-            <Plus size={16} aria-hidden />
+            <PlusIcon size={16} aria-hidden />
             추가
           </Button>
           <Button
@@ -400,7 +400,7 @@ function TasksBody({ scope }: { scope: TasksScope }) {
             className="lg:hidden"
             onClick={() => setAddPreset({})}
           >
-            <Plus size={18} aria-hidden />
+            <PlusIcon size={18} aria-hidden />
           </Button>
         </HeaderActions>
 
@@ -436,7 +436,7 @@ function TasksBody({ scope }: { scope: TasksScope }) {
                 aria-label="이전 달"
                 onClick={() => setMonth(shiftMonth(month, -1))}
               >
-                <ChevronLeft size={16} aria-hidden />
+                <BackIcon size={18} aria-hidden />
               </Button>
               <Button
                 variant="ghost"
@@ -445,7 +445,7 @@ function TasksBody({ scope }: { scope: TasksScope }) {
                 aria-label="다음 달"
                 onClick={() => setMonth(shiftMonth(month, 1))}
               >
-                <ChevronRight size={16} aria-hidden />
+                <ForwardIcon size={18} aria-hidden />
               </Button>
               <Button size="xs" onClick={() => setMonth(today.slice(0, 7))}>
                 오늘
@@ -471,18 +471,18 @@ function TasksBody({ scope }: { scope: TasksScope }) {
 
         {hasNoProjects ? (
           <EmptyState
-            icon={<ListChecks size={24} />}
+            icon={<TaskIcon size={48} />}
             title="먼저 프로젝트를 추가해 주세요"
             actions={
               <Button href={getNewProjectPath()} variant="primary">
-                <Plus size={16} aria-hidden />
+                <PlusIcon size={16} aria-hidden />
                 프로젝트 추가
               </Button>
             }
           />
         ) : isEmpty ? (
           // 태스크 0개: 점선 빈 상태 · 버튼 없음 (빠른 입력 · 헤더 [+ 추가]가 살아 있음 · 보드 PR-L?-100)
-          <EmptyState icon={<ListChecks size={24} />} title="아직 태스크가 없어요" />
+          <EmptyState icon={<TaskIcon size={48} />} title="아직 태스크가 없어요" />
         ) : shownView === "list" ? (
           <TaskListView
             tasks={visible}

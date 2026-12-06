@@ -4,7 +4,7 @@ import { type ReactNode, type Ref } from "react";
 
 import Button from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
-import { Funnel, SlidersHorizontal } from "@/components/ui/icon";
+import { FilterIcon, ViewIcon } from "@/components/ui/icon";
 import { useIsCompact } from "@/components/ui/useLayer";
 
 import { cn } from "@/lib/cn";
@@ -53,7 +53,7 @@ export function FilterButton({
       onClick={onClick}
       className={compactClassName}
     >
-      <Funnel size={16} aria-hidden />
+      <FilterIcon size={16} aria-hidden />
       <span className="max-lg:hidden">필터</span>
       {count > 0 ? (
         <span className="inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-[var(--radius-full)] bg-[var(--primary)] px-1.25 text-xs leading-4.5 text-[var(--on-primary)] tabular-nums">
@@ -86,7 +86,7 @@ export function ViewButton({ ref, isOpen, onClick, disabled = false }: ToolbarBu
       onClick={onClick}
       className={compactClassName}
     >
-      <SlidersHorizontal size={16} aria-hidden />
+      <ViewIcon size={16} aria-hidden />
       <span className="max-lg:hidden">보기</span>
     </Button>
   );

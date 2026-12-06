@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import Button from "@/components/ui/Button";
 import { PickChip } from "@/components/ui/Chip";
 import DateField from "@/components/ui/DateField";
-import { Flag, Folder, Plus } from "@/components/ui/icon";
+import { DeadlineChangedIcon, PlusIcon, ProjectIcon } from "@/components/ui/icon";
 import { PickRow } from "@/components/ui/Menu";
 import Popover from "@/components/ui/Popover";
 
@@ -131,7 +131,7 @@ export default function TaskQuickAdd({
             lockedTip ? "cursor-not-allowed" : "cursor-text",
           )}
         >
-          <Plus size={16} aria-hidden />
+          <PlusIcon size={16} aria-hidden />
           태스크 추가
         </button>
       </div>
@@ -151,7 +151,7 @@ export default function TaskQuickAdd({
       className="flex flex-col gap-2 rounded-[var(--radius-md)] border border-[var(--primary)] bg-[var(--surface)] px-4 py-3 shadow-[0_0_0_3px_var(--input-ring)]"
     >
       <div className="flex h-6 items-center gap-2">
-        <Plus size={16} aria-hidden className="shrink-0 text-[var(--t3)]" />
+        <PlusIcon size={16} aria-hidden className="shrink-0 text-[var(--t3)]" />
         <input
           ref={inputRef}
           autoFocus
@@ -175,7 +175,7 @@ export default function TaskQuickAdd({
           <PickChip
             ref={projectRef}
             label="프로젝트"
-            icon={<Folder size={14} aria-hidden />}
+            icon={<ProjectIcon size={14} aria-hidden />}
             valueLabel={project?.name}
             valueLeading={project ? dotOf(project) : undefined}
             isOpen={panel === "project"}
@@ -187,7 +187,7 @@ export default function TaskQuickAdd({
         <PickChip
           ref={priorityRef}
           label="우선순위"
-          icon={<Flag size={14} aria-hidden />}
+          icon={<DeadlineChangedIcon size={14} aria-hidden />}
           valueLabel={priority ? TASK_PRIORITY_LABEL[priority] : undefined}
           isOpen={panel === "priority"}
           onClick={() => setPanel(panel === "priority" ? null : "priority")}

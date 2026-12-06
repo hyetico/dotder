@@ -1,4 +1,4 @@
-import { X } from "@/components/ui/icon";
+import { CloseIcon } from "@/components/ui/icon";
 
 import { cn } from "@/lib/cn";
 
@@ -64,7 +64,7 @@ export function Chip({
           onClick={onRemove}
           className="kit-focus inline-flex cursor-pointer items-center justify-center rounded-[var(--radius-full)] p-0.5 text-[var(--t3)] hover:text-[var(--text)]"
         >
-          <X size={12} aria-hidden />
+          <CloseIcon size={12} aria-hidden />
         </button>
       </span>
     );
@@ -135,7 +135,7 @@ export function Tag({ children, onRemove, removeLabel, className }: TagProps) {
           onClick={onRemove}
           className="kit-focus inline-flex size-4 cursor-pointer items-center justify-center rounded-[var(--radius-full)] text-[var(--t3)] hover:bg-[var(--s3)] hover:text-[var(--text)]"
         >
-          <X size={12} aria-hidden />
+          <CloseIcon size={12} aria-hidden />
         </button>
       ) : null}
     </span>
@@ -195,7 +195,7 @@ export function PickChip({
           onClick={onClear}
           className="kit-focus inline-flex h-full cursor-pointer items-center rounded-[var(--radius-xs)] pr-1.5 pl-1 text-[var(--t3)] hover:text-[var(--text)]"
         >
-          <X size={12} aria-hidden />
+          <CloseIcon size={12} aria-hidden />
         </button>
       </span>
     );

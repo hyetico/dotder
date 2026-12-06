@@ -9,7 +9,7 @@ import { findNavItem } from "@/components/shell/navItems";
 import { usePageMetaValue } from "@/components/shell/PageMeta";
 import ShellSearch from "@/components/shell/ShellSearch";
 import Button from "@/components/ui/Button";
-import { ChevronLeft, Menu, Settings } from "@/components/ui/icon";
+import { BackIcon, MenuIcon, SettingsIcon } from "@/components/ui/icon";
 
 import { useIsClient } from "@/hooks/useIsClient";
 import { cn } from "@/lib/cn";
@@ -35,7 +35,7 @@ export default function ShellHeader({ onOpenMenu }: ShellHeaderProps) {
   const meta = isClient ? pageMeta : null;
   const label = nav?.label ?? (pathname.startsWith("/settings") ? "설정" : "");
   // 헤더 아이콘은 모든 화면에 같은 모양으로 (11.25 요청 · 보드 01 기준)
-  const NavIcon = nav?.icon ?? (pathname.startsWith("/settings") ? Settings : undefined);
+  const NavIcon = nav?.icon ?? (pathname.startsWith("/settings") ? SettingsIcon : undefined);
   const back = meta?.back;
 
   return (
@@ -80,7 +80,7 @@ export default function ShellHeader({ onOpenMenu }: ShellHeaderProps) {
             aria-label="뒤로"
             className="lg:hidden"
           >
-            <ChevronLeft size={18} aria-hidden />
+            <BackIcon size={18} aria-hidden />
           </Button>
         ) : null}
         {back ? null : (
@@ -123,7 +123,7 @@ export default function ShellHeader({ onOpenMenu }: ShellHeaderProps) {
               onClick={onOpenMenu}
               className="lg:hidden"
             >
-              <Menu size={18} aria-hidden />
+              <MenuIcon size={18} aria-hidden />
             </Button>
           )}
         </div>

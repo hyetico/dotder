@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from "react";
 
 import Button from "@/components/ui/Button";
-import { CircleAlert, Check } from "@/components/ui/icon";
+import { CheckIcon, WarningIcon } from "@/components/ui/icon";
 
 import { BUTTON_LABEL, TOAST_TEXT } from "@/content/ui";
 
@@ -142,9 +142,9 @@ function ToastRow({
       className="pointer-events-auto flex h-12 max-w-105 min-w-70 items-center gap-2.5 rounded-[var(--radius-md)] bg-[var(--toast-bg)] pr-2 pl-4 text-sm text-[var(--toast-fg)] shadow-[0_8px_24px_rgb(0_0_0/25%)] max-md:max-w-none max-md:min-w-0"
     >
       {item.kind === "ok" ? (
-        <Check size={16} aria-hidden className="shrink-0 text-[var(--toast-ok)]" />
+        <CheckIcon size={16} aria-hidden className="shrink-0 text-[var(--toast-ok)]" />
       ) : (
-        <CircleAlert size={16} aria-hidden className="shrink-0 text-[var(--toast-bad)]" />
+        <WarningIcon size={16} aria-hidden className="shrink-0 text-[var(--toast-bad)]" />
       )}
       <span className="min-w-0 flex-1 truncate">{item.text}</span>
       {hasAction ? (

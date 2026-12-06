@@ -7,7 +7,7 @@ import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
 import EmptyState from "@/components/ui/EmptyState";
 import { FolderAddCard } from "@/components/ui/FolderCard";
-import { GripVertical, Plus, Star } from "@/components/ui/icon";
+import { GripIcon, PlusIcon, StarIcon, StarFilledIcon } from "@/components/ui/icon";
 import { MenuHeader, MenuSeparator } from "@/components/ui/Menu";
 import Popover from "@/components/ui/Popover";
 import ProjectMarker from "@/components/ui/ProjectMarker";
@@ -83,13 +83,13 @@ export default function FavoritesPanel({ projects, activity, onShowAll }: Favori
     return (
       <>
         <EmptyState
-          icon={<Star size={24} />}
+          icon={<StarIcon size={48} />}
           title="자주 보는 프로젝트를 즐겨찾기 해 보세요"
           text="최대 3개 · 사이드바 맨 위와 이 탭에서 바로 열 수 있어요."
           actions={
             <>
               <Button ref={emptyAddRef} variant="primary" onClick={() => setIsAddOpen(true)}>
-                <Plus size={16} aria-hidden />
+                <PlusIcon size={16} aria-hidden />
                 즐겨찾기 추가
               </Button>
               <Button onClick={onShowAll}>전체 프로젝트 보기</Button>
@@ -173,7 +173,7 @@ export default function FavoritesPanel({ projects, activity, onShowAll }: Favori
       ) : (
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1 text-xs text-[var(--t2)]">
-            <Star size={14} aria-hidden className="fill-current text-[var(--star)]" />
+            <StarFilledIcon size={14} aria-hidden className="text-[var(--star)]" />
             즐겨찾기{" "}
             <b className="font-semibold">
               {favorites.length} / {MAX_FAVORITES}
@@ -187,7 +187,7 @@ export default function FavoritesPanel({ projects, activity, onShowAll }: Favori
             aria-pressed={mode === "reorder"}
             onClick={() => setMode(mode === "reorder" ? "view" : "reorder")}
           >
-            <GripVertical size={16} aria-hidden />
+            <GripIcon size={16} aria-hidden />
             {mode === "reorder" ? "완료" : "순서 바꾸기"}
           </Button>
           <Button size="sm" onClick={() => setMode("select")}>
@@ -353,7 +353,7 @@ function AddFavoritePopover({
                   disabled={favoriteIds.length >= MAX_FAVORITES}
                   onClick={() => onAdd(project)}
                 >
-                  <Plus size={14} aria-hidden />
+                  <PlusIcon size={14} aria-hidden />
                   추가
                 </Button>
               </div>
@@ -362,7 +362,7 @@ function AddFavoritePopover({
         </div>
         <MenuSeparator />
         <div className="flex items-center gap-1 px-2 py-1.5 text-xs text-[var(--t3)]">
-          <Star size={14} aria-hidden />
+          <StarIcon size={14} aria-hidden />
           즐겨찾기 {favoriteIds.length} / {MAX_FAVORITES}
         </div>
       </div>

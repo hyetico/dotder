@@ -7,7 +7,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { usePageMeta } from "@/components/shell/PageMeta";
 import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
-import { Inbox, Search } from "@/components/ui/icon";
+import { MemoIcon, SearchIcon } from "@/components/ui/icon";
 import PageTitle from "@/components/ui/PageTitle";
 import SearchField from "@/components/ui/SearchField";
 import { useToast } from "@/components/ui/Toast";
@@ -99,7 +99,7 @@ export default function MemosScreen() {
             className="lg:hidden"
             onClick={() => setIsSearchOpen((open) => !open)}
           >
-            <Search size={16} aria-hidden />
+            <SearchIcon size={18} aria-hidden />
           </Button>
         </div>
         {isSearchOpen ? (
@@ -115,7 +115,7 @@ export default function MemosScreen() {
 
         {visible.length === 0 ? (
           <EmptyState
-            icon={<Inbox size={24} />}
+            icon={<MemoIcon size={48} />}
             title={own.length ? "조건에 맞는 메모가 없어요" : "아직 메모가 없어요"}
             // 데이터 없음은 제목만 (Guide 14 · CHANGES-1201 M-26)
             text={own.length ? "다른 검색어를 입력해 보세요." : undefined}

@@ -5,7 +5,7 @@ import { useId, useState, type ReactNode, type RefObject } from "react";
 import BottomSheet from "@/components/ui/BottomSheet";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
-import { ChevronLeft, ChevronRight, Search } from "@/components/ui/icon";
+import { BackIcon, ForwardIcon, SearchIcon } from "@/components/ui/icon";
 import Popover from "@/components/ui/Popover";
 import Switch from "@/components/ui/Switch";
 import { useIsMobile } from "@/components/ui/useLayer";
@@ -44,7 +44,7 @@ function SearchRow({
 }) {
   return (
     <label className="flex h-9 items-center gap-2 border-b border-[var(--divider)] px-2 text-sm">
-      <Search size={16} aria-hidden className="shrink-0 text-[var(--t3)]" />
+      <SearchIcon size={16} aria-hidden className="shrink-0 text-[var(--t3)]" />
       <input
         value={value}
         onChange={(event) => onChange(event.target.value)}
@@ -114,7 +114,7 @@ export function FilterPanel({ categories }: { categories: FilterCategory[] }) {
               setInnerQuery("");
             }}
           >
-            <ChevronLeft size={16} aria-hidden />
+            <BackIcon size={16} aria-hidden />
           </Button>
           <strong className="min-w-0 flex-1 truncate text-sm">{active.label}</strong>
           {active.selected.length > 0 ? (
@@ -186,7 +186,7 @@ export function FilterPanel({ categories }: { categories: FilterCategory[] }) {
                 {category.selected.length}
               </span>
             ) : null}
-            <ChevronRight size={16} aria-hidden className="shrink-0 text-[var(--t3)]" />
+            <ForwardIcon size={16} aria-hidden className="shrink-0 text-[var(--t3)]" />
           </button>
         ))}
         {shown.length === 0 ? (

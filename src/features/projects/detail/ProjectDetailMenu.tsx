@@ -1,6 +1,14 @@
 "use client";
 
-import { Archive, Calendar, Copy, Crown, Pencil, Star, Trash2 } from "@/components/ui/icon";
+import {
+  ArchiveIcon,
+  CalendarIcon,
+  CrownIcon,
+  DuplicateIcon,
+  EditIcon,
+  StarIcon,
+  TrashIcon,
+} from "@/components/ui/icon";
 import { MenuItem, MenuSeparator, MoreMenu } from "@/components/ui/Menu";
 
 import {
@@ -62,7 +70,7 @@ export default function ProjectDetailMenu({
             {showEdit && onEdit ? (
               // 보류는 흐림 + 툴팁 (CHANGES-1201 M-19)
               <MenuItem
-                icon={<Pencil />}
+                icon={<EditIcon />}
                 disabled={project.status === "ON_HOLD"}
                 disabledTip={getProjectEditLockTip(project)}
                 onSelect={run(onEdit)}
@@ -72,7 +80,7 @@ export default function ProjectDetailMenu({
             ) : null}
             {/* 진행 중(지연 포함)만 메인 (CHANGES-1130 E · CHANGES-1201 M-25): 아니면 「메인 지정」 흐림 + 툴팁 */}
             <MenuItem
-              icon={<Crown />}
+              icon={<CrownIcon />}
               onSelect={run(onToggleMain)}
               disabled={!isMain && !canBeMainProject(project)}
               disabledTip={
@@ -84,24 +92,24 @@ export default function ProjectDetailMenu({
             </MenuItem>
             {/* 메인 프로젝트는 즐겨찾기에 넣지 않아서 숨긴다 (CHANGES-1130 K · 보드 PR-LW-03e) */}
             {project.isMain ? null : (
-              <MenuItem icon={<Star />} onSelect={run(onToggleFavorite)}>
+              <MenuItem icon={<StarIcon />} onSelect={run(onToggleFavorite)}>
                 {isFavorite ? "즐겨찾기 해제" : "즐겨찾기 추가"}
               </MenuItem>
             )}
-            <MenuItem icon={<Copy />} onSelect={run(onDuplicate)}>
+            <MenuItem icon={<DuplicateIcon />} onSelect={run(onDuplicate)}>
               복제
             </MenuItem>
             {/* 완료한 프로젝트는 마감일을 바꿀 수 없다 (CHANGES-1130 D) */}
             {project.status === "DONE" ? null : (
-              <MenuItem icon={<Calendar />} onSelect={run(onChangeDeadline)}>
+              <MenuItem icon={<CalendarIcon />} onSelect={run(onChangeDeadline)}>
                 마감일 변경
               </MenuItem>
             )}
             <MenuSeparator />
-            <MenuItem icon={<Archive />} onSelect={run(onArchive)}>
+            <MenuItem icon={<ArchiveIcon />} onSelect={run(onArchive)}>
               보관
             </MenuItem>
-            <MenuItem danger icon={<Trash2 />} onSelect={run(onDelete)}>
+            <MenuItem danger icon={<TrashIcon />} onSelect={run(onDelete)}>
               삭제
             </MenuItem>
           </>

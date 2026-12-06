@@ -3,7 +3,7 @@
 import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
 import Button, { type ButtonSize, type ButtonVariant } from "@/components/ui/Button";
-import { Check, MoreHorizontal, MoreVertical } from "@/components/ui/icon";
+import { CheckIcon, MoreHorizontalIcon, MoreVerticalIcon } from "@/components/ui/icon";
 import Popover from "@/components/ui/Popover";
 
 import { cn } from "@/lib/cn";
@@ -133,7 +133,7 @@ export function PickRow({
         <span className="shrink-0 text-xs whitespace-nowrap text-[var(--t3)]">{trailing}</span>
       ) : null}
       {selected ? (
-        <Check size={16} aria-hidden className={cn("shrink-0", leading != null && "mt-0.75")} />
+        <CheckIcon size={16} aria-hidden className={cn("shrink-0", leading != null && "mt-0.75")} />
       ) : null}
     </button>
   );
@@ -178,7 +178,7 @@ export function MoreMenu({
   orientation = "horizontal",
   children,
 }: MoreMenuProps) {
-  const Icon = orientation === "vertical" ? MoreVertical : MoreHorizontal;
+  const Icon = orientation === "vertical" ? MoreVerticalIcon : MoreHorizontalIcon;
   const [isOpen, setIsOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const close = () => setIsOpen(false);
@@ -215,7 +215,7 @@ export function MoreMenu({
           setIsOpen((open) => !open);
         }}
       >
-        <Icon size={16} aria-hidden />
+        <Icon size={size === "xs" ? 16 : 18} aria-hidden />
       </Button>
       <Popover
         isOpen={isOpen}

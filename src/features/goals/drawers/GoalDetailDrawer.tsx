@@ -12,7 +12,7 @@ import DateField from "@/components/ui/DateField";
 import Drawer from "@/components/ui/Drawer";
 import Field from "@/components/ui/Field";
 import GoalMosaic from "@/components/ui/GoalMosaic";
-import { CircleAlert, Copy, Maximize2, Minimize2, Trash2 } from "@/components/ui/icon";
+import { DuplicateIcon, ExpandIcon, Minimize2, TrashIcon, WarningIcon } from "@/components/ui/icon";
 import { MenuItem, MenuSeparator, MoreMenu } from "@/components/ui/Menu";
 import PeriodFields from "@/components/ui/PeriodFields";
 import QuickAddInput from "@/components/ui/QuickAddInput";
@@ -251,7 +251,7 @@ export default function GoalDetailDrawer({ goal, tasks, onClose }: GoalDetailDra
               {(close) => (
                 <>
                   <MenuItem
-                    icon={<Copy />}
+                    icon={<DuplicateIcon />}
                     disabled={isLocked}
                     onSelect={() => {
                       close();
@@ -263,7 +263,7 @@ export default function GoalDetailDrawer({ goal, tasks, onClose }: GoalDetailDra
                   <MenuSeparator />
                   <MenuItem
                     danger
-                    icon={<Trash2 />}
+                    icon={<TrashIcon />}
                     disabled={isLocked}
                     onSelect={() => {
                       close();
@@ -284,7 +284,7 @@ export default function GoalDetailDrawer({ goal, tasks, onClose }: GoalDetailDra
               onClick={() => setIsWide((wide) => !wide)}
               className="max-md:hidden"
             >
-              {isWide ? <Minimize2 size={16} aria-hidden /> : <Maximize2 size={16} aria-hidden />}
+              {isWide ? <Minimize2 size={18} aria-hidden /> : <ExpandIcon size={18} aria-hidden />}
             </Button>
           </>
         }
@@ -366,7 +366,7 @@ export default function GoalDetailDrawer({ goal, tasks, onClose }: GoalDetailDra
               endHelp={
                 stats.lateDays != null ? (
                   <span className="inline-flex items-center gap-1 text-[var(--bad)]">
-                    <CircleAlert size={12} aria-hidden />
+                    <WarningIcon size={12} aria-hidden />
                     {stats.lateDays}일 지났어요
                   </span>
                 ) : null

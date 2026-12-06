@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 
-import { ChevronDown, ChevronRight } from "@/components/ui/icon";
+import { ChevronDownIcon, ForwardIcon } from "@/components/ui/icon";
 import { PickRow } from "@/components/ui/Menu";
 import Popover from "@/components/ui/Popover";
 
@@ -65,9 +65,9 @@ export default function Select<T extends string>({
           {current?.label}
         </span>
         {variant === "field" ? (
-          <ChevronDown size={16} aria-hidden className="shrink-0 text-[var(--t3)]" />
+          <ChevronDownIcon size={16} aria-hidden className="shrink-0 text-[var(--t3)]" />
         ) : (
-          <ChevronRight size={16} aria-hidden className="shrink-0" />
+          <ForwardIcon size={16} aria-hidden className="shrink-0" />
         )}
       </button>
       <Popover

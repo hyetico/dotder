@@ -1,4 +1,4 @@
-import { Info } from "@/components/ui/icon";
+import { InfoIcon } from "@/components/ui/icon";
 import PageTitle from "@/components/ui/PageTitle";
 
 import BrandLogo from "@/features/start/BrandLogo";
@@ -165,7 +165,7 @@ export default function CoverScreen() {
               <CoverActions layout="web" />
             </div>
             <span className="inline-flex items-center gap-1.5 text-xs text-[var(--t3)]">
-              <Info size={14} aria-hidden />
+              <InfoIcon size={14} aria-hidden />
               로그인 없이 이 브라우저에 저장돼요
             </span>
           </div>

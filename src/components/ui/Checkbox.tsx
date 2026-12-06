@@ -1,4 +1,4 @@
-import { Check, Minus } from "@/components/ui/icon";
+import { CheckIcon, MinusIcon } from "@/components/ui/icon";
 
 import { cn } from "@/lib/cn";
 
@@ -110,9 +110,9 @@ export default function Checkbox({
         )}
       >
         {indeterminate ? (
-          <Minus size={12} aria-hidden />
+          <MinusIcon size={12} aria-hidden />
         ) : (
-          <Check
+          <CheckIcon
             size={12}
             aria-hidden
             className={cn(
@@ -144,7 +144,7 @@ function StateBox({ state, size }: { state: "todo" | "doing" | "done"; size: "md
       {state === "doing" ? (
         <span className="absolute inset-y-0 left-0 w-1/2 bg-[var(--state-doing)]" />
       ) : null}
-      {state === "done" ? <Check size={size === "sm" ? 10 : 12} aria-hidden /> : null}
+      {state === "done" ? <CheckIcon size={12} aria-hidden /> : null}
     </span>
   );
 }

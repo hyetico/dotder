@@ -1,4 +1,4 @@
-import { Calendar, Target } from "@/components/ui/icon";
+import { CalendarIcon, GoalIcon } from "@/components/ui/icon";
 
 import { canShowDueMark } from "@/features/projects/detail/projectOverviewModel";
 
@@ -113,13 +113,13 @@ export default function ProjectProgressCard({
             </LegendItem>
             <span aria-hidden className="h-3.5 w-px bg-[var(--border)]" />
             <LegendItem
-              swatch={<Target size={12} aria-hidden className="text-[var(--t3)]" />}
+              swatch={<GoalIcon size={12} aria-hidden className="text-[var(--t3)]" />}
               label="목표"
             >
               {project.completedGoals} / {project.totalGoals}
             </LegendItem>
             <LegendItem
-              swatch={<Calendar size={12} aria-hidden className="text-[var(--t3)]" />}
+              swatch={<CalendarIcon size={12} aria-hidden className="text-[var(--t3)]" />}
               label="마감"
             >
               {lateDays != null ? (

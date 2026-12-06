@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 
 import { useQuery } from "@tanstack/react-query";
 
-import { ChevronDown } from "@/components/ui/icon";
+import { ChevronDownIcon } from "@/components/ui/icon";
 import { MenuSeparator, PickRow } from "@/components/ui/Menu";
 import Popover from "@/components/ui/Popover";
 
@@ -82,7 +82,7 @@ export default function ProjectPicker({
         ) : (
           <span className="min-w-0 flex-1 truncate text-[var(--t3)]">프로젝트 없음</span>
         )}
-        <ChevronDown size={16} aria-hidden className="shrink-0 text-[var(--t3)]" />
+        <ChevronDownIcon size={16} aria-hidden className="shrink-0 text-[var(--t3)]" />
       </button>
       <Popover
         isOpen={isOpen}

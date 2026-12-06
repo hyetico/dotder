@@ -9,7 +9,7 @@ import { HeaderActions } from "@/components/shell/HeaderActions";
 import { usePageMeta } from "@/components/shell/PageMeta";
 import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
-import { Archive, CheckCircle2, Folder, Plus, Search } from "@/components/ui/icon";
+import { ArchiveIcon, DoneIcon, PlusIcon, ProjectIcon, SearchIcon } from "@/components/ui/icon";
 import PageTitle from "@/components/ui/PageTitle";
 import Tabs from "@/components/ui/Tabs";
 
@@ -137,7 +137,7 @@ export default function ProjectListScreen({ scope }: { scope: ProjectListScope }
       <div className="mx-auto w-full max-w-320 px-4 pt-6 pb-8 md:px-6 md:pt-8 lg:px-10 lg:pt-10 lg:pb-16">
         <HeaderActions>
           <Button href={getNewProjectPath()} variant="primary" size="sm" className="max-lg:hidden">
-            <Plus size={16} aria-hidden />
+            <PlusIcon size={16} aria-hidden />
             추가
           </Button>
           <Button
@@ -148,7 +148,7 @@ export default function ProjectListScreen({ scope }: { scope: ProjectListScope }
             aria-label="새로 만들기"
             className="lg:hidden"
           >
-            <Plus size={18} aria-hidden />
+            <PlusIcon size={18} aria-hidden />
           </Button>
         </HeaderActions>
 
@@ -158,7 +158,7 @@ export default function ProjectListScreen({ scope }: { scope: ProjectListScope }
           aside={
             archived.length > 0 ? (
               <Button variant="ghost" size="sm" onClick={() => setIsArchiveOpen(true)}>
-                <Archive size={16} aria-hidden />
+                <ArchiveIcon size={16} aria-hidden />
                 보관함 {archived.length}
               </Button>
             ) : undefined
@@ -196,11 +196,11 @@ export default function ProjectListScreen({ scope }: { scope: ProjectListScope }
               />
               {!isLoading && projects.length === 0 ? (
                 <EmptyState
-                  icon={<Folder size={24} />}
+                  icon={<ProjectIcon size={48} />}
                   title="아직 프로젝트가 없어요"
                   actions={
                     <Button href={getNewProjectPath()} variant="primary">
-                      <Plus size={16} aria-hidden />
+                      <PlusIcon size={16} aria-hidden />
                       프로젝트 추가
                     </Button>
                   }
@@ -208,13 +208,13 @@ export default function ProjectListScreen({ scope }: { scope: ProjectListScope }
               ) : !isLoading && visible.length === 0 && query.status === "DELAYED" ? (
                 // 「지연」 칸이 비었을 때 (보드 ST-W-00)
                 <EmptyState
-                  icon={<CheckCircle2 size={24} />}
+                  icon={<DoneIcon size={48} />}
                   title="지연된 프로젝트가 없어요"
                   text="마감일이 지난 프로젝트가 생기면 여기에 모여요"
                 />
               ) : !isLoading && visible.length === 0 ? (
                 <EmptyState
-                  icon={<Search size={24} />}
+                  icon={<SearchIcon size={48} />}
                   title="조건에 맞는 프로젝트가 없어요"
                   text="필터를 바꾸거나 새 프로젝트를 추가해 보세요."
                 />

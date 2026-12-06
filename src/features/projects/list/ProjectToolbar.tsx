@@ -10,7 +10,7 @@ import {
   ViewSwitchRow,
   type FilterCategory,
 } from "@/components/ui/FilterPanel";
-import { Calendar, Palette, Tag } from "@/components/ui/icon";
+import { CalendarIcon, ColorIcon, Tag } from "@/components/ui/icon";
 import {
   AppliedFilters,
   FilterButton,
@@ -95,7 +95,7 @@ export default function ProjectToolbar({
     {
       key: "due",
       label: "마감",
-      icon: <Calendar size={16} aria-hidden />,
+      icon: <CalendarIcon size={16} aria-hidden />,
       // 마감 값은 지금 있는 「마감 지남」 하나 (나머지 값은 정할 것)
       options: [{ value: "late", label: "마감 지남", count: counts.late }],
       selected: query.lateOnly ? ["late"] : [],
@@ -104,7 +104,7 @@ export default function ProjectToolbar({
     {
       key: "color",
       label: "색",
-      icon: <Palette size={16} aria-hidden />,
+      icon: <ColorIcon size={16} aria-hidden />,
       options: PROJECT_COLOR_KEYS.filter((key) =>
         projects.some((project) => project.color === key),
       ).map((key) => ({

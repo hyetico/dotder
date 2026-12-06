@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { Crown, Plus } from "@/components/ui/icon";
+import { PlusIcon, CrownFilledIcon } from "@/components/ui/icon";
 
 import { cn } from "@/lib/cn";
 import { projectColorVar, type ProjectColorKey } from "@/lib/projectPalette";
@@ -103,7 +103,7 @@ export default function FolderCard({
         </svg>
         {isMain ? (
           <span className="absolute top-1.75 left-4 inline-flex items-center gap-1 text-xs font-medium whitespace-nowrap text-[var(--folder-ink)]">
-            <Crown size={12} className="fill-current" />
+            <CrownFilledIcon size={12} />
             메인 프로젝트
           </span>
         ) : null}
@@ -167,7 +167,7 @@ export function FolderAddCard({
           ref={iconRef}
           className="inline-flex size-10 items-center justify-center rounded-full bg-[var(--folder-add-icon-bg)] text-[var(--t2)]"
         >
-          <Plus size={20} aria-hidden />
+          <PlusIcon size={20} aria-hidden />
         </span>
         <strong
           className={cn(

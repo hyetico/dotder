@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
-import { Archive } from "@/components/ui/icon";
+import { ArchiveIcon } from "@/components/ui/icon";
 import Modal from "@/components/ui/Modal";
 import ProjectMarker from "@/components/ui/ProjectMarker";
 
@@ -48,7 +48,7 @@ export default function ArchiveModal({
       {projects.length === 0 ? (
         <EmptyState
           className="my-2"
-          icon={<Archive size={24} />}
+          icon={<ArchiveIcon size={48} />}
           title="보관한 프로젝트가 없어요"
           text="⋮ 메뉴의 ‘보관’으로 목록에서 숨길 수 있어요."
         />

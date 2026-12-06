@@ -3,7 +3,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import EmptyState from "@/components/ui/EmptyState";
-import { Inbox } from "@/components/ui/icon";
+import { MemoIcon } from "@/components/ui/icon";
 import { useToast } from "@/components/ui/Toast";
 
 import { QUICK_ADD_PLACEHOLDER, TOAST_TEXT } from "@/content/ui";
@@ -59,7 +59,7 @@ export default function ProjectMemosTab({ project, memos }: ProjectMemosTabProps
         onSave={(title) => create.mutateAsync(title).catch(() => toast(TOAST_TEXT.saveFailed))}
       />
       {memos.length === 0 ? (
-        <EmptyState icon={<Inbox size={24} />} title="아직 메모가 없어요" />
+        <EmptyState icon={<MemoIcon size={48} />} title="아직 메모가 없어요" />
       ) : (
         <ul className="grid grid-cols-1 gap-3 lg:grid-cols-4 lg:gap-5">
           {memos.map((memo) => (

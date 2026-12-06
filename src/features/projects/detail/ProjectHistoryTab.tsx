@@ -5,13 +5,13 @@ import { useState } from "react";
 import EmptyState from "@/components/ui/EmptyState";
 import {
   CalendarSync,
-  Check,
-  Folder,
-  History,
-  Pencil,
-  Target,
-  Trash2,
-  ListTodo,
+  CheckIcon,
+  EditIcon,
+  GoalIcon,
+  HistoryIcon as HistoryGlyph,
+  ProjectIcon,
+  TaskIcon,
+  TrashIcon,
 } from "@/components/ui/icon";
 import Segmented from "@/components/ui/Segmented";
 
@@ -52,17 +52,17 @@ export function HistoryIcon({ entry }: { entry: ProjectHistoryEntry }) {
     entry.kind === "deadline" || entry.kind === "start" ? (
       <CalendarSync size={16} aria-hidden />
     ) : entry.kind === "status" ? (
-      <Pencil size={16} aria-hidden />
+      <EditIcon size={16} aria-hidden />
     ) : entry.kind === "done" ? (
-      <Check size={16} aria-hidden />
+      <CheckIcon size={16} aria-hidden />
     ) : entry.kind === "delete" ? (
-      <Trash2 size={16} aria-hidden />
+      <TrashIcon size={16} aria-hidden />
     ) : entry.kind === "create" ? (
-      <Folder size={16} aria-hidden />
+      <ProjectIcon size={16} aria-hidden />
     ) : entry.target === "goal" ? (
-      <Target size={16} aria-hidden />
+      <GoalIcon size={16} aria-hidden />
     ) : (
-      <ListTodo size={16} aria-hidden />
+      <TaskIcon size={16} aria-hidden />
     );
   return (
     <span
@@ -165,10 +165,10 @@ function CompactHistory({ entries }: { entries: ProjectHistoryEntry[] }) {
         />
       </div>
       {isEmpty ? (
-        <EmptyState icon={<History size={24} />} title="아직 기록이 없어요" />
+        <EmptyState icon={<HistoryGlyph size={48} />} title="아직 기록이 없어요" />
       ) : visible.length === 0 ? (
         <EmptyState
-          icon={<History size={24} />}
+          icon={<HistoryGlyph size={48} />}
           title="이 종류의 기록이 없어요"
           text="다른 종류를 선택해 보세요."
         />
@@ -231,10 +231,10 @@ function WideHistory({ entries }: { entries: ProjectHistoryEntry[] }) {
         />
       </div>
       {isEmpty ? (
-        <EmptyState icon={<History size={24} />} title="아직 기록이 없어요" />
+        <EmptyState icon={<HistoryGlyph size={48} />} title="아직 기록이 없어요" />
       ) : visible.length === 0 ? (
         <EmptyState
-          icon={<History size={24} />}
+          icon={<HistoryGlyph size={48} />}
           title="이 종류의 기록이 없어요"
           text="다른 종류를 선택해 보세요."
         />

@@ -6,7 +6,7 @@ import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
 import GoalMosaic from "@/components/ui/GoalMosaic";
-import { ChevronDown, ChevronRight, Flag } from "@/components/ui/icon";
+import { ChevronDownIcon, DeadlineChangedIcon, ForwardIcon } from "@/components/ui/icon";
 import Segmented from "@/components/ui/Segmented";
 
 import GoalDetailDrawer from "@/features/goals/drawers/GoalDetailDrawer";
@@ -335,7 +335,7 @@ export default function ProjectScheduleCard({
           ) : null}
           <span className="inline-flex items-center gap-1.5">
             <i className="inline-flex size-3.5 items-center justify-center rounded-full bg-[var(--text)] text-[var(--surface)]">
-              <Flag size={8} aria-hidden />
+              <DeadlineChangedIcon size={12} aria-hidden />
             </i>
             마감 변경 (눌러서 보기)
           </span>
@@ -457,9 +457,9 @@ export default function ProjectScheduleCard({
                             className="kit-focus relative z-10 inline-flex size-3.5 shrink-0 cursor-pointer items-center justify-center text-[var(--t3)]"
                           >
                             {isFolded ? (
-                              <ChevronRight size={14} aria-hidden />
+                              <ForwardIcon size={14} aria-hidden />
                             ) : (
-                              <ChevronDown size={14} aria-hidden />
+                              <ChevronDownIcon size={14} aria-hidden />
                             )}
                           </button>
                         ) : (
@@ -554,9 +554,9 @@ export default function ProjectScheduleCard({
                   className="kit-focus mt-2 flex h-9 w-full cursor-pointer items-center gap-2 border-t border-[var(--divider)] text-sm"
                 >
                   {folded.done ? (
-                    <ChevronRight size={14} aria-hidden />
+                    <ForwardIcon size={14} aria-hidden />
                   ) : (
-                    <ChevronDown size={14} aria-hidden />
+                    <ChevronDownIcon size={14} aria-hidden />
                   )}
                   {doneMosaic}
                   완료 <span className="text-[var(--t3)]">{doneGoals.length}</span>
@@ -619,7 +619,7 @@ export default function ProjectScheduleCard({
           aside={
             deadlineChanges.length ? (
               <Button variant="ghost" size="xs" href={historyHref}>
-                <Flag size={12} aria-hidden />
+                <DeadlineChangedIcon size={12} aria-hidden />
                 마감 변경 {deadlineChanges.length}
               </Button>
             ) : null
@@ -744,7 +744,7 @@ function DeadlineFlag({ change, left }: { change: ProjectDeadlineChange; left: n
         onBlur={() => setIsOpen(false)}
         className="kit-focus inline-flex size-3.5 cursor-pointer items-center justify-center rounded-full bg-[var(--text)] text-[var(--surface)]"
       >
-        <Flag size={8} aria-hidden />
+        <DeadlineChangedIcon size={12} aria-hidden />
       </button>
       <span
         role="tooltip"
@@ -787,7 +787,7 @@ function CompactItem({
       <span className="flex items-center gap-2">
         <span className="min-w-0 flex-1">{title}</span>
         <b className="text-sm">{percent}%</b>
-        {onOpen ? <ChevronRight size={14} aria-hidden className="text-[var(--t3)]" /> : null}
+        {onOpen ? <ForwardIcon size={14} aria-hidden className="text-[var(--t3)]" /> : null}
       </span>
       <span className="block h-2 overflow-hidden rounded-full bg-[var(--track)]">
         <i

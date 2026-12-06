@@ -4,7 +4,7 @@ import { useMemo, useRef, useState, type ReactNode } from "react";
 
 import Button from "@/components/ui/Button";
 import { PickChip } from "@/components/ui/Chip";
-import { Calendar, ChevronLeft, ChevronRight, Link } from "@/components/ui/icon";
+import { BackIcon, CalendarIcon, ForwardIcon, Link } from "@/components/ui/icon";
 import Popover from "@/components/ui/Popover";
 
 import { cn } from "@/lib/cn";
@@ -97,7 +97,7 @@ export default function DateField({
         <PickChip
           ref={buttonRef}
           label={label}
-          icon={<Calendar size={14} aria-hidden />}
+          icon={<CalendarIcon size={14} aria-hidden />}
           valueLabel={
             value && selected
               ? `${value.slice(5, 7)}.${value.slice(8, 10)} (${WEEKDAYS[selected.getDay()]})`
@@ -134,7 +134,7 @@ export default function DateField({
           {linked ? (
             <Link size={14} aria-hidden className="shrink-0 text-[var(--t3)]" />
           ) : (
-            <Calendar size={16} aria-hidden className="shrink-0 text-[var(--t3)]" />
+            <CalendarIcon size={16} aria-hidden className="shrink-0 text-[var(--t3)]" />
           )}
           <span
             className={cn(
@@ -174,7 +174,7 @@ export default function DateField({
                 aria-label="이전 달"
                 onClick={() => moveMonth(-1)}
               >
-                <ChevronLeft size={16} aria-hidden />
+                <BackIcon size={16} aria-hidden />
               </Button>
               <Button
                 variant="ghost"
@@ -183,7 +183,7 @@ export default function DateField({
                 aria-label="다음 달"
                 onClick={() => moveMonth(1)}
               >
-                <ChevronRight size={16} aria-hidden />
+                <ForwardIcon size={16} aria-hidden />
               </Button>
             </span>
           </div>

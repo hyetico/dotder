@@ -19,7 +19,7 @@ import {
   ViewSwitchRow,
   type FilterCategory,
 } from "@/components/ui/FilterPanel";
-import { Calendar, Folder, Plus, Tag, Target } from "@/components/ui/icon";
+import { CalendarIcon, GoalIcon, PlusIcon, ProjectIcon, Tag } from "@/components/ui/icon";
 import {
   AppliedFilters,
   FilterButton,
@@ -247,7 +247,7 @@ function GoalsBody({ scope }: { scope: GoalsScope }) {
     {
       key: "project",
       label: "프로젝트",
-      icon: <Folder size={16} aria-hidden />,
+      icon: <ProjectIcon size={16} aria-hidden />,
       options: projects.map((project) => ({
         value: String(project.id),
         label: project.name,
@@ -278,7 +278,7 @@ function GoalsBody({ scope }: { scope: GoalsScope }) {
     {
       key: "due",
       label: "마감",
-      icon: <Calendar size={16} aria-hidden />,
+      icon: <CalendarIcon size={16} aria-hidden />,
       // 마감 값은 지금 있는 「마감 지남」 하나 (나머지 값은 정할 것)
       options: [{ value: "late", label: "마감 지남", count: lateCount }],
       selected: lateOnly ? ["late"] : [],
@@ -315,7 +315,7 @@ function GoalsBody({ scope }: { scope: GoalsScope }) {
     return (
       <div className="mx-auto flex w-full max-w-320 flex-col gap-3 px-4 pt-6 pb-8 md:px-6 md:pt-8 lg:gap-6 lg:px-10 lg:pt-10 lg:pb-16">
         <EmptyState
-          icon={<Target size={24} />}
+          icon={<GoalIcon size={48} />}
           title="목표를 찾을 수 없어요"
           text="지워졌거나 주소가 바뀌었을 수 있어요."
           actions={
@@ -337,7 +337,7 @@ function GoalsBody({ scope }: { scope: GoalsScope }) {
           className="max-lg:hidden"
           onClick={() => setIsAddOpen(true)}
         >
-          <Plus size={16} aria-hidden />
+          <PlusIcon size={16} aria-hidden />
           추가
         </Button>
         <Button
@@ -348,7 +348,7 @@ function GoalsBody({ scope }: { scope: GoalsScope }) {
           className="lg:hidden"
           onClick={() => setIsAddOpen(true)}
         >
-          <Plus size={18} aria-hidden />
+          <PlusIcon size={18} aria-hidden />
         </Button>
       </HeaderActions>
 
@@ -391,18 +391,18 @@ function GoalsBody({ scope }: { scope: GoalsScope }) {
 
       {isLoading ? null : hasNoProjects ? (
         <EmptyState
-          icon={<Target size={24} />}
+          icon={<GoalIcon size={48} />}
           title="먼저 프로젝트를 추가해 주세요"
           actions={
             <Button href={getNewProjectPath()} variant="primary">
-              <Plus size={16} aria-hidden />
+              <PlusIcon size={16} aria-hidden />
               프로젝트 추가
             </Button>
           }
         />
       ) : visible.length === 0 ? (
         <EmptyState
-          icon={<Target size={24} />}
+          icon={<GoalIcon size={48} />}
           title={scoped.length ? "조건에 맞는 목표가 없어요" : "아직 목표가 없어요"}
           // 데이터 없음은 제목만 (Guide 14 · CHANGES-1201 M-26)
           text={scoped.length ? "필터를 바꿔 보세요." : undefined}
@@ -411,7 +411,7 @@ function GoalsBody({ scope }: { scope: GoalsScope }) {
               <Button onClick={resetFilters}>필터 초기화</Button>
             ) : (
               <Button variant="primary" onClick={() => setIsAddOpen(true)}>
-                <Plus size={16} aria-hidden />
+                <PlusIcon size={16} aria-hidden />
                 목표 추가
               </Button>
             )

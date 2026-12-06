@@ -11,13 +11,13 @@ import DateField from "@/components/ui/DateField";
 import Drawer from "@/components/ui/Drawer";
 import Field from "@/components/ui/Field";
 import {
-  ChevronDown,
-  CircleAlert,
-  Copy,
+  ChevronDownIcon,
+  DuplicateIcon,
+  ExpandIcon,
   Lock,
-  Maximize2,
   Minimize2,
-  Trash2,
+  TrashIcon,
+  WarningIcon,
 } from "@/components/ui/icon";
 import { MenuItem, MenuSeparator, MoreMenu, PickRow } from "@/components/ui/Menu";
 import PeriodFields from "@/components/ui/PeriodFields";
@@ -200,7 +200,7 @@ export default function TaskDetailDrawer({
                 {(close) => (
                   <>
                     <MenuItem
-                      icon={<Copy />}
+                      icon={<DuplicateIcon />}
                       disabled={isLocked}
                       onSelect={() => {
                         close();
@@ -212,7 +212,7 @@ export default function TaskDetailDrawer({
                     <MenuSeparator />
                     <MenuItem
                       danger
-                      icon={<Trash2 />}
+                      icon={<TrashIcon />}
                       disabled={isLocked}
                       onSelect={() => {
                         close();
@@ -233,7 +233,11 @@ export default function TaskDetailDrawer({
                 onClick={() => setIsWide((wide) => !wide)}
                 className="max-md:hidden"
               >
-                {isWide ? <Minimize2 size={16} aria-hidden /> : <Maximize2 size={16} aria-hidden />}
+                {isWide ? (
+                  <Minimize2 size={18} aria-hidden />
+                ) : (
+                  <ExpandIcon size={18} aria-hidden />
+                )}
               </Button>
             </>
           ) : null
@@ -325,7 +329,7 @@ export default function TaskDetailDrawer({
               endHelp={
                 late != null ? (
                   <span className="inline-flex items-center gap-1 text-[var(--bad)]">
-                    <CircleAlert size={12} aria-hidden />
+                    <WarningIcon size={12} aria-hidden />
                     {late}일 지났어요
                   </span>
                 ) : null
@@ -345,7 +349,7 @@ export default function TaskDetailDrawer({
                   <span className={cn("size-2 rounded-full", TASK_PRIORITY_DOT[draft.priority])} />
                 </span>
                 <span className="flex-1">{TASK_PRIORITY_LABEL[draft.priority]}</span>
-                <ChevronDown size={16} aria-hidden className="shrink-0 text-[var(--t3)]" />
+                <ChevronDownIcon size={16} aria-hidden className="shrink-0 text-[var(--t3)]" />
               </button>
               <Popover
                 isOpen={isPriorityOpen}

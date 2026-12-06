@@ -13,19 +13,20 @@ import Button from "@/components/ui/Button";
 import { DeleteConfirmDialog } from "@/components/ui/ConfirmDialog";
 import EmptyState from "@/components/ui/EmptyState";
 import {
-  Calendar,
-  CircleAlert,
+  CalendarIcon,
   CirclePause,
-  Crown,
-  Folder,
-  History,
-  Inbox,
-  LayoutGrid,
+  CrownIcon,
+  EditIcon,
+  GoalIcon,
+  HistoryIcon,
   Lock,
-  ListChecks,
-  Pencil,
-  Star,
-  Target,
+  MemoIcon,
+  OverviewIcon,
+  ProjectIcon,
+  StarFilledIcon,
+  StarIcon,
+  TaskIcon,
+  WarningIcon,
 } from "@/components/ui/icon";
 import NoticeBand from "@/components/ui/NoticeBand";
 import PageTitle from "@/components/ui/PageTitle";
@@ -143,7 +144,7 @@ function DetailBody({ projectId }: { projectId: number }) {
     return (
       <div className={listPageClassName}>
         <EmptyState
-          icon={<Folder size={24} />}
+          icon={<ProjectIcon size={48} />}
           title="프로젝트를 찾을 수 없어요"
           text="지워졌거나 주소가 바뀌었을 수 있어요."
           actions={
@@ -169,7 +170,7 @@ function DetailBody({ projectId }: { projectId: number }) {
         className="inline-flex shrink-0"
         style={{ color: projectColorVar(project.color) }}
       >
-        <Crown size={14} aria-hidden />
+        <CrownIcon size={14} aria-hidden />
       </span>
       <Badge>메인 프로젝트</Badge>
     </>
@@ -189,11 +190,11 @@ function DetailBody({ projectId }: { projectId: number }) {
     memos: memos.filter((memo) => memo.projectId === project.id).length,
   };
   const tabs = [
-    { key: "overview", label: "개요", icon: <LayoutGrid /> },
-    { key: "goals", label: "목표", icon: <Target /> },
-    { key: "tasks", label: "태스크", icon: <ListChecks /> },
-    { key: "memos", label: "메모", icon: <Inbox /> },
-    { key: "history", label: "기록", icon: <History /> },
+    { key: "overview", label: "개요", icon: <OverviewIcon /> },
+    { key: "goals", label: "목표", icon: <GoalIcon /> },
+    { key: "tasks", label: "태스크", icon: <TaskIcon /> },
+    { key: "memos", label: "메모", icon: <MemoIcon /> },
+    { key: "history", label: "기록", icon: <HistoryIcon /> },
   ].map((item) => ({
     ...item,
     href: tabHref(item.key as ProjectDetailTab),
@@ -219,12 +220,11 @@ function DetailBody({ projectId }: { projectId: number }) {
     void actions.remove(project);
     router.replace("/projects");
   };
-  const starIcon = (
-    <Star
-      size={16}
-      aria-hidden
-      className={cn(isFavorite && "fill-[var(--star)] text-[var(--star)]")}
-    />
+  // 꺼짐 = 선 · 켜짐 = 채움 (CMP-Icon)
+  const starIcon = isFavorite ? (
+    <StarFilledIcon size={18} aria-hidden className="text-[var(--star)]" />
+  ) : (
+    <StarIcon size={18} aria-hidden />
   );
 
   return (
@@ -253,7 +253,7 @@ function DetailBody({ projectId }: { projectId: number }) {
               lockedTip={getProjectEditLockTip(project)}
               onClick={() => setIsEditOpen(true)}
             >
-              <Pencil size={16} aria-hidden />
+              <EditIcon size={16} aria-hidden />
               수정
             </Button>
           )}
@@ -293,7 +293,7 @@ function DetailBody({ projectId }: { projectId: number }) {
         <div className="flex flex-wrap items-center gap-4 text-xs text-[var(--t3)]">
           {project.startDate || project.endDate ? (
             <span className="inline-flex items-center gap-1.5">
-              <Calendar size={14} aria-hidden />
+              <CalendarIcon size={14} aria-hidden />
               {formatDate(project.startDate)} ~ {formatDate(project.endDate)}
             </span>
           ) : null}
@@ -361,7 +361,7 @@ function DetailBody({ projectId }: { projectId: number }) {
       ) : lateDays != null ? (
         <NoticeBand
           tone="bad"
-          icon={<CircleAlert size={18} />}
+          icon={<WarningIcon size={18} />}
           title={`마감일이 ${lateDays}일 지났어요.`}
           action={
             <Button size="sm" onClick={() => setIsDeadlineOpen(true)}>

@@ -11,13 +11,13 @@ import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import Drawer from "@/components/ui/Drawer";
 import Field from "@/components/ui/Field";
 import {
-  ChevronRight,
-  ListChecks,
-  Maximize2,
+  ExpandIcon,
+  ForwardIcon,
+  GoalIcon,
   Minimize2,
-  Plus,
-  Target,
-  Trash2,
+  PlusIcon,
+  TaskIcon,
+  TrashIcon,
 } from "@/components/ui/icon";
 import { MenuItem, MoreMenu } from "@/components/ui/Menu";
 import { TextArea } from "@/components/ui/TextInput";
@@ -135,7 +135,7 @@ export default function MemoDetailDrawer({
               {(close) => (
                 <MenuItem
                   danger
-                  icon={<Trash2 />}
+                  icon={<TrashIcon />}
                   onSelect={() => {
                     close();
                     onRequestDelete();
@@ -154,7 +154,7 @@ export default function MemoDetailDrawer({
               onClick={() => setIsWide((wide) => !wide)}
               className="max-md:hidden"
             >
-              {isWide ? <Minimize2 size={16} aria-hidden /> : <Maximize2 size={16} aria-hidden />}
+              {isWide ? <Minimize2 size={18} aria-hidden /> : <ExpandIcon size={18} aria-hidden />}
             </Button>
           </>
         }
@@ -197,7 +197,7 @@ export default function MemoDetailDrawer({
                 lockedTip={addLockTip}
                 onClick={() => void addTask()}
               >
-                <Plus size={16} aria-hidden />
+                <PlusIcon size={16} aria-hidden />
                 태스크 추가
               </Button>
             </div>
@@ -210,7 +210,7 @@ export default function MemoDetailDrawer({
                       className={rowClassName}
                       onClick={() => router.push(`/tasks?task=${task.id}`)}
                     >
-                      <ListChecks size={16} aria-hidden className="shrink-0 text-[var(--t3)]" />
+                      <TaskIcon size={16} aria-hidden className="shrink-0 text-[var(--t3)]" />
                       <span className="min-w-0 flex-1 truncate">{task.title}</span>
                       <span className="inline-flex shrink-0 items-center gap-1.5 text-xs text-[var(--t3)]">
                         <span
@@ -222,7 +222,7 @@ export default function MemoDetailDrawer({
                         />
                         {TASK_STATUS_LABEL[task.status]}
                       </span>
-                      <ChevronRight size={16} aria-hidden className="shrink-0 text-[var(--t3)]" />
+                      <ForwardIcon size={16} aria-hidden className="shrink-0 text-[var(--t3)]" />
                     </button>
                   </li>
                 ))}
@@ -246,7 +246,7 @@ export default function MemoDetailDrawer({
                 lockedTip={addLockTip}
                 onClick={() => void addGoal()}
               >
-                <Plus size={16} aria-hidden />
+                <PlusIcon size={16} aria-hidden />
                 목표 추가
               </Button>
             </div>
@@ -259,7 +259,7 @@ export default function MemoDetailDrawer({
                       className={rowClassName}
                       onClick={() => router.push(`/goals?goal=${goal.id}`)}
                     >
-                      <Target size={16} aria-hidden className="shrink-0 text-[var(--t3)]" />
+                      <GoalIcon size={16} aria-hidden className="shrink-0 text-[var(--t3)]" />
                       <span className="min-w-0 flex-1 truncate">{goal.title}</span>
                       <span className="inline-flex shrink-0 items-center gap-1.5 text-xs text-[var(--t3)]">
                         <span
@@ -271,7 +271,7 @@ export default function MemoDetailDrawer({
                         />
                         {GOAL_STATUS_BADGE[goal.status].label}
                       </span>
-                      <ChevronRight size={16} aria-hidden className="shrink-0 text-[var(--t3)]" />
+                      <ForwardIcon size={16} aria-hidden className="shrink-0 text-[var(--t3)]" />
                     </button>
                   </li>
                 ))}

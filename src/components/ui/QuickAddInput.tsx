@@ -2,7 +2,7 @@
 
 import { useState, type Ref } from "react";
 
-import { Plus } from "@/components/ui/icon";
+import { PlusIcon } from "@/components/ui/icon";
 import Kbd from "@/components/ui/Kbd";
 
 import { cn } from "@/lib/cn";
@@ -69,7 +69,7 @@ export default function QuickAddInput({
         className,
       )}
     >
-      <Plus size={16} aria-hidden className="shrink-0 text-[var(--t3)]" />
+      <PlusIcon size={16} aria-hidden className="shrink-0 text-[var(--t3)]" />
       <input
         ref={inputRef}
         value={value}

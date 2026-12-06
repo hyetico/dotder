@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 
-import { ChevronDown, Target } from "@/components/ui/icon";
+import { ChevronDownIcon, GoalIcon } from "@/components/ui/icon";
 import { MenuHeader, MenuSeparator, PickRow } from "@/components/ui/Menu";
 import Popover from "@/components/ui/Popover";
 import SearchField from "@/components/ui/SearchField";
@@ -81,13 +81,13 @@ export default function GoalPicker({
         )}
       >
         {/* 앞자리 16: 목표는 과녁 아이콘 (CHANGES-1201 M-9 · Components Select 앞자리) */}
-        <Target size={16} aria-hidden className="shrink-0 text-[var(--t3)]" />
+        <GoalIcon size={16} aria-hidden className="shrink-0 text-[var(--t3)]" />
         <span
           className={cn("min-w-0 truncate", isField && "flex-1", !current && "text-[var(--t3)]")}
         >
           {current?.title ?? emptyLabel}
         </span>
-        <ChevronDown size={16} aria-hidden className="shrink-0 text-[var(--t3)]" />
+        <ChevronDownIcon size={16} aria-hidden className="shrink-0 text-[var(--t3)]" />
       </button>
       <Popover
         isOpen={isOpen}

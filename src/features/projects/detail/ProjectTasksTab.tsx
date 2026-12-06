@@ -15,13 +15,13 @@ import {
   type FilterCategory,
 } from "@/components/ui/FilterPanel";
 import {
-  Calendar,
-  ChartNoAxesColumnIncreasing,
-  ChevronLeft,
-  ChevronRight,
-  ListChecks,
-  Plus,
-  Target,
+  BackIcon,
+  CalendarIcon,
+  ForwardIcon,
+  GoalIcon,
+  PlusIcon,
+  PriorityIcon,
+  TaskIcon,
 } from "@/components/ui/icon";
 import {
   AppliedFilters,
@@ -146,7 +146,7 @@ export default function ProjectTasksTab({ project, goals, tasks, today }: Projec
     {
       key: "goal",
       label: "목표",
-      icon: <Target size={16} aria-hidden />,
+      icon: <GoalIcon size={16} aria-hidden />,
       options: goals.map((goal) => ({
         value: String(goal.id),
         label: goal.title,
@@ -158,7 +158,7 @@ export default function ProjectTasksTab({ project, goals, tasks, today }: Projec
     {
       key: "priority",
       label: "우선순위",
-      icon: <ChartNoAxesColumnIncreasing size={16} aria-hidden />,
+      icon: <PriorityIcon size={16} aria-hidden />,
       options: TASK_PRIORITY_ORDER.map((priority) => ({
         value: priority,
         label: TASK_PRIORITY_LABEL[priority],
@@ -170,7 +170,7 @@ export default function ProjectTasksTab({ project, goals, tasks, today }: Projec
     {
       key: "due",
       label: "마감",
-      icon: <Calendar size={16} aria-hidden />,
+      icon: <CalendarIcon size={16} aria-hidden />,
       options: DUE_FILTERS.map((bucket) => ({
         value: bucket.key,
         label: bucket.label,
@@ -283,7 +283,7 @@ export default function ProjectTasksTab({ project, goals, tasks, today }: Projec
             aria-label="이전 달"
             onClick={() => setMonth(shiftMonth(month, -1))}
           >
-            <ChevronLeft size={16} aria-hidden />
+            <BackIcon size={18} aria-hidden />
           </Button>
           <Button
             variant="ghost"
@@ -292,7 +292,7 @@ export default function ProjectTasksTab({ project, goals, tasks, today }: Projec
             aria-label="다음 달"
             onClick={() => setMonth(shiftMonth(month, 1))}
           >
-            <ChevronRight size={16} aria-hidden />
+            <ForwardIcon size={18} aria-hidden />
           </Button>
           <Button size="xs" onClick={() => setMonth(today.slice(0, 7))}>
             오늘
@@ -320,7 +320,7 @@ export default function ProjectTasksTab({ project, goals, tasks, today }: Projec
         lockedTip={addLockTip}
         onClick={() => setAddPreset({})}
       >
-        <Plus size={16} aria-hidden />
+        <PlusIcon size={16} aria-hidden />
         추가
       </Button>
     </div>
@@ -338,11 +338,11 @@ export default function ProjectTasksTab({ project, goals, tasks, today }: Projec
         {isEmpty && isCompact ? (
           // 태블릿 · 모바일 태스크 0개: 빈 상태 + [태스크 추가] (웹은 보드 세 칸 0개 그대로 · Guide 14 · 보드 PR-LT/LM-050)
           <EmptyState
-            icon={<ListChecks size={24} />}
+            icon={<TaskIcon size={48} />}
             title="아직 태스크가 없어요"
             actions={
               <Button variant="primary" lockedTip={addLockTip} onClick={() => setAddPreset({})}>
-                <Plus size={16} aria-hidden />
+                <PlusIcon size={16} aria-hidden />
                 태스크 추가
               </Button>
             }

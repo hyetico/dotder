@@ -12,7 +12,14 @@ import ConfirmDialog, {
 import DateField from "@/components/ui/DateField";
 import Drawer from "@/components/ui/Drawer";
 import Field from "@/components/ui/Field";
-import { CircleAlert, Copy, Crown, Maximize2, Minimize2, Trash2 } from "@/components/ui/icon";
+import {
+  DuplicateIcon,
+  ExpandIcon,
+  Minimize2,
+  TrashIcon,
+  WarningIcon,
+  CrownFilledIcon,
+} from "@/components/ui/icon";
 import { MenuItem, MenuSeparator, MoreMenu } from "@/components/ui/Menu";
 import PeriodFields from "@/components/ui/PeriodFields";
 import Segmented from "@/components/ui/Segmented";
@@ -248,7 +255,7 @@ export default function ProjectEditDrawer({
               {(close) => (
                 <>
                   <MenuItem
-                    icon={<Copy />}
+                    icon={<DuplicateIcon />}
                     onSelect={() => {
                       close();
                       void actions.duplicate(project);
@@ -259,7 +266,7 @@ export default function ProjectEditDrawer({
                   <MenuSeparator />
                   <MenuItem
                     danger
-                    icon={<Trash2 />}
+                    icon={<TrashIcon />}
                     onSelect={() => {
                       close();
                       setConfirm("delete");
@@ -279,7 +286,7 @@ export default function ProjectEditDrawer({
               onClick={() => setIsWide((wide) => !wide)}
               className="max-md:hidden"
             >
-              {isWide ? <Minimize2 size={16} aria-hidden /> : <Maximize2 size={16} aria-hidden />}
+              {isWide ? <Minimize2 size={18} aria-hidden /> : <ExpandIcon size={18} aria-hidden />}
             </Button>
           </>
         }
@@ -353,10 +360,10 @@ export default function ProjectEditDrawer({
         {isMain ? (
           <Field label="메인 프로젝트">
             <div className="flex min-h-10 items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--border)] pr-1 pl-3 text-sm">
-              <Crown
+              <CrownFilledIcon
                 size={16}
                 aria-hidden
-                className="shrink-0 fill-current"
+                className="shrink-0"
                 style={{ color: projectColorVar(project.color) }}
               />
               <span className="min-w-0 flex-1">이 프로젝트가 메인이에요</span>
@@ -405,7 +412,7 @@ export default function ProjectEditDrawer({
                   form.status === "IN_PROGRESS" ? "text-[var(--bad)]" : "text-[var(--t2)]",
                 )}
               >
-                <CircleAlert size={12} aria-hidden />
+                <WarningIcon size={12} aria-hidden />
                 {lateDays}일 지났어요
               </span>
             ) : null

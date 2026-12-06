@@ -1,4 +1,4 @@
-import { ListChecks, Target } from "@/components/ui/icon";
+import { GoalIcon, TaskIcon } from "@/components/ui/icon";
 
 import { cn } from "@/lib/cn";
 
@@ -12,12 +12,12 @@ type AddedLabelProps = {
 const KIND = {
   task: {
     name: "태스크",
-    icon: ListChecks,
+    icon: TaskIcon,
     className: "bg-[var(--label-task-bg)] text-[var(--label-task-fg)]",
   },
   goal: {
     name: "목표",
-    icon: Target,
+    icon: GoalIcon,
     className: "bg-[var(--label-goal-bg)] text-[var(--label-goal-fg)]",
   },
 } as const;

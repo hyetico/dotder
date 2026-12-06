@@ -6,7 +6,7 @@ import AddedLabel from "@/components/ui/AddedLabel";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
-import { ChevronRight, ListChecks, Target, Trash2 } from "@/components/ui/icon";
+import { ForwardIcon, GoalIcon, TaskIcon, TrashIcon } from "@/components/ui/icon";
 import { MenuItem, MenuSeparator, MoreMenu } from "@/components/ui/Menu";
 import Pin from "@/components/ui/Pin";
 
@@ -173,7 +173,7 @@ export function MemoCard({ memo, onChanged }: { memo: Memo; onChanged: () => Pro
             {(close) => (
               <>
                 <MenuItem
-                  icon={<ChevronRight />}
+                  icon={<ForwardIcon />}
                   onSelect={() => {
                     close();
                     setIsDetailOpen(true);
@@ -184,7 +184,7 @@ export function MemoCard({ memo, onChanged }: { memo: Memo; onChanged: () => Pro
                 <MenuSeparator />
                 {/* 누르면 바로 추가 · 몇 번이든 (CHANGES-1201 A). 프로젝트 없는 메모는 프로젝트 없는 태스크 · 목표로 (K-3) */}
                 <MenuItem
-                  icon={<ListChecks />}
+                  icon={<TaskIcon />}
                   disabled={!canAdd}
                   disabledTip={addLockTip}
                   onSelect={() => {
@@ -195,7 +195,7 @@ export function MemoCard({ memo, onChanged }: { memo: Memo; onChanged: () => Pro
                   태스크 추가
                 </MenuItem>
                 <MenuItem
-                  icon={<Target />}
+                  icon={<GoalIcon />}
                   disabled={!canAdd}
                   disabledTip={addLockTip}
                   onSelect={() => {
@@ -208,7 +208,7 @@ export function MemoCard({ memo, onChanged }: { memo: Memo; onChanged: () => Pro
                 <MenuSeparator />
                 <MenuItem
                   danger
-                  icon={<Trash2 />}
+                  icon={<TrashIcon />}
                   onSelect={() => {
                     close();
                     setIsDeleteOpen(true);

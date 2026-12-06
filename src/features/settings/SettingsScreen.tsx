@@ -8,7 +8,7 @@ import Button, { buttonClassName } from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import { Tag } from "@/components/ui/Chip";
 import ColorSwatches from "@/components/ui/ColorSwatches";
-import { ArrowUpRight, ChevronRight, Plus } from "@/components/ui/icon";
+import { ExternalIcon, ForwardIcon, PlusIcon } from "@/components/ui/icon";
 import PageTitle from "@/components/ui/PageTitle";
 import RadioDot from "@/components/ui/RadioDot";
 import Segmented from "@/components/ui/Segmented";
@@ -256,7 +256,7 @@ export default function SettingsScreen() {
                         </Tag>
                       ))}
                       <Button variant="ghost" size="xs" pending>
-                        <Plus size={14} aria-hidden />
+                        <PlusIcon size={14} aria-hidden />
                         태그 추가
                       </Button>
                     </div>
@@ -284,7 +284,7 @@ export default function SettingsScreen() {
                 <WideSection id="tabs" title="맞춤 탭" text={GROUP_TEXT.tabs}>
                   <div className="py-3">
                     <Button size="sm" pending>
-                      <Plus size={16} aria-hidden />탭 만들기
+                      <PlusIcon size={16} aria-hidden />탭 만들기
                     </Button>
                   </div>
                 </WideSection>
@@ -412,7 +412,7 @@ export default function SettingsScreen() {
                 ))}
               </CompactGroup>
               <CompactGroup title="맞춤 탭" text={GROUP_TEXT.tabs}>
-                <CompactRow label="탭 만들기" icon={<Plus size={16} aria-hidden />}>
+                <CompactRow label="탭 만들기" icon={<PlusIcon size={16} aria-hidden />}>
                   <PendingValue />
                 </CompactRow>
               </CompactGroup>
@@ -429,7 +429,7 @@ export default function SettingsScreen() {
               disabled={dataActions.isEmpty}
               onClick={() => void dataActions.exportJson()}
             >
-              <ChevronRight size={16} aria-hidden className="shrink-0 text-[var(--t3)]" />
+              <ForwardIcon size={16} aria-hidden className="shrink-0 text-[var(--t3)]" />
             </CompactRow>
             <CompactRow label="가져오기" help={ROW_HELP.import}>
               <PendingValue>파일 선택</PendingValue>
@@ -648,7 +648,7 @@ function PendingValue({ children }: { children?: ReactNode }) {
       className="flex shrink-0 items-center gap-1 text-sm whitespace-nowrap text-[var(--t2)] opacity-40"
     >
       {children}
-      <ChevronRight size={16} aria-hidden />
+      <ForwardIcon size={16} aria-hidden />
     </span>
   );
 }
@@ -664,7 +664,7 @@ function SourceLink() {
       className={buttonClassName({ variant: "ghost", size: "sm" })}
     >
       GitHub
-      <ArrowUpRight size={16} aria-hidden />
+      <ExternalIcon size={16} aria-hidden />
     </a>
   );
 }
