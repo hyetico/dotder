@@ -1,5 +1,55 @@
+import { createIcon } from "@/components/ui/icon/AppIcon";
+
+/* 닷더 아이콘 46개 (CMP-Icon). 이름은 json `name` + Icon */
+export const BackIcon = createIcon("back");
+export const ForwardIcon = createIcon("forward");
+export const ChevronDownIcon = createIcon("chevronDown");
+export const ChevronUpIcon = createIcon("chevronUp");
+export const ChevronsUpDownIcon = createIcon("chevronsUpDown");
+export const ExternalIcon = createIcon("external");
+export const MenuIcon = createIcon("menu");
+export const SearchIcon = createIcon("search");
+export const PlusIcon = createIcon("plus");
+export const CloseIcon = createIcon("close");
+export const SidebarIcon = createIcon("sidebar");
+export const ExpandIcon = createIcon("expand");
+export const SettingsIcon = createIcon("settings");
+export const HomeIcon = createIcon("home");
+export const MoreHorizontalIcon = createIcon("moreHorizontal");
+export const MoreVerticalIcon = createIcon("moreVertical");
+export const GripIcon = createIcon("grip");
+export const FilterIcon = createIcon("filter");
+export const ViewIcon = createIcon("view");
+export const ViewChangedIcon = createIcon("viewChanged");
+export const OverviewIcon = createIcon("overview");
+export const ProjectIcon = createIcon("project");
+export const GoalIcon = createIcon("goal");
+export const TaskIcon = createIcon("task");
+export const MemoIcon = createIcon("memo");
+export const HistoryIcon = createIcon("history");
+export const StarIcon = createIcon("star");
+export const StarFilledIcon = createIcon("starFilled");
+export const CrownIcon = createIcon("crown");
+export const CrownFilledIcon = createIcon("crownFilled");
+export const CalendarIcon = createIcon("calendar");
+export const ColorIcon = createIcon("color");
+export const PriorityIcon = createIcon("priority");
+export const PriorityHighIcon = createIcon("priorityHigh");
+export const PriorityMediumIcon = createIcon("priorityMedium");
+export const PriorityLowIcon = createIcon("priorityLow");
+export const DeadlineChangedIcon = createIcon("deadlineChanged");
+export const CheckIcon = createIcon("check");
+export const DoneIcon = createIcon("done");
+export const WarningIcon = createIcon("warning");
+export const InfoIcon = createIcon("info");
+export const MinusIcon = createIcon("minus");
+export const EditIcon = createIcon("edit");
+export const DuplicateIcon = createIcon("duplicate");
+export const ArchiveIcon = createIcon("archive");
+export const TrashIcon = createIcon("trash");
+
+/** 예전 lucide 이름 — 화면을 닷더 이름으로 다 바꾸면 지운다 */
 export {
-  // 동작
   Check,
   Equal,
   GripVertical,
@@ -21,8 +71,6 @@ export {
   Settings,
   Trash2,
   X,
-
-  // 방향
   ArrowLeft,
   ArrowRight,
   ArrowRightLeft,
@@ -39,8 +87,6 @@ export {
   Minimize2,
   PanelLeftClose,
   PanelLeftOpen,
-
-  // 상태
   Ban,
   CheckCircle2,
   Circle,
@@ -56,8 +102,6 @@ export {
   Play,
   SquareCheck,
   TriangleAlert,
-
-  // 일정
   Calendar,
   CalendarDays,
   CalendarRange,
@@ -66,8 +110,6 @@ export {
   Clock3,
   History,
   House as Home,
-
-  // 프로젝트
   ClipboardList,
   Inbox,
   Folder,
@@ -81,8 +123,6 @@ export {
   ListFilter,
   ListTodo,
   Target,
-
-  // 사람
   Crown,
   Shield,
   Star,
@@ -92,8 +132,6 @@ export {
   UserRoundPen,
   Users,
   UsersRound,
-
-  // 그 외
   Activity,
   BarChart3,
   Bell,
