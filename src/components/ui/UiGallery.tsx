@@ -24,6 +24,7 @@ import {
   ViewSelectRow,
   ViewSwitchRow,
 } from "@/components/ui/FilterPanel";
+import FloatingAddButton from "@/components/ui/FloatingAddButton";
 import FolderCard, { FolderAddCard } from "@/components/ui/FolderCard";
 import GoalMosaic from "@/components/ui/GoalMosaic";
 import {
@@ -59,6 +60,7 @@ import Pin from "@/components/ui/Pin";
 import Popover from "@/components/ui/Popover";
 import ProjectMarker from "@/components/ui/ProjectMarker";
 import QuickAddInput from "@/components/ui/QuickAddInput";
+import QuickAddSheet from "@/components/ui/QuickAddSheet";
 import RadioDot from "@/components/ui/RadioDot";
 import SearchField from "@/components/ui/SearchField";
 import Segmented from "@/components/ui/Segmented";
@@ -117,6 +119,7 @@ function Gallery() {
   const [view, setView] = useState("card");
   const [late, setLate] = useState(false);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
+  const [isQuickSheetOpen, setIsQuickSheetOpen] = useState(false);
   const [isFilterLayerOpen, setIsFilterLayerOpen] = useState(false);
   const filterLayerRef = useRef<HTMLButtonElement>(null);
   const [color, setColor] = useState<ProjectColorKey>(DEFAULT_PROJECT_COLOR);
@@ -415,6 +418,19 @@ function Gallery() {
             </ViewPanel>
           </div>
           <Button onClick={() => setIsSheetOpen(true)}>바텀시트 열기</Button>
+          {/* 모바일(767 이하)에서만 보임: 오른쪽 아래 떠 있는 [＋ 추가] → 빠른 추가 시트 (CMP-Button ⑤ · 보드 05-m) */}
+          <FloatingAddButton
+            label="태스크 추가"
+            isHidden={isQuickSheetOpen}
+            onClick={() => setIsQuickSheetOpen(true)}
+          />
+          <QuickAddSheet
+            isOpen={isQuickSheetOpen}
+            onClose={() => setIsQuickSheetOpen(false)}
+            target="견본 프로젝트"
+            placeholder="태스크 이름"
+            onSubmit={() => undefined}
+          />
           {/* 필터 창: 웹 · 태블릿 팝오버(바로 적용) · 모바일 시트([결과 n개 보기]를 눌러야 적용) */}
           <Button ref={filterLayerRef} onClick={() => setIsFilterLayerOpen(true)}>
             필터 창 열기

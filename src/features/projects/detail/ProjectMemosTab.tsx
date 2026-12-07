@@ -1,9 +1,13 @@
 "use client";
 
+import { useState } from "react";
+
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import EmptyState from "@/components/ui/EmptyState";
+import FloatingAddButton from "@/components/ui/FloatingAddButton";
 import { MemoIcon } from "@/components/ui/icon";
+import QuickAddSheet from "@/components/ui/QuickAddSheet";
 import { useToast } from "@/components/ui/Toast";
 
 import { QUICK_ADD_PLACEHOLDER, TOAST_TEXT } from "@/content/ui";
@@ -39,6 +43,7 @@ export default function ProjectMemosTab({ project, memos }: ProjectMemosTabProps
     project.status === "DONE" || project.status === "ON_HOLD" || isProjectDelayed(project)
       ? getProjectAddLockTip(project)
       : undefined;
+  const [isQuickOpen, setIsQuickOpen] = useState(false);
   const create = useMutation({
     mutationFn: (title: string) => createMemo({ title, body: "", projectId: project.id }),
     onSuccess: refresh,
@@ -53,11 +58,14 @@ export default function ProjectMemosTab({ project, memos }: ProjectMemosTabProps
         lockedTip={addLockTip}
         onSave={(title) => create.mutateAsync(title).catch(() => toast(TOAST_TEXT.saveFailed))}
       />
-      <MemoComposer
-        placeholder={QUICK_ADD_PLACEHOLDER.memo}
-        lockedTip={addLockTip}
-        onSave={(title) => create.mutateAsync(title).catch(() => toast(TOAST_TEXT.saveFailed))}
-      />
+      {/* 태블릿만 (모바일은 떠 있는 [＋ 메모 추가] → 빠른 추가 시트 · Guide ①-2 · ③-2) */}
+      <div className="hidden md:max-lg:block">
+        <MemoComposer
+          placeholder={QUICK_ADD_PLACEHOLDER.memo}
+          lockedTip={addLockTip}
+          onSave={(title) => create.mutateAsync(title).catch(() => toast(TOAST_TEXT.saveFailed))}
+        />
+      </div>
       {memos.length === 0 ? (
         <EmptyState icon={<MemoIcon size={48} />} title="아직 메모가 없어요" />
       ) : (
@@ -67,6 +75,24 @@ export default function ProjectMemosTab({ project, memos }: ProjectMemosTabProps
           ))}
         </ul>
       )}
+      {/* 모바일: 목록 아래 여백 88 (떠 있는 버튼에 마지막 줄이 가리지 않게 · Layout ①) */}
+      <span aria-hidden className="block h-22 md:hidden" />
+      <FloatingAddButton
+        label="메모 추가"
+        lockedTip={addLockTip}
+        isHidden={isQuickOpen}
+        onClick={() => setIsQuickOpen(true)}
+      />
+      <QuickAddSheet
+        isOpen={isQuickOpen}
+        onClose={() => setIsQuickOpen(false)}
+        target={project.name}
+        placeholder={QUICK_ADD_PLACEHOLDER.memo}
+        isMultiline
+        onSubmit={(title) =>
+          void create.mutateAsync(title).catch(() => toast(TOAST_TEXT.saveFailed))
+        }
+      />
     </>
   );
 }

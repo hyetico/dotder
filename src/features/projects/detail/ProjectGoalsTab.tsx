@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 
 import Button from "@/components/ui/Button";
 import { DeleteConfirmDialog } from "@/components/ui/ConfirmDialog";
+import DateField from "@/components/ui/DateField";
 import EmptyState from "@/components/ui/EmptyState";
 import {
   FilterLayer,
@@ -14,6 +15,7 @@ import {
   type FilterCategory,
   type FilterDraft,
 } from "@/components/ui/FilterPanel";
+import FloatingAddButton from "@/components/ui/FloatingAddButton";
 import { CalendarIcon, GoalIcon, PlusIcon, TagIcon } from "@/components/ui/icon";
 import {
   AppliedFilters,
@@ -21,6 +23,7 @@ import {
   ViewButton,
   type AppliedFilter,
 } from "@/components/ui/ListToolbar";
+import QuickAddSheet from "@/components/ui/QuickAddSheet";
 import Segmented from "@/components/ui/Segmented";
 import { useToast } from "@/components/ui/Toast";
 
@@ -74,7 +77,28 @@ export default function ProjectGoalsTab({ project, goals, tasks, today }: Projec
   const addLockTip = getProjectAddLockTip(project);
   const [openGoalId, setOpenGoalId] = useState<number | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Goal | null>(null);
-  const { updateGoalAsync, deleteGoalAsync, restoreGoalAsync } = useGoalMutations();
+  const { addGoalAsync, updateGoalAsync, deleteGoalAsync, restoreGoalAsync } = useGoalMutations();
+  // 모바일 떠 있는 [＋ 목표 추가] → 빠른 추가 시트 (Guide ①-2 · ③-2 · 보드 04-m)
+  const [isQuickOpen, setIsQuickOpen] = useState(false);
+  const [quickDue, setQuickDue] = useState("");
+  const quickAdd = (title: string) =>
+    addGoalAsync({
+      projectId: project.id,
+      teamId: project.teamId ?? null,
+      title,
+      description: "",
+      status: "NOT_STARTED",
+      color: project.color ?? null,
+      icon: "layout",
+      tags: [],
+      startDate: "",
+      endDate: quickDue,
+      isDueLinked: false,
+    })
+      // 목록에 바로 보여 토스트는 띄우지 않는다 (Guide ⑤ 토스트 없음 · 실패만 알림)
+      .catch((error: unknown) =>
+        toast(error instanceof Error && error.message ? error.message : TOAST_TEXT.saveFailed),
+      );
 
   const statsOf = (goal: Goal) => getGoalStats(goal, tasks, today, project.status, project.endDate);
   const count = (key: GoalStatusFilter) =>
@@ -266,6 +290,25 @@ export default function ProjectGoalsTab({ project, goals, tasks, today }: Projec
         </ViewPanel>
       </ToolLayer>
 
+      {/* 모바일: 목록 아래 여백 88 (떠 있는 버튼에 마지막 줄이 가리지 않게 · Layout ①) */}
+      <span aria-hidden className="block h-22 md:hidden" />
+      <FloatingAddButton
+        label="목표 추가"
+        lockedTip={addLockTip}
+        isHidden={isQuickOpen}
+        onClick={() => setIsQuickOpen(true)}
+      />
+      <QuickAddSheet
+        isOpen={isQuickOpen}
+        onClose={() => {
+          setIsQuickOpen(false);
+          setQuickDue("");
+        }}
+        target={project.name}
+        placeholder="목표 이름"
+        chips={<DateField variant="chip" label="마감일" value={quickDue} onChange={setQuickDue} />}
+        onSubmit={(title) => void quickAdd(title)}
+      />
       <GoalAddDrawer
         isOpen={isAddOpen}
         onClose={() => setIsAddOpen(false)}

@@ -191,12 +191,11 @@ function ColumnAddButton({ lockedTip, onClick }: { lockedTip?: string; onClick: 
       태스크 추가
     </button>
   );
-  return lockedTip ? (
-    <span data-tip={lockedTip} className="flex">
+  // 모바일은 오른쪽 아래 떠 있는 [＋ 태스크 추가]가 맡는다 (Guide ①-2)
+  return (
+    <span data-tip={lockedTip} className="flex max-md:hidden">
       {button}
     </span>
-  ) : (
-    button
   );
 }
 
