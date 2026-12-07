@@ -18,6 +18,8 @@ type BottomSheetProps = {
   onReset?: () => void;
   /** 바꾼 값이 없어 [초기화]를 흐리게 */
   isResetDisabled?: boolean;
+  /** [초기화]를 머리 대신 바닥 주 버튼 왼쪽에 둔다 (보기 시트 · Guide ④ 「기기별」 · FX-M-04 ②) */
+  isResetInFooter?: boolean;
   /** 맨 아래 주 버튼 글. 예: 「결과 9개 보기」. 누르면 닫힌다 */
   submitLabel?: string;
   children: ReactNode;
@@ -37,6 +39,7 @@ export default function BottomSheet({
   title,
   onReset,
   isResetDisabled = false,
+  isResetInFooter = false,
   submitLabel,
   children,
 }: BottomSheetProps) {
@@ -76,7 +79,7 @@ export default function BottomSheet({
         />
         <header className="flex h-13 shrink-0 items-center gap-1 pr-2 pl-4">
           <h2 className="min-w-0 flex-1 truncate text-lg font-semibold">{title}</h2>
-          {onReset ? (
+          {onReset && !isResetInFooter ? (
             <Button variant="ghost" size="xs" disabled={isResetDisabled} onClick={onReset}>
               초기화
             </Button>
@@ -89,8 +92,17 @@ export default function BottomSheet({
           {children}
         </div>
         {submitLabel ? (
-          <div className="shrink-0 px-4 pt-2 pb-4">
-            <Button variant="primary" className="h-[var(--btn-h-sheet)] w-full" onClick={onClose}>
+          <div className="flex shrink-0 gap-2 px-4 pt-2 pb-4">
+            {onReset && isResetInFooter ? (
+              <Button
+                className="h-[var(--btn-h-sheet)]"
+                disabled={isResetDisabled}
+                onClick={onReset}
+              >
+                초기화
+              </Button>
+            ) : null}
+            <Button variant="primary" className="h-[var(--btn-h-sheet)] flex-1" onClick={onClose}>
               {submitLabel}
             </Button>
           </div>

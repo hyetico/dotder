@@ -254,7 +254,8 @@ export default function ProjectGoalsTab({ project, goals, tasks, today }: Projec
         onClose={() => setPanel(null)}
         anchorRef={viewRef}
         title="보기"
-        width={300}
+        width={280}
+        kind="view"
         resultCount={visible.length}
         onReset={resetView}
         isResetDisabled={isViewDefault}

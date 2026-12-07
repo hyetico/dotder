@@ -206,7 +206,8 @@ export default function ProjectToolbar({
         onClose={() => setPanel(null)}
         anchorRef={viewRef}
         title="보기"
-        width={300}
+        width={280}
+        kind="view"
         resultCount={resultCount}
         onReset={resetView}
         isResetDisabled={isViewDefault}
