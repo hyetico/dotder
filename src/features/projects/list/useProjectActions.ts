@@ -2,7 +2,7 @@
 
 import { useToast } from "@/components/ui/Toast";
 
-import { TOAST_TEXT, duplicatedToast } from "@/content/ui";
+import { TOAST_TEXT, duplicatedToast, mainSetToast } from "@/content/ui";
 import { getProjects } from "@/features/projects/api/projects";
 import { useProjectMutations } from "@/features/projects/hooks/useProjectMutations";
 
@@ -53,7 +53,7 @@ export function useProjectActions() {
 
     try {
       await setMainProjectAsync({ projectId: project.id, isMain: !project.isMain });
-      toast(project.isMain ? TOAST_TEXT.mainCleared : TOAST_TEXT.mainSet, {
+      toast(project.isMain ? TOAST_TEXT.mainCleared : mainSetToast(project.name), {
         undo: () => void undo().catch(() => failed(() => void undo())),
       });
     } catch {

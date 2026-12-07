@@ -72,7 +72,6 @@ export const TOAST_TEXT = {
   allCleared: "모든 데이터를 삭제했어요.",
   archived: "보관했어요",
   restored: "되돌렸어요",
-  mainSet: "메인 프로젝트로 지정했어요",
   mainCleared: "메인 프로젝트를 해제했어요",
   favoriteAdded: "즐겨찾기에 추가했어요",
   favoriteRemoved: "즐겨찾기에서 뺐어요",
@@ -89,6 +88,11 @@ export const TOAST_TEXT = {
   /** 메모 ⋯ · 상세의 「목표 추가」 (CHANGES-1201 A) */
   memoToGoal: "목표에 추가했어요",
 } as const;
+
+/** 메인 지정 토스트 — 카드 ⋮ · 디테일 ⋯에서만. 길면 줄 전체를 말줄임 (Guide ⑤ 토스트 문구 모음 · MP-W-50 「6-16 02」) */
+export function mainSetToast(name: string) {
+  return `‘${name}’을 메인으로 지정했어요`;
+}
 
 /** 복제 토스트 (프로토타입 pmenu) */
 export function duplicatedToast(name: string) {
