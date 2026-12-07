@@ -17,7 +17,14 @@ import DateField from "@/components/ui/DateField";
 import Drawer from "@/components/ui/Drawer";
 import EmptyState from "@/components/ui/EmptyState";
 import Field from "@/components/ui/Field";
-import { FilterPanel, ViewPanel, ViewRow, ViewSwitchRow } from "@/components/ui/FilterPanel";
+import {
+  FilterLayer,
+  FilterPanel,
+  ViewPanel,
+  ViewSelectRow,
+  ViewSwitchRow,
+} from "@/components/ui/FilterPanel";
+import FloatingAddButton from "@/components/ui/FloatingAddButton";
 import FolderCard, { FolderAddCard } from "@/components/ui/FolderCard";
 import GoalMosaic from "@/components/ui/GoalMosaic";
 import {
@@ -35,7 +42,13 @@ import {
   WarningIcon,
 } from "@/components/ui/icon";
 import Kbd from "@/components/ui/Kbd";
-import { AppliedFilters, FilterButton, ViewButton } from "@/components/ui/ListToolbar";
+import {
+  AppliedFilters,
+  FilterButton,
+  MobileSearchRow,
+  SearchButton,
+  ViewButton,
+} from "@/components/ui/ListToolbar";
 import { MenuItem, MenuSeparator, MoreMenu, PickRow } from "@/components/ui/Menu";
 import Modal from "@/components/ui/Modal";
 import Mosaic from "@/components/ui/Mosaic";
@@ -47,6 +60,7 @@ import Pin from "@/components/ui/Pin";
 import Popover from "@/components/ui/Popover";
 import ProjectMarker from "@/components/ui/ProjectMarker";
 import QuickAddInput from "@/components/ui/QuickAddInput";
+import QuickAddSheet from "@/components/ui/QuickAddSheet";
 import RadioDot from "@/components/ui/RadioDot";
 import SearchField from "@/components/ui/SearchField";
 import Segmented from "@/components/ui/Segmented";
@@ -105,6 +119,9 @@ function Gallery() {
   const [view, setView] = useState("card");
   const [late, setLate] = useState(false);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
+  const [isQuickSheetOpen, setIsQuickSheetOpen] = useState(false);
+  const [isFilterLayerOpen, setIsFilterLayerOpen] = useState(false);
+  const filterLayerRef = useRef<HTMLButtonElement>(null);
   const [color, setColor] = useState<ProjectColorKey>(DEFAULT_PROJECT_COLOR);
   const [tags, setTags] = useState(["기획", "개발", "디자인"]);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
@@ -356,13 +373,22 @@ function Gallery() {
 
         <Section
           id="toolbar"
-          title="도구 줄 · [필터 n] · [보기] (1023 이하 아이콘 36) · 칩 줄 · 필터 2단계 · 보기 (CHANGES-1201 M)"
+          title="도구 줄 · [필터 n] · [보기] (1023 이하 아이콘 36) · 모바일 [검색] · 칩 줄 · 필터 2단계 · 보기 (CHANGES-1201 M)"
         >
           <div className="flex items-center gap-2">
             <FilterButton count={0} isOpen={false} onClick={() => setLate((value) => !value)} />
             <FilterButton count={late ? 1 : 0} isOpen={false} onClick={() => undefined} />
             <ViewButton isOpen={false} onClick={() => undefined} />
+            <SearchButton label="프로젝트 검색" onClick={() => undefined} />
           </div>
+          {/* 모바일(767 이하)에서만 보임: [검색] → 도구 줄 자리 검색 칸 + [취소] (FX-M-05) */}
+          <MobileSearchRow
+            value={query}
+            onChange={setQuery}
+            placeholder="프로젝트 검색"
+            resultCount={query ? 1 : 0}
+            onCancel={() => setQuery("")}
+          />
           <div className="w-70 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)]">
             <FilterPanel
               categories={[
@@ -382,19 +408,52 @@ function Gallery() {
           </div>
           <div className="w-75 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)]">
             <ViewPanel onReset={() => setLate(false)} isDefault={!late}>
-              <ViewRow label="정렬">
-                <Select
-                  size="sm"
-                  label="정렬"
-                  value="due"
-                  onChange={() => undefined}
-                  options={[{ value: "due", label: "마감일 빠른 순" }]}
-                />
-              </ViewRow>
+              <ViewSelectRow
+                label="정렬"
+                value="due"
+                onChange={() => undefined}
+                options={[{ value: "due", label: "마감일 빠른 순" }]}
+              />
               <ViewSwitchRow label="완료 항목 숨기기" checked={late} onChange={setLate} />
             </ViewPanel>
           </div>
           <Button onClick={() => setIsSheetOpen(true)}>바텀시트 열기</Button>
+          {/* 모바일(767 이하)에서만 보임: 오른쪽 아래 떠 있는 [＋ 추가] → 빠른 추가 시트 (CMP-Button ⑤ · 보드 05-m) */}
+          <FloatingAddButton
+            label="태스크 추가"
+            isHidden={isQuickSheetOpen}
+            onClick={() => setIsQuickSheetOpen(true)}
+          />
+          <QuickAddSheet
+            isOpen={isQuickSheetOpen}
+            onClose={() => setIsQuickSheetOpen(false)}
+            target="견본 프로젝트"
+            placeholder="태스크 이름"
+            onSubmit={() => undefined}
+          />
+          {/* 필터 창: 웹 · 태블릿 팝오버(바로 적용) · 모바일 시트([결과 n개 보기]를 눌러야 적용) */}
+          <Button ref={filterLayerRef} onClick={() => setIsFilterLayerOpen(true)}>
+            필터 창 열기
+          </Button>
+          <FilterLayer
+            isOpen={isFilterLayerOpen}
+            onClose={() => setIsFilterLayerOpen(false)}
+            anchorRef={filterLayerRef}
+            countWith={(draft) => ((draft.priority ?? []).length > 0 ? 2 : 3)}
+            categories={[
+              {
+                key: "priority",
+                label: "우선순위",
+                icon: <DeadlineChangedIcon size={16} aria-hidden />,
+                options: [
+                  { value: "HIGH", label: "높음", count: 2 },
+                  { value: "LOW", label: "낮음", count: 1 },
+                ],
+                selected: late ? ["HIGH"] : [],
+                onChange: (values) => setLate(values.length > 0),
+              },
+            ]}
+          />
           <BottomSheet
             isOpen={isSheetOpen}
             onClose={() => setIsSheetOpen(false)}

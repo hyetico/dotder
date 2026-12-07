@@ -18,8 +18,8 @@ type CheckboxProps = {
    * 진행 중 = 왼쪽 반 채움(--state-doing) · 완료 = --state-done 채움 + ✓. 넘기면 `checked`보다 이 값이 모양을 정한다
    */
   state?: "todo" | "doing" | "done";
-  /** 상태 상자 크기: md 18(목록 · 다음에 할 일 · 목표 상세) · sm 14(일정 타임라인 줄 · CHANGES-1201 M-21) */
-  size?: "md" | "sm";
+  /** 상자 크기: md 18(목록 · 다음에 할 일 · 목표 상세) · sm 14(일정 타임라인 줄 · CHANGES-1201 M-21) · lg 20(모바일 필터 시트 · Layout ② 「바텀시트」) */
+  size?: "md" | "sm" | "lg";
   /** 상태 상자를 보여 주기만 한다 (누를 수 없음 · 줄 전체가 버튼일 때). `state`와 같이 쓴다 */
   readOnly?: boolean;
 };
@@ -100,7 +100,9 @@ export default function Checkbox({
       <span
         aria-hidden
         className={cn(
-          "inline-flex size-4.5 items-center justify-center rounded-[var(--radius-kbd)] border-[length:var(--line-dash)] transition-colors duration-150",
+          "inline-flex items-center justify-center rounded-[var(--radius-kbd)]",
+          boxSizeClassName[size],
+          "border-[length:var(--line-dash)] transition-colors duration-150",
           isOn
             ? "border-[var(--primary)] bg-[var(--primary)] text-[var(--on-primary)]"
             : cn(
@@ -126,14 +128,22 @@ export default function Checkbox({
   );
 }
 
-/** 상태 상자 모양 (할 일 빈 상자 · 진행 중 왼쪽 반 · 완료 채움 + ✓). 18 / 14 */
-function StateBox({ state, size }: { state: "todo" | "doing" | "done"; size: "md" | "sm" }) {
+const boxSizeClassName = { sm: "size-3.5", md: "size-4.5", lg: "size-5" } as const;
+
+/** 상태 상자 모양 (할 일 빈 상자 · 진행 중 왼쪽 반 · 완료 채움 + ✓). 18 / 14 / 20 */
+function StateBox({
+  state,
+  size,
+}: {
+  state: "todo" | "doing" | "done";
+  size: keyof typeof boxSizeClassName;
+}) {
   return (
     <span
       aria-hidden
       className={cn(
         "relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-[var(--radius-kbd)] border-[length:var(--line-dash)] transition-colors duration-150",
-        size === "sm" ? "size-3.5" : "size-4.5",
+        boxSizeClassName[size],
         state === "done"
           ? "border-[var(--state-done)] bg-[var(--state-done)] text-[var(--surface)]"
           : state === "doing"

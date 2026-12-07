@@ -12,12 +12,13 @@ import Button from "@/components/ui/Button";
 import { DeleteConfirmDialog } from "@/components/ui/ConfirmDialog";
 import EmptyState from "@/components/ui/EmptyState";
 import {
-  FilterPanel,
+  FilterLayer,
   ToolLayer,
   ViewPanel,
-  ViewRow,
+  ViewSelectRow,
   ViewSwitchRow,
   type FilterCategory,
+  type FilterDraft,
 } from "@/components/ui/FilterPanel";
 import { CalendarIcon, GoalIcon, PlusIcon, ProjectIcon, TagIcon } from "@/components/ui/icon";
 import {
@@ -28,7 +29,6 @@ import {
 } from "@/components/ui/ListToolbar";
 import PageTitle from "@/components/ui/PageTitle";
 import Segmented from "@/components/ui/Segmented";
-import Select from "@/components/ui/Select";
 import Tabs from "@/components/ui/Tabs";
 import { useToast } from "@/components/ui/Toast";
 
@@ -149,13 +149,29 @@ function GoalsBody({ scope }: { scope: GoalsScope }) {
     { value: "COMPLETED" as const, label: "완료", count: count("COMPLETED") },
   ];
   const lateCount = scoped.filter((goal) => lateOf(goal) != null).length;
-  const visible = scoped
-    .filter((goal) => status === "all" || goal.status === status)
-    .filter((goal) => !lateOnly || lateOf(goal) != null)
-    .filter((goal) => tags.length === 0 || goal.tags.some((tag) => tags.includes(tag)))
-    .filter((goal) => projectIds.length === 0 || projectIds.includes(String(goal.projectId ?? "")))
-    .filter((goal) => !hideDone || goal.status !== "COMPLETED")
-    .sort((a, b) => (a.endDate || "9").localeCompare(b.endDate || "9"));
+  // 필터 조건으로 거르기 — 지금 목록과 모바일 시트의 [결과 n개 보기](적용 전 값)가 같이 쓴다
+  const pick = (filter: { projectIds: string[]; tags: string[]; lateOnly: boolean }) =>
+    scoped
+      .filter((goal) => status === "all" || goal.status === status)
+      .filter((goal) => !filter.lateOnly || lateOf(goal) != null)
+      .filter(
+        (goal) => filter.tags.length === 0 || goal.tags.some((tag) => filter.tags.includes(tag)),
+      )
+      .filter(
+        (goal) =>
+          filter.projectIds.length === 0 ||
+          filter.projectIds.includes(String(goal.projectId ?? "")),
+      )
+      .filter((goal) => !hideDone || goal.status !== "COMPLETED");
+  const countWith = (draft: FilterDraft) =>
+    pick({
+      projectIds: draft.project ?? [],
+      tags: draft.tag ?? [],
+      lateOnly: (draft.due ?? []).includes("late"),
+    }).length;
+  const visible = pick({ projectIds, tags, lateOnly }).sort((a, b) =>
+    (a.endDate || "9").localeCompare(b.endDate || "9"),
+  );
   const isFiltered = status !== "all" || lateOnly || tags.length > 0 || projectIds.length > 0;
   const isViewDefault = group === "project" && !hideDone;
   // 목표가 0개면 거를 것이 없다: 도구 줄 · 탭을 못 누르게 하고 조건은 기본값으로 (첫 목표가 가려지지 않게)
@@ -461,47 +477,32 @@ function GoalsBody({ scope }: { scope: GoalsScope }) {
         ))
       )}
 
-      <ToolLayer
+      <FilterLayer
         isOpen={panel === "filter"}
         onClose={() => setPanel(null)}
         anchorRef={filterRef}
-        title="필터"
-        width={280}
-        resultCount={visible.length}
-        onReset={resetCondition}
-        isResetDisabled={applied.length === 0}
-      >
-        <FilterPanel categories={categories} />
-      </ToolLayer>
+        categories={categories}
+        countWith={countWith}
+      />
       <ToolLayer
         isOpen={panel === "view"}
         onClose={() => setPanel(null)}
         anchorRef={viewRef}
         title="보기"
-        width={300}
+        width={280}
+        kind="view"
         resultCount={visible.length}
         onReset={resetView}
         isResetDisabled={isViewDefault}
       >
         <ViewPanel onReset={resetView} isDefault={isViewDefault}>
-          <ViewRow label="묶기">
-            <Select
-              size="sm"
-              label="묶기"
-              value={group}
-              onChange={setGroup}
-              options={GROUP_OPTIONS}
-            />
-          </ViewRow>
-          <ViewRow label="정렬">
-            <Select
-              size="sm"
-              label="정렬"
-              value="due"
-              onChange={() => undefined}
-              options={SORT_OPTIONS}
-            />
-          </ViewRow>
+          <ViewSelectRow label="묶기" value={group} onChange={setGroup} options={GROUP_OPTIONS} />
+          <ViewSelectRow
+            label="정렬"
+            value="due"
+            onChange={() => undefined}
+            options={SORT_OPTIONS}
+          />
           <ViewSwitchRow label="완료 항목 숨기기" checked={hideDone} onChange={setHideDone} />
         </ViewPanel>
       </ToolLayer>

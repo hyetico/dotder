@@ -11,12 +11,13 @@ import { useFavoriteProjectIds } from "@/components/shell/useFavoriteProjects";
 import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
 import {
-  FilterPanel,
+  FilterLayer,
   ToolLayer,
   ViewPanel,
-  ViewRow,
+  ViewSelectRow,
   ViewSwitchRow,
   type FilterCategory,
+  type FilterDraft,
 } from "@/components/ui/FilterPanel";
 import {
   BackIcon,
@@ -35,7 +36,6 @@ import {
   type AppliedFilter,
 } from "@/components/ui/ListToolbar";
 import PageTitle from "@/components/ui/PageTitle";
-import Select from "@/components/ui/Select";
 import Tabs from "@/components/ui/Tabs";
 import { useToast } from "@/components/ui/Toast";
 import { useIsCompact } from "@/components/ui/useLayer";
@@ -208,12 +208,31 @@ function TasksBody({ scope }: { scope: TasksScope }) {
   const bucketOf = (task: Task) =>
     getTaskBucket(task, today, statusOfProject(task.projectId), dueFallback.task(task));
 
-  const visible = tasks
-    .filter((task) => projectIds.length === 0 || projectIds.includes(String(task.projectId)))
-    .filter((task) => goalIds.length === 0 || goalIds.includes(String(task.goalId ?? "")))
-    .filter((task) => priorities.length === 0 || priorities.includes(task.priority))
-    .filter((task) => dues.length === 0 || dues.includes(bucketOf(task)))
-    .sort(byDue);
+  // 필터 조건으로 거르기 — 지금 목록과 모바일 시트의 [결과 n개 보기](적용 전 값)가 같이 쓴다
+  const pick = (filter: {
+    projectIds: string[];
+    goalIds: string[];
+    priorities: string[];
+    dues: string[];
+  }) =>
+    tasks
+      .filter(
+        (task) =>
+          filter.projectIds.length === 0 || filter.projectIds.includes(String(task.projectId)),
+      )
+      .filter(
+        (task) => filter.goalIds.length === 0 || filter.goalIds.includes(String(task.goalId ?? "")),
+      )
+      .filter((task) => filter.priorities.length === 0 || filter.priorities.includes(task.priority))
+      .filter((task) => filter.dues.length === 0 || filter.dues.includes(bucketOf(task)));
+  const countWith = (draft: FilterDraft) =>
+    pick({
+      projectIds: draft.project ?? [],
+      goalIds: draft.goal ?? [],
+      priorities: draft.priority ?? [],
+      dues: draft.due ?? [],
+    }).filter((task) => !hideDone || task.status !== "DONE").length;
+  const visible = pick({ projectIds, goalIds, priorities, dues }).sort(byDue);
   const openTask = allTasks.find((task) => task.id === openTaskId) ?? null;
   const resultCount = hideDone
     ? visible.filter((task) => task.status !== "DONE").length
@@ -514,60 +533,46 @@ function TasksBody({ scope }: { scope: TasksScope }) {
           />
         )}
 
-        <ToolLayer
+        <FilterLayer
           isOpen={panel === "filter"}
           onClose={() => setPanel(null)}
           anchorRef={filterRef}
-          title="필터"
-          width={280}
-          resultCount={resultCount}
-          onReset={resetFilters}
-          isResetDisabled={!isFiltered}
-        >
-          <FilterPanel categories={categories} />
-        </ToolLayer>
+          categories={categories}
+          countWith={countWith}
+        />
         <ToolLayer
           isOpen={panel === "view"}
           onClose={() => setPanel(null)}
           anchorRef={viewRef}
           title="보기"
-          width={300}
+          width={280}
+          kind="view"
           resultCount={resultCount}
           onReset={resetView}
           isResetDisabled={isViewDefault}
         >
           <ViewPanel onReset={resetView} isDefault={isViewDefault}>
-            <ViewRow label="보기 방식">
-              <Select
-                size="sm"
-                label="보기 방식"
-                value={shownView}
-                onChange={setView}
-                // 태블릿 · 모바일은 늘 목록
-                options={isCompact ? VIEW_OPTIONS.slice(0, 1) : VIEW_OPTIONS}
-              />
-            </ViewRow>
+            <ViewSelectRow
+              label="보기 방식"
+              value={shownView}
+              onChange={setView}
+              options={isCompact ? VIEW_OPTIONS.slice(0, 1) : VIEW_OPTIONS}
+            />
             {/* 묶기는 목록일 때만 (M-2) */}
             {shownView === "list" ? (
-              <ViewRow label="묶기">
-                <Select
-                  size="sm"
-                  label="묶기"
-                  value={groupBy}
-                  onChange={setGroupBy}
-                  options={GROUP_OPTIONS}
-                />
-              </ViewRow>
-            ) : null}
-            <ViewRow label="정렬">
-              <Select
-                size="sm"
-                label="정렬"
-                value="due"
-                onChange={() => undefined}
-                options={SORT_OPTIONS}
+              <ViewSelectRow
+                label="묶기"
+                value={groupBy}
+                onChange={setGroupBy}
+                options={GROUP_OPTIONS}
               />
-            </ViewRow>
+            ) : null}
+            <ViewSelectRow
+              label="정렬"
+              value="due"
+              onChange={() => undefined}
+              options={SORT_OPTIONS}
+            />
             <ViewSwitchRow label="완료 항목 숨기기" checked={hideDone} onChange={setHideDone} />
           </ViewPanel>
         </ToolLayer>

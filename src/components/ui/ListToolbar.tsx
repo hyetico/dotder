@@ -4,8 +4,11 @@ import { type ReactNode, type Ref } from "react";
 
 import Button from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
-import { FilterIcon, ViewIcon } from "@/components/ui/icon";
+import { FilterIcon, SearchIcon, ViewIcon } from "@/components/ui/icon";
+import SearchField from "@/components/ui/SearchField";
 import { useIsCompact } from "@/components/ui/useLayer";
+
+import { BUTTON_LABEL } from "@/content/ui";
 
 import { cn } from "@/lib/cn";
 
@@ -131,6 +134,86 @@ export function AppliedFilters({
       <Button variant="ghost" size="xs" onClick={onReset}>
         필터 초기화
       </Button>
+    </div>
+  );
+}
+
+/**
+ * 모바일 도구 줄 [검색] 아이콘 36 (필터 · 보기 앞 · Layout 「도구 줄」 · FX-M-05 ①).
+ * 768 이상에서는 숨는다 — 웹 · 태블릿은 화면마다 검색 칸을 그대로 둔다.
+ *
+ * @example
+ * <SearchButton label="프로젝트 검색" onClick={() => setIsSearchOpen(true)} disabled={isEmpty} />
+ */
+export function SearchButton({
+  label,
+  onClick,
+  disabled = false,
+}: {
+  /** 읽는 이름 · 툴팁. 예: 「프로젝트 검색」 */
+  label: string;
+  onClick: () => void;
+  disabled?: boolean;
+}) {
+  return (
+    <Button
+      size="sm"
+      aria-label={label}
+      tip={label}
+      disabled={disabled}
+      onClick={onClick}
+      className={cn(compactClassName, "md:hidden")}
+    >
+      <SearchIcon size={16} aria-hidden />
+    </Button>
+  );
+}
+
+/**
+ * 모바일 검색 줄 — [검색]을 누르면 도구 줄 자리에 들어간다 (Layout 「도구 줄」 · Guide ④ · FX-M-05 ①–③).
+ * 검색 칸 폭 가득(높이 40 · 글자 16 · ✕) + [취소], 글자가 있으면 아래 12에 「검색 결과 n개 · 「검색어」」.
+ * [취소]는 검색어를 지우고 원래 도구 줄로 돌아간다. 768 이상에서는 그리지 않는다.
+ *
+ * @example
+ * {isSearchOpen ? <MobileSearchRow value={q} onChange={setQ} placeholder="프로젝트 검색" resultCount={9} onCancel={close} /> : null}
+ */
+export function MobileSearchRow({
+  value,
+  onChange,
+  placeholder,
+  resultCount,
+  onCancel,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  /** 안내 글 · 읽는 이름. 예: 「프로젝트 검색」 */
+  placeholder: string;
+  /** 지금 검색어로 걸러진 개수 */
+  resultCount: number;
+  onCancel: () => void;
+}) {
+  return (
+    <div className="flex flex-col gap-3 md:hidden">
+      <div className="flex items-center gap-2">
+        <SearchField
+          value={value}
+          onChange={onChange}
+          placeholder={placeholder}
+          ariaLabel={placeholder}
+          size="md"
+          autoFocus
+          isClearable
+          className="[&_input]:text-base"
+        />
+        <Button variant="ghost" size="sm" onClick={onCancel} className="shrink-0">
+          {BUTTON_LABEL.cancel}
+        </Button>
+      </div>
+      {value.trim() ? (
+        <p className="text-xs text-[var(--t3)]">
+          검색 결과 {resultCount}개 · 「{value.trim()}」
+        </p>
+      ) : null}
     </div>
   );
 }

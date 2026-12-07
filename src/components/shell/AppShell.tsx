@@ -113,7 +113,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
             </aside>
             <div
               ref={panelRef}
-              className="relative flex min-w-0 flex-1 flex-col transition-[margin-right] duration-[400ms] ease-in-out motion-reduce:duration-0 lg:my-2 lg:mr-[calc(var(--drawer-offset)+var(--spacing)*2)] lg:overflow-y-auto lg:rounded-[var(--radius-md)] lg:bg-[var(--panel)] lg:shadow-[0_0_0_1px_var(--panel-line),var(--sh-panel)]"
+              className="relative flex min-w-0 flex-1 flex-col transition-[margin-right] duration-[400ms] ease-in-out motion-reduce:duration-0 lg:my-2 lg:mr-[calc(var(--drawer-offset)+var(--spacing)*2)] lg:ml-px lg:overflow-y-auto lg:rounded-[var(--radius-md)] lg:bg-[var(--panel)] lg:shadow-[0_0_0_1px_var(--panel-line),var(--sh-panel)]"
             >
               <Suspense fallback={<div aria-hidden className="h-14 shrink-0" />}>
                 <ShellHeader onOpenMenu={() => setIsSheetOpen(true)} />

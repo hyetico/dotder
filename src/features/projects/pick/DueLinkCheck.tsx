@@ -2,7 +2,7 @@
 
 import Checkbox from "@/components/ui/Checkbox";
 
-import { formatMonthDot } from "@/features/projects/detail/projectOverviewModel";
+import { formatDate } from "@/lib/date";
 
 type DueLinkCheckProps = {
   /** 무엇의 마감에 맞추나: 목표를 고른 태스크는 목표, 나머지는 프로젝트 */
@@ -22,7 +22,7 @@ const TARGET_LABEL = { project: "프로젝트", goal: "목표" } as const;
 
 /**
  * 마감일 칸 아래 「프로젝트 마감일 연동」 · 「목표 마감일 연동」 체크 (CHANGES-1130 L · 보드 DL-W-01 ~ 08).
- * 끄면 「켜면 ○○ 마감일(MM.DD)을 따라가요. 끄면 그날까지만 선택할 수 있어요.」, 켜면 같이 바뀐다는 도움말 (M-7).
+ * 끄면 「켜면 ○○ 마감일(YYYY.MM.DD)을 따라가요. 끄면 그날까지만 선택할 수 있어요.」, 켜면 같이 바뀐다는 도움말 (M-7).
  */
 export default function DueLinkCheck({
   target,
@@ -36,7 +36,7 @@ export default function DueLinkCheck({
     ? showLinkedHelp
       ? `${TARGET_LABEL[target]} 마감일이 바뀌면 이 태스크 마감도 같이 바뀌어요`
       : null
-    : `켜면 ${TARGET_LABEL[target]} 마감일(${formatMonthDot(targetEnd)})을 따라가요. 끄면 그날까지만 선택할 수 있어요.`;
+    : `켜면 ${TARGET_LABEL[target]} 마감일(${formatDate(targetEnd)})을 따라가요. 끄면 그날까지만 선택할 수 있어요.`;
 
   return (
     // 라벨을 눌러도 체크가 바뀐다 (button은 label로 누를 수 있는 요소).

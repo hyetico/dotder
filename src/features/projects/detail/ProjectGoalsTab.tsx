@@ -4,15 +4,18 @@ import { useRef, useState } from "react";
 
 import Button from "@/components/ui/Button";
 import { DeleteConfirmDialog } from "@/components/ui/ConfirmDialog";
+import DateField from "@/components/ui/DateField";
 import EmptyState from "@/components/ui/EmptyState";
 import {
-  FilterPanel,
+  FilterLayer,
   ToolLayer,
   ViewPanel,
-  ViewRow,
+  ViewSelectRow,
   ViewSwitchRow,
   type FilterCategory,
+  type FilterDraft,
 } from "@/components/ui/FilterPanel";
+import FloatingAddButton from "@/components/ui/FloatingAddButton";
 import { CalendarIcon, GoalIcon, PlusIcon, TagIcon } from "@/components/ui/icon";
 import {
   AppliedFilters,
@@ -20,8 +23,8 @@ import {
   ViewButton,
   type AppliedFilter,
 } from "@/components/ui/ListToolbar";
+import QuickAddSheet from "@/components/ui/QuickAddSheet";
 import Segmented from "@/components/ui/Segmented";
-import Select from "@/components/ui/Select";
 import { useToast } from "@/components/ui/Toast";
 
 import { TOAST_TEXT } from "@/content/ui";
@@ -74,15 +77,41 @@ export default function ProjectGoalsTab({ project, goals, tasks, today }: Projec
   const addLockTip = getProjectAddLockTip(project);
   const [openGoalId, setOpenGoalId] = useState<number | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Goal | null>(null);
-  const { updateGoalAsync, deleteGoalAsync, restoreGoalAsync } = useGoalMutations();
+  const { addGoalAsync, updateGoalAsync, deleteGoalAsync, restoreGoalAsync } = useGoalMutations();
+  // 모바일 떠 있는 [＋ 목표 추가] → 빠른 추가 시트 (Guide ①-2 · ③-2 · 보드 04-m)
+  const [isQuickOpen, setIsQuickOpen] = useState(false);
+  const [quickDue, setQuickDue] = useState("");
+  const quickAdd = (title: string) =>
+    addGoalAsync({
+      projectId: project.id,
+      teamId: project.teamId ?? null,
+      title,
+      description: "",
+      status: "NOT_STARTED",
+      color: project.color ?? null,
+      icon: "layout",
+      tags: [],
+      startDate: "",
+      endDate: quickDue,
+      isDueLinked: false,
+    })
+      // 목록에 바로 보여 토스트는 띄우지 않는다 (Guide ⑤ 토스트 없음 · 실패만 알림)
+      .catch((error: unknown) =>
+        toast(error instanceof Error && error.message ? error.message : TOAST_TEXT.saveFailed),
+      );
 
   const statsOf = (goal: Goal) => getGoalStats(goal, tasks, today, project.status, project.endDate);
   const count = (key: GoalStatusFilter) =>
     goals.filter((goal) => key === "all" || goal.status === key).length;
   const lateCount = goals.filter((goal) => statsOf(goal).lateDays != null).length;
-  const visible = selectGoals(goals, { status, tags, sort })
-    .filter((goal) => !lateOnly || statsOf(goal).lateDays != null)
-    .filter((goal) => !hideDone || goal.status !== "COMPLETED");
+  // 필터 조건으로 거르기 — 지금 목록과 모바일 시트의 [결과 n개 보기](적용 전 값)가 같이 쓴다
+  const pick = (filter: { tags: string[]; lateOnly: boolean }) =>
+    selectGoals(goals, { status, tags: filter.tags, sort })
+      .filter((goal) => !filter.lateOnly || statsOf(goal).lateDays != null)
+      .filter((goal) => !hideDone || goal.status !== "COMPLETED");
+  const countWith = (draft: FilterDraft) =>
+    pick({ tags: draft.tag ?? [], lateOnly: (draft.due ?? []).includes("late") }).length;
+  const visible = pick({ tags, lateOnly });
   const openGoal = goals.find((goal) => goal.id === openGoalId) ?? null;
   const isFiltered = status !== "all" || tags.length > 0 || lateOnly;
   const isViewDefault = sort === "due" && !hideDone;
@@ -237,36 +266,49 @@ export default function ProjectGoalsTab({ project, goals, tasks, today }: Projec
         </ul>
       )}
 
-      <ToolLayer
+      <FilterLayer
         isOpen={panel === "filter"}
         onClose={() => setPanel(null)}
         anchorRef={filterRef}
-        title="필터"
-        width={280}
-        resultCount={visible.length}
-        onReset={resetCondition}
-        isResetDisabled={applied.length === 0}
-      >
-        <FilterPanel categories={categories} />
-      </ToolLayer>
+        categories={categories}
+        countWith={countWith}
+      />
       <ToolLayer
         isOpen={panel === "view"}
         onClose={() => setPanel(null)}
         anchorRef={viewRef}
         title="보기"
-        width={300}
+        width={280}
+        kind="view"
         resultCount={visible.length}
         onReset={resetView}
         isResetDisabled={isViewDefault}
       >
         <ViewPanel onReset={resetView} isDefault={isViewDefault}>
-          <ViewRow label="정렬">
-            <Select size="sm" label="정렬" value={sort} onChange={setSort} options={SORT_OPTIONS} />
-          </ViewRow>
+          <ViewSelectRow label="정렬" value={sort} onChange={setSort} options={SORT_OPTIONS} />
           <ViewSwitchRow label="완료 항목 숨기기" checked={hideDone} onChange={setHideDone} />
         </ViewPanel>
       </ToolLayer>
 
+      {/* 모바일: 목록 아래 여백 88 (떠 있는 버튼에 마지막 줄이 가리지 않게 · Layout ①) */}
+      <span aria-hidden className="block h-22 md:hidden" />
+      <FloatingAddButton
+        label="목표 추가"
+        lockedTip={addLockTip}
+        isHidden={isQuickOpen}
+        onClick={() => setIsQuickOpen(true)}
+      />
+      <QuickAddSheet
+        isOpen={isQuickOpen}
+        onClose={() => {
+          setIsQuickOpen(false);
+          setQuickDue("");
+        }}
+        target={project.name}
+        placeholder="목표 이름"
+        chips={<DateField variant="chip" label="마감일" value={quickDue} onChange={setQuickDue} />}
+        onSubmit={(title) => void quickAdd(title)}
+      />
       <GoalAddDrawer
         isOpen={isAddOpen}
         onClose={() => setIsAddOpen(false)}
