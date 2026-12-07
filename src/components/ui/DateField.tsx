@@ -4,7 +4,13 @@ import { useMemo, useRef, useState, type ReactNode } from "react";
 
 import Button from "@/components/ui/Button";
 import { PickChip } from "@/components/ui/Chip";
-import { BackIcon, CalendarIcon, ForwardIcon, Link } from "@/components/ui/icon";
+import {
+  BackIcon,
+  CalendarIcon,
+  CalendarSetIcon,
+  DeadlineLinkedIcon,
+  ForwardIcon,
+} from "@/components/ui/icon";
 import Popover from "@/components/ui/Popover";
 
 import { cn } from "@/lib/cn";
@@ -131,8 +137,11 @@ export default function DateField({
                 ),
           )}
         >
+          {/* 마감일 연동이면 연동 아이콘(칸 잠김) · 날짜가 있으면 날짜 있음 달력 · 비면 빈 달력 (CMP-Icon · MSG-1207d 2) */}
           {linked ? (
-            <Link size={14} aria-hidden className="shrink-0 text-[var(--t3)]" />
+            <DeadlineLinkedIcon size={16} aria-hidden className="shrink-0 text-[var(--t3)]" />
+          ) : value ? (
+            <CalendarSetIcon size={16} aria-hidden className="shrink-0 text-[var(--t3)]" />
           ) : (
             <CalendarIcon size={16} aria-hidden className="shrink-0 text-[var(--t3)]" />
           )}

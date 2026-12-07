@@ -24,9 +24,9 @@ import {
   ArchiveIcon,
   ChevronDownIcon,
   ChevronsUpDownIcon,
-  CirclePause,
   DeadlineChangedIcon,
   OverviewIcon,
+  PauseIcon,
   PlusIcon,
   ProjectIcon,
   SearchIcon,
@@ -444,7 +444,7 @@ function Gallery() {
           </NoticeBand>
           <NoticeBand
             tone="warn"
-            icon={<CirclePause size={18} />}
+            icon={<PauseIcon size={18} />}
             title="보류 중인 프로젝트예요."
             action={<Button size="sm">진행 재개</Button>}
           >

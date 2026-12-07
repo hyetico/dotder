@@ -19,7 +19,7 @@ import {
   ViewSwitchRow,
   type FilterCategory,
 } from "@/components/ui/FilterPanel";
-import { CalendarIcon, GoalIcon, PlusIcon, ProjectIcon, Tag } from "@/components/ui/icon";
+import { CalendarIcon, GoalIcon, PlusIcon, ProjectIcon, TagIcon } from "@/components/ui/icon";
 import {
   AppliedFilters,
   FilterButton,
@@ -266,7 +266,7 @@ function GoalsBody({ scope }: { scope: GoalsScope }) {
     {
       key: "tag",
       label: "태그",
-      icon: <Tag size={16} aria-hidden />,
+      icon: <TagIcon size={16} aria-hidden />,
       options: allTags.map((tag) => ({
         value: tag,
         label: tag,

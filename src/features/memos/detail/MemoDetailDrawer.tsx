@@ -11,10 +11,10 @@ import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import Drawer from "@/components/ui/Drawer";
 import Field from "@/components/ui/Field";
 import {
+  CollapseIcon,
   ExpandIcon,
   ForwardIcon,
   GoalIcon,
-  Minimize2,
   PlusIcon,
   TaskIcon,
   TrashIcon,
@@ -154,7 +154,11 @@ export default function MemoDetailDrawer({
               onClick={() => setIsWide((wide) => !wide)}
               className="max-md:hidden"
             >
-              {isWide ? <Minimize2 size={18} aria-hidden /> : <ExpandIcon size={18} aria-hidden />}
+              {isWide ? (
+                <CollapseIcon size={18} aria-hidden />
+              ) : (
+                <ExpandIcon size={18} aria-hidden />
+              )}
             </Button>
           </>
         }

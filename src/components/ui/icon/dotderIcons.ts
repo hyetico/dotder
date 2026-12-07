@@ -1,5 +1,5 @@
 /**
- * 닷더 아이콘 46개 (CMP-Icon · design/_handoff/2026-12-06/dotder-icons.json).
+ * 닷더 아이콘 53개 (CMP-Icon · design/_handoff/2026-12-07/dotder-icons-1207.json · 12-07에 7개 더함).
  * 값은 24 칸 `<svg viewBox="0 0 24 24">` 안쪽 SVG. 선 굵기는 넣지 않고 크기에서 정한다 (`strokeBySize`).
  */
 export const dotderIcons = {
@@ -128,6 +128,25 @@ export const dotderIcons = {
   /** 삭제 */
   trash:
     '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><line x1="3.5" y1="6" x2="20.5" y2="6"/><path d="M9 6V3.5h6V6"/><path d="M6 6l1 15h10l1-15"/></g>',
+  /** 보류 */
+  pause:
+    '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="9.75" y1="8.5" x2="9.75" y2="15.5"/><line x1="14.25" y1="8.5" x2="14.25" y2="15.5"/></g>',
+  /** 잠김 */
+  lock: '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></g>',
+  /** 마감일 변경 */
+  deadlineEdit:
+    '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 10V7a2 2 0 0 0-2-2h-13a2 2 0 0 0-2 2v11.5a2 2 0 0 0 2 2H9.5"/><line x1="3.5" y1="10" x2="10.5" y2="10"/><line x1="8" y1="3" x2="8" y2="7"/><line x1="16" y1="3" x2="16" y2="7"/><path d="M12 16.75a4.75 4.75 0 0 1 8.1-3.36l1 1"/><polyline points="21.1 11.6 21.1 14.4 18.3 14.4"/><path d="M21.5 16.75a4.75 4.75 0 0 1-8.1 3.36l-1-1"/><polyline points="12.4 21.9 12.4 19.1 15.2 19.1"/></g>',
+  /** 좁게 보기 */
+  collapse:
+    '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 10 14 10 14 4"/><polyline points="4 14 10 14 10 20"/><line x1="14" y1="10" x2="20" y2="4"/><line x1="10" y1="14" x2="4" y2="20"/></g>',
+  /** 태그 */
+  tag: '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 5.5v5.2a2 2 0 0 0 .6 1.4l8 8a2 2 0 0 0 2.8 0l5.2-5.2a2 2 0 0 0 0-2.8l-8-8a2 2 0 0 0-1.4-.6H5.5a2 2 0 0 0-2 2z"/><circle cx="8.25" cy="8.25" r="1.3" fill="currentColor" stroke="none"/></g>',
+  /** 마감일 연동 */
+  deadlineLinked:
+    '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 10V7a2 2 0 0 0-2-2h-13a2 2 0 0 0-2 2v11.5a2 2 0 0 0 2 2H9.5"/><line x1="3.5" y1="10" x2="10.5" y2="10"/><line x1="8" y1="3" x2="8" y2="7"/><line x1="16" y1="3" x2="16" y2="7"/><g transform="rotate(-45 16.75 16.75)"><path d="M15.25 13.75h-1.25a3 3 0 0 0 0 6h1.25"/><path d="M18.25 13.75h1.25a3 3 0 0 1 0 6h-1.25"/><line x1="14.75" y1="16.75" x2="18.75" y2="16.75"/></g></g>',
+  /** 달력 · 날짜 있음 */
+  calendarSet:
+    '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><line x1="3.5" y1="10" x2="20.5" y2="10"/><line x1="8" y1="3" x2="8" y2="7"/><line x1="16" y1="3" x2="16" y2="7"/><circle cx="8" cy="13.75" r="1.25" fill="currentColor" stroke="none"/><circle cx="12" cy="13.75" r="1.25" fill="currentColor" stroke="none"/><circle cx="16" cy="13.75" r="1.25" fill="currentColor" stroke="none"/><circle cx="8" cy="17.25" r="1.25" fill="currentColor" stroke="none"/><circle cx="12" cy="17.25" r="1.25" fill="currentColor" stroke="none"/><circle cx="16" cy="17.25" r="1.25" fill="currentColor" stroke="none"/></g>',
 } as const;
 
 /** 아이콘 이름 (json `name`) */

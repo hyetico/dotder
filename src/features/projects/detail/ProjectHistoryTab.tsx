@@ -4,8 +4,8 @@ import { useState } from "react";
 
 import EmptyState from "@/components/ui/EmptyState";
 import {
-  CalendarSync,
   CheckIcon,
+  DeadlineEditIcon,
   EditIcon,
   GoalIcon,
   HistoryIcon as HistoryGlyph,
@@ -50,7 +50,7 @@ const matchesWide = (kind: HistoryKind, entry: ProjectHistoryEntry) =>
 export function HistoryIcon({ entry }: { entry: ProjectHistoryEntry }) {
   const icon =
     entry.kind === "deadline" || entry.kind === "start" ? (
-      <CalendarSync size={16} aria-hidden />
+      <DeadlineEditIcon size={16} aria-hidden />
     ) : entry.kind === "status" ? (
       <EditIcon size={16} aria-hidden />
     ) : entry.kind === "done" ? (

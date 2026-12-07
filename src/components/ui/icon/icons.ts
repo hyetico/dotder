@@ -1,6 +1,6 @@
 import { createIcon } from "@/components/ui/icon/AppIcon";
 
-/* 닷더 아이콘 46개 (CMP-Icon). 이름은 json `name` + Icon */
+/* 닷더 아이콘 53개 (CMP-Icon). 이름은 json `name` + Icon */
 export const BackIcon = createIcon("back");
 export const ForwardIcon = createIcon("forward");
 export const ChevronDownIcon = createIcon("chevronDown");
@@ -48,8 +48,10 @@ export const DuplicateIcon = createIcon("duplicate");
 export const ArchiveIcon = createIcon("archive");
 export const TrashIcon = createIcon("trash");
 
-/**
- * 닷더 세트에 아직 없는 lucide 아이콘 (CHANGES-2026-12-06 3장 [확인]).
- * 쓰는 곳을 지우지 않고 남겨 둔다. 세트에 들어오면 여기서 빼고 바꾼다.
- */
-export { CalendarSync, CirclePause, Link, Lock, Minimize2, Tag } from "lucide-react";
+export const PauseIcon = createIcon("pause");
+export const LockIcon = createIcon("lock");
+export const DeadlineEditIcon = createIcon("deadlineEdit");
+export const CollapseIcon = createIcon("collapse");
+export const TagIcon = createIcon("tag");
+export const DeadlineLinkedIcon = createIcon("deadlineLinked");
+export const CalendarSetIcon = createIcon("calendarSet");

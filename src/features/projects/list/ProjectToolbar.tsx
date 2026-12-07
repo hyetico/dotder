@@ -10,7 +10,7 @@ import {
   ViewSwitchRow,
   type FilterCategory,
 } from "@/components/ui/FilterPanel";
-import { CalendarIcon, ColorIcon, Tag } from "@/components/ui/icon";
+import { CalendarIcon, ColorIcon, TagIcon } from "@/components/ui/icon";
 import {
   AppliedFilters,
   FilterButton,
@@ -83,7 +83,7 @@ export default function ProjectToolbar({
     {
       key: "tag",
       label: "태그",
-      icon: <Tag size={16} aria-hidden />,
+      icon: <TagIcon size={16} aria-hidden />,
       options: allTags.map((tag) => ({
         value: tag,
         label: tag,
