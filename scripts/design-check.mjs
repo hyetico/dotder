@@ -4,6 +4,7 @@
  * 색 · 간격 · 글자 크기 토큰은 디자인 기준(design/boards/ · design/boards/docs/)에서만 정한다 (CLAUDE.md
  * 「디자인 기준 밖 구현 금지」). 하나라도 생기거나 바뀌면 목록을 보여 주고 1로 끝난다.
  * 디자인 문서가 새로 만들어도 된다고 한 토큰은 `ALLOWED_NEW`에 이름을 적어 통과시킨다.
+ * 디자인 문서가 값을 바꾼 토큰은 `ALLOWED_CHANGED`에 이름과 새 값(라이트 · 다크)을 적어 통과시킨다.
  * 지워진 변수는 알려 주기만 한다.
  *
  * 비교 기준은 `DESIGN_CHECK_BASE`(기본 develop, 없으면 origin/develop).
@@ -16,8 +17,26 @@ import { readFileSync } from "node:fs";
 
 const FILE = "src/app/globals.css";
 
+// 디자인 문서가 값을 바꾼 토큰 (이름 → 허용하는 새 값). 적힌 값과 다르면 실패.
+const ALLOWED_CHANGED = new Map([
+  // MSG-1207b 3 · Components ① --tour-ring: 코치마크 테두리를 프로젝트 퍼플로 (라이트 · 다크)
+  ["--tour-ring", new Set(["#8b55b2", "#ae88c9"])],
+  // CHANGES-2026-12-06-panel · 이름 --panel 은 떠 있는 패널 바탕으로 쓴다 (예전 태스크 묶음 값은 --task-panel 로 옮김)
+  ["--panel", new Set(["#fff", "#16181c"])],
+]);
+
 // 디자인 문서가 새로 만들어도 된다고 한 토큰만 (이름 기준 · 라이트 · 다크 모두). 그 밖의 새 토큰은 실패.
 const ALLOWED_NEW = new Set([
+  // CHANGES-2026-12-06-panel · 떠 있는 패널 · 사이드바 전용 호버 (Components ① 색 · 그림자)
+  "--canvas",
+  "--panel",
+  "--panel-line",
+  "--nav-hover",
+  "--sh-panel",
+  // MSG-1207c · 사이드바 · 드로어 메뉴 아이콘 (Components ① 색 --nav-icon)
+  "--nav-icon",
+  // 예전 태스크 목록 「판」 --panel(#eef0f3 · #22262b)이 새 --panel과 겹쳐 이름만 바꿈 (값 그대로)
+  "--task-panel",
   // CHANGES-1201 B · 메모 「추가한 것」 라벨 · 테두리 없는 카드 그림자
   "--label-task-bg",
   "--label-task-fg",
@@ -110,7 +129,10 @@ const varName = (key) =>
     .replace(/ #\d+$/, "");
 const allowed = [...next].filter(([key]) => !prev.has(key) && ALLOWED_NEW.has(varName(key)));
 const added = [...next].filter(([key]) => !prev.has(key) && !ALLOWED_NEW.has(varName(key)));
-const changed = [...next].filter(([key, value]) => prev.has(key) && prev.get(key) !== value);
+const isAllowedChange = ([key, value]) => ALLOWED_CHANGED.get(varName(key))?.has(value) ?? false;
+const changedAll = [...next].filter(([key, value]) => prev.has(key) && prev.get(key) !== value);
+const allowedChanged = changedAll.filter(isAllowedChange);
+const changed = changedAll.filter((entry) => !isAllowedChange(entry));
 const removed = [...prev].filter(([key]) => !next.has(key));
 
 if (removed.length) {
@@ -121,6 +143,11 @@ if (removed.length) {
 if (allowed.length) {
   console.log(`허용 목록에 있는 새 변수 ${allowed.length}개 (통과):`);
   for (const [key, value] of allowed) console.log(`  + ${key}: ${value}`);
+}
+
+if (allowedChanged.length) {
+  console.log(`허용 목록에 있는 값 변경 ${allowedChanged.length}개 (통과):`);
+  for (const [key, value] of allowedChanged) console.log(`  ~ ${key}: ${prev.get(key)} → ${value}`);
 }
 
 if (!added.length && !changed.length) {

@@ -5,7 +5,14 @@ import { cn } from "@/lib/cn";
 import type { ButtonHTMLAttributes, ReactNode, Ref } from "react";
 
 export type ButtonVariant =
-  "primary" | "secondary" | "secondaryDanger" | "ghost" | "ghostText" | "danger" | "onToast";
+  | "primary"
+  | "secondary"
+  | "secondaryDanger"
+  | "ghost"
+  | "ghostText"
+  | "ghostNav"
+  | "danger"
+  | "onToast";
 export type ButtonSize = "lg" | "md" | "sm" | "xs";
 
 type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"> & {
@@ -63,6 +70,9 @@ const variantClassName: Record<ButtonVariant, string> = {
     "border-[var(--border)] bg-[var(--surface)] text-[var(--bad)] hover:border-[var(--btn-secondary-line-h)] hover:bg-[var(--s2)] active:bg-[var(--s3)] disabled:opacity-40 aria-disabled:opacity-40",
   ghost:
     "border-transparent text-[var(--t2)] hover:bg-[var(--s3)] hover:text-[var(--text)] disabled:opacity-40 aria-disabled:opacity-40",
+  // 사이드바(바깥 바탕 --canvas) 안 고스트: 호버 · 눌림(창이 열린 동안) --nav-hover (CMP-Nav 「호버 · 눌림」 · 접기 · ⇅ · 설정)
+  ghostNav:
+    "border-transparent text-[var(--t2)] hover:bg-[var(--nav-hover)] hover:text-[var(--text)] aria-expanded:bg-[var(--nav-hover)] disabled:opacity-40 aria-disabled:opacity-40",
   // 본문 글자색 ghost (카드 ⋯ · 보드 01: --text + 투명도 0.7은 부르는 쪽)
   ghostText:
     "border-transparent text-[var(--text)] hover:bg-[var(--s3)] disabled:opacity-40 aria-disabled:opacity-40",

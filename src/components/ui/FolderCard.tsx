@@ -130,7 +130,7 @@ type FolderAddCardProps = {
 
 /**
  * 폴더 모양 「추가」 카드 (보드 02 · 02-c). FolderCard와 같은 탭(180 × 31) + 몸통(모서리 0 · 16 · 16 · 16 · 안쪽 20/22 · 사이 6),
- * 면 --folder-add-bg(라이트 --s3 · 다크 --s2) · 점선 · 그림자 없음. + 원 40(--folder-add-icon-bg · 아이콘 20 --t2) · 제목 --text · 설명 12 --t3.
+ * 면 --folder-add-bg(라이트 --s3 · 다크 --s2) · 점선 · 그림자 없음. + 원 40(--folder-add-icon-bg · 아이콘 18 --t2) · 제목 --text · 설명 12 --t3.
  * 같은 줄 카드 높이를 채우고, 혼자면 --folder-card-min-h.
  *
  * @example
@@ -167,7 +167,7 @@ export function FolderAddCard({
           ref={iconRef}
           className="inline-flex size-10 items-center justify-center rounded-full bg-[var(--folder-add-icon-bg)] text-[var(--t2)]"
         >
-          <PlusIcon size={20} aria-hidden />
+          <PlusIcon size={18} aria-hidden />
         </span>
         <strong
           className={cn(

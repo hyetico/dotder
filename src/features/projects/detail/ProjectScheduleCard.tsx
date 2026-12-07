@@ -334,7 +334,7 @@ export default function ProjectScheduleCard({
             </span>
           ) : null}
           <span className="inline-flex items-center gap-1.5">
-            <i className="inline-flex size-3.5 items-center justify-center rounded-full bg-[var(--text)] text-[var(--surface)]">
+            <i className="inline-flex text-[var(--text)]">
               <DeadlineChangedIcon size={12} aria-hidden />
             </i>
             마감 변경 (눌러서 보기)
@@ -730,19 +730,22 @@ export default function ProjectScheduleCard({
   );
 }
 
-/** 마감 변경 깃발 (DOC2 06): 막대보다 6 큰 원 · 올리거나 초점 · 누르면 아래 툴팁 */
+/**
+ * 마감 변경 깃발 (CMP-ScheduleCard · CMP-Icon): 원 없이 12 · 깃대(아이콘 x 5.5/24)를 바뀐 날짜에 맞추고
+ * 깃대 끝을 막대 윗선(top 18) 2 위에 둔다. 누르는 자리 24 × 24 · 올리거나 초점 · 누르면 아래 툴팁.
+ */
 function DeadlineFlag({ change, left }: { change: ProjectDeadlineChange; left: number }) {
   const [isOpen, setIsOpen] = useState(false);
   const days = getDayDelta(change.previousEndDate, change.nextEndDate);
   return (
-    <span className="group absolute top-3.5 z-20 -translate-x-1/2" style={{ left: `${left}%` }}>
+    <span className="group absolute -top-0.25 z-20 -ml-2.25" style={{ left: `${left}%` }}>
       <button
         type="button"
         aria-label={`마감 변경 ${formatMonthDot(change.changedAt.slice(0, 10))}`}
         aria-expanded={isOpen}
         onClick={() => setIsOpen((open) => !open)}
         onBlur={() => setIsOpen(false)}
-        className="kit-focus inline-flex size-3.5 cursor-pointer items-center justify-center rounded-full bg-[var(--text)] text-[var(--surface)]"
+        className="kit-focus inline-flex size-6 cursor-pointer items-center justify-center rounded-[var(--radius-xs)] text-[var(--text)]"
       >
         <DeadlineChangedIcon size={12} aria-hidden />
       </button>

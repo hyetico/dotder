@@ -23,12 +23,14 @@ import GoalMosaic from "@/components/ui/GoalMosaic";
 import {
   ArchiveIcon,
   ChevronDownIcon,
-  CirclePause,
+  ChevronsUpDownIcon,
   DeadlineChangedIcon,
   OverviewIcon,
+  PauseIcon,
   PlusIcon,
   ProjectIcon,
   SearchIcon,
+  SidebarIcon,
   TaskIcon,
   WarningIcon,
 } from "@/components/ui/icon";
@@ -187,6 +189,22 @@ function Gallery() {
               </Button>
             </div>
           ))}
+          {/* 사이드바(바깥 바탕 --canvas) 안 고스트: 호버 · 창이 열린 동안 --nav-hover (접기 · ⇅ · 설정) */}
+          <div className="flex flex-wrap items-center gap-2 rounded-[var(--radius-md)] bg-[var(--canvas)] p-3">
+            <Button variant="ghostNav" size="xs" iconOnly aria-label="사이드바 접기">
+              <SidebarIcon size={16} aria-hidden />
+            </Button>
+            <Button
+              variant="ghostNav"
+              size="xs"
+              iconOnly
+              aria-label="메인 프로젝트 바꾸기"
+              aria-haspopup="dialog"
+              aria-expanded
+            >
+              <ChevronsUpDownIcon size={16} aria-hidden />
+            </Button>
+          </div>
         </Section>
 
         <Section id="input" title="입력칸 · 검색칸">
@@ -426,7 +444,7 @@ function Gallery() {
           </NoticeBand>
           <NoticeBand
             tone="warn"
-            icon={<CirclePause size={18} />}
+            icon={<PauseIcon size={18} />}
             title="보류 중인 프로젝트예요."
             action={<Button size="sm">진행 재개</Button>}
           >
@@ -526,7 +544,7 @@ function Gallery() {
             title="프로젝트가 없어요"
             actions={<Button variant="primary">추가</Button>}
           />
-          <div className="w-full rounded-[var(--radius-lg)] bg-[var(--panel)] p-4">
+          <div className="w-full rounded-[var(--radius-lg)] bg-[var(--task-panel)] p-4">
             <EmptyState
               variant="card"
               icon={<SearchIcon size={48} />}

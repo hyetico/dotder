@@ -14,14 +14,14 @@ import { DeleteConfirmDialog } from "@/components/ui/ConfirmDialog";
 import EmptyState from "@/components/ui/EmptyState";
 import {
   CalendarIcon,
-  CirclePause,
-  CrownIcon,
+  CrownFilledIcon,
   EditIcon,
   GoalIcon,
   HistoryIcon,
-  Lock,
+  LockIcon,
   MemoIcon,
   OverviewIcon,
+  PauseIcon,
   ProjectIcon,
   StarFilledIcon,
   StarIcon,
@@ -170,7 +170,7 @@ function DetailBody({ projectId }: { projectId: number }) {
         className="inline-flex shrink-0"
         style={{ color: projectColorVar(project.color) }}
       >
-        <CrownIcon size={14} aria-hidden />
+        <CrownFilledIcon size={14} aria-hidden />
       </span>
       <Badge>메인 프로젝트</Badge>
     </>
@@ -339,7 +339,7 @@ function DetailBody({ projectId }: { projectId: number }) {
       {project.status === "ON_HOLD" ? (
         <NoticeBand
           tone="warn"
-          icon={<CirclePause size={18} />}
+          icon={<PauseIcon size={18} />}
           title="보류 중인 프로젝트예요."
           action={
             <Button
@@ -355,7 +355,7 @@ function DetailBody({ projectId }: { projectId: number }) {
           목표 · 태스크 · 메모를 추가하거나 고칠 수 없어요.
         </NoticeBand>
       ) : isDone ? (
-        <NoticeBand tone="n" icon={<Lock size={14} />} title="완료한 프로젝트예요.">
+        <NoticeBand tone="n" icon={<LockIcon size={18} />} title="완료한 프로젝트예요.">
           보기만 할 수 있어요. 보관 · 복제 · 삭제는 ⋯ 메뉴에서 할 수 있어요.
         </NoticeBand>
       ) : lateDays != null ? (

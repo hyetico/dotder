@@ -3,12 +3,14 @@
 import { useToast } from "@/components/ui/Toast";
 
 import { TOAST_TEXT, duplicatedToast } from "@/content/ui";
+import { getProjects } from "@/features/projects/api/projects";
 import { useProjectMutations } from "@/features/projects/hooks/useProjectMutations";
 
 import { toDateKey } from "@/lib/date";
 import {
   MAX_FAVORITES,
   getFavoriteProjectIds,
+  setFavoriteProjectIds,
   toggleFavoriteProjectId,
 } from "@/lib/projectSwitcherPreferences";
 
@@ -34,10 +36,26 @@ export function useProjectActions() {
 
   const failed = (retry: () => void) => toast(TOAST_TEXT.saveFailed, { retry });
 
+  // 메인 지정 · 해제 + [되돌리기]. 메인은 즐겨찾기가 될 수 없어 지정하면 즐겨찾기에서 빠지고,
+  // 되돌리면 앞 메인과 즐겨찾기 자리까지 그대로 돌아온다 (PRD ② 「메인 · 즐겨찾기」 · Guide ③ 메인 지정)
   const toggleMain = async (project: Project) => {
+    const previousMainId = (await getProjects()).find((item) => item.isMain)?.id ?? null;
+    const previousFavorites = getFavoriteProjectIds();
+
+    const undo = async () => {
+      if (previousMainId == null) {
+        await setMainProjectAsync({ projectId: project.id, isMain: false });
+      } else {
+        await setMainProjectAsync({ projectId: previousMainId, isMain: true });
+      }
+      setFavoriteProjectIds(previousFavorites);
+    };
+
     try {
       await setMainProjectAsync({ projectId: project.id, isMain: !project.isMain });
-      toast(project.isMain ? TOAST_TEXT.mainCleared : TOAST_TEXT.mainSet);
+      toast(project.isMain ? TOAST_TEXT.mainCleared : TOAST_TEXT.mainSet, {
+        undo: () => void undo().catch(() => failed(() => void undo())),
+      });
     } catch {
       failed(() => void toggleMain(project));
     }

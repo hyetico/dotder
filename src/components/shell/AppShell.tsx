@@ -39,8 +39,9 @@ function writeCollapsed(value: boolean) {
 }
 
 /**
- * 앱 틀 (REBUILD 3-1 · 보드 01 · T 01 · M 01).
- * 웹 · 태블릿(768 이상): 사이드바 245, 접으면 64 막대(브라우저에 기억 · REBUILD 6).
+ * 앱 틀 (REBUILD 3-1 · 보드 01 · T 01 · M 01 · Layout ① 「바탕 · 패널」).
+ * 웹(1024 이상): 바깥 --canvas 위 사이드바 245(접으면 64 막대 · 브라우저에 기억 · REBUILD 6) +
+ * 떠 있는 패널(위 · 오른쪽 · 아래 8 · 모서리 12 · --panel · 라이트 그림자 / 다크 가는 선 --sh-panel) 안에 헤더 · 본문, 스크롤은 패널 안.
  * 접고 펼 때 폭이 0.2초 동안 바뀌고, 글자는 접히는 동안 숨는다 (DOC3 14).
  * 모바일: 사이드바 없이 헤더 ☰로 왼쪽 300 시트(보드 M 01-g).
  * 옛 화면이 쓰는 헤더 버튼 자리 · 알림 창 · 상세 드로어 밀림(`--drawer-offset`)을 그대로 받는다.
@@ -70,6 +71,13 @@ export default function AppShell({ children }: { children: ReactNode }) {
   }, []);
 
   const isDemo = useMode() === "demo";
+  // 웹은 패널 안에서 스크롤하므로, 다른 화면으로 가면 패널을 맨 위로 돌린다 (창 스크롤은 Next가 맡는다)
+  const panelRef = useRef<HTMLDivElement>(null);
+  const pathname = usePathname();
+
+  useEffect(() => {
+    panelRef.current?.scrollTo({ top: 0 });
+  }, [pathname]);
 
   return (
     <PageMetaProvider>
@@ -80,7 +88,9 @@ export default function AppShell({ children }: { children: ReactNode }) {
             <DemoTour />
           </Suspense>
           <SaveErrorToast />
-          <div className="flex min-h-dvh bg-[var(--bg)] text-[var(--text)]">
+          {/* 웹(≥1024): 바깥 바탕 --canvas 위에 사이드바(선 없음) + 헤더 · 본문을 담은 떠 있는 패널 하나 · 스크롤은 패널 안에서만
+              (Layout ① 「바탕 · 패널」 · CHANGES-2026-12-06-panel). 태블릿 · 모바일은 패널 없이 본문 전체 폭 */}
+          <div className="flex min-h-dvh bg-[var(--bg)] text-[var(--text)] lg:h-[calc(100dvh-var(--tour-bar-h))] lg:min-h-0 lg:bg-[var(--canvas)]">
             <aside
               className={cn(
                 // 막대 툴팁 · 프로젝트 전환 팝오버가 헤더 위로 뜨도록 헤더보다 한 층 위 (DOC4 --z-sidebar)
@@ -100,7 +110,10 @@ export default function AppShell({ children }: { children: ReactNode }) {
                 />
               </Suspense>
             </aside>
-            <div className="relative flex min-w-0 flex-1 flex-col transition-[margin-right] duration-[400ms] ease-in-out motion-reduce:duration-0 lg:mr-[var(--drawer-offset)]">
+            <div
+              ref={panelRef}
+              className="relative flex min-w-0 flex-1 flex-col transition-[margin-right] duration-[400ms] ease-in-out motion-reduce:duration-0 lg:my-2 lg:mr-[calc(var(--drawer-offset)+var(--spacing)*2)] lg:overflow-y-auto lg:rounded-[var(--radius-md)] lg:bg-[var(--panel)] lg:shadow-[var(--sh-panel)]"
+            >
               <Suspense fallback={<div aria-hidden className="h-14 shrink-0" />}>
                 <ShellHeader onOpenMenu={() => setIsSheetOpen(true)} />
               </Suspense>

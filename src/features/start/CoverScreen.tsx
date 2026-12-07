@@ -91,7 +91,7 @@ export default function CoverScreen() {
           width={7}
           height={7}
           rx={1.5}
-          fill={projectColorVar(color, "fixed")}
+          fill={projectColorVar(color)}
         />
       ))}
       {FLOATS.map(([x, y, color, opacity, r]) => (
@@ -103,7 +103,7 @@ export default function CoverScreen() {
           width={7}
           height={7}
           rx={1.5}
-          fill={projectColorVar(color, "fixed")}
+          fill={projectColorVar(color)}
           opacity={opacity}
           transform={`rotate(${r} ${x + 3.5} ${y + 3.5})`}
         />
@@ -182,7 +182,7 @@ export default function CoverScreen() {
                   <i
                     key={`${color}-${index}`}
                     className="block size-3 rounded-[var(--radius-bar)]"
-                    style={{ background: projectColorVar(color, "fixed") }}
+                    style={{ background: projectColorVar(color) }}
                   />
                 ))}
               </span>

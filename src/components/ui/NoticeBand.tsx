@@ -28,7 +28,7 @@ const toneClassName: Record<NoticeBandTone, string> = {
  * 상세 맨 위 안내 띠 (보드 ST-W-01 · 05 · 07). 모서리 12 · 안쪽 12/12/12/16 · 사이 12 · 14/20, `role="status"`.
  *
  * @example
- * <NoticeBand tone="warn" icon={<CirclePause size={18} />} title="보류 중인 프로젝트예요." action={<Button size="sm">진행 재개</Button>}>
+ * <NoticeBand tone="warn" icon={<PauseIcon size={18} />} title="보류 중인 프로젝트예요." action={<Button size="sm">진행 재개</Button>}>
  *   새 목표 · 태스크 · 메모를 추가할 수 없어요.
  * </NoticeBand>
  */

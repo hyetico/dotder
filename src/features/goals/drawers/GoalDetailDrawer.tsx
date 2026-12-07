@@ -12,7 +12,13 @@ import DateField from "@/components/ui/DateField";
 import Drawer from "@/components/ui/Drawer";
 import Field from "@/components/ui/Field";
 import GoalMosaic from "@/components/ui/GoalMosaic";
-import { DuplicateIcon, ExpandIcon, Minimize2, TrashIcon, WarningIcon } from "@/components/ui/icon";
+import {
+  CollapseIcon,
+  DuplicateIcon,
+  ExpandIcon,
+  TrashIcon,
+  WarningIcon,
+} from "@/components/ui/icon";
 import { MenuItem, MenuSeparator, MoreMenu } from "@/components/ui/Menu";
 import PeriodFields from "@/components/ui/PeriodFields";
 import QuickAddInput from "@/components/ui/QuickAddInput";
@@ -284,7 +290,11 @@ export default function GoalDetailDrawer({ goal, tasks, onClose }: GoalDetailDra
               onClick={() => setIsWide((wide) => !wide)}
               className="max-md:hidden"
             >
-              {isWide ? <Minimize2 size={18} aria-hidden /> : <ExpandIcon size={18} aria-hidden />}
+              {isWide ? (
+                <CollapseIcon size={18} aria-hidden />
+              ) : (
+                <ExpandIcon size={18} aria-hidden />
+              )}
             </Button>
           </>
         }

@@ -12,10 +12,10 @@ import Drawer from "@/components/ui/Drawer";
 import Field from "@/components/ui/Field";
 import {
   ChevronDownIcon,
+  CollapseIcon,
   DuplicateIcon,
   ExpandIcon,
-  Lock,
-  Minimize2,
+  LockIcon,
   TrashIcon,
   WarningIcon,
 } from "@/components/ui/icon";
@@ -234,7 +234,7 @@ export default function TaskDetailDrawer({
                 className="max-md:hidden"
               >
                 {isWide ? (
-                  <Minimize2 size={18} aria-hidden />
+                  <CollapseIcon size={18} aria-hidden />
                 ) : (
                   <ExpandIcon size={18} aria-hidden />
                 )}
@@ -264,7 +264,7 @@ export default function TaskDetailDrawer({
                 role="status"
                 className="flex items-center gap-2 rounded-[var(--radius-sm)] bg-[var(--warn-bg)] px-3 py-2.5 text-sm text-[var(--warn)]"
               >
-                <Lock size={16} aria-hidden className="shrink-0" />
+                <LockIcon size={16} aria-hidden className="shrink-0" />
                 {lockTip}
               </p>
             ) : null}

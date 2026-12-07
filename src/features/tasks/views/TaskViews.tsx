@@ -856,7 +856,7 @@ export function TaskListView({
 
   if (visiblePanels.length === 0) {
     return (
-      <section className="relative mt-1.5 rounded-[var(--radius-lg)] bg-[var(--panel)] px-4 pt-5.5 pb-4">
+      <section className="relative mt-1.5 rounded-[var(--radius-lg)] bg-[var(--task-panel)] px-4 pt-5.5 pb-4">
         <span
           aria-hidden
           className="absolute -top-1.5 left-10 h-3 w-18 rounded-[var(--radius-xs)]"
@@ -901,7 +901,7 @@ export function TaskListView({
             aria-label={panel.label || "태스크"}
             className={cn(
               "relative mt-1.5 flex flex-col gap-3 rounded-[var(--radius-lg)] px-4 pt-5.5 pb-4",
-              panel.box ?? "bg-[var(--panel)]",
+              panel.box ?? "bg-[var(--task-panel)]",
             )}
           >
             <span

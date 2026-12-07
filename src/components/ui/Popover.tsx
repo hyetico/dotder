@@ -61,8 +61,10 @@ type PopoverProps = {
   align?: "start" | "end" | "center";
   /** 역할. 메뉴면 "menu" */
   role?: "menu" | "dialog" | "listbox";
-  /** 기준 요소와 띄우는 거리. 기본 6, 사이드바 메인 칸에 붙는 프로젝트 전환은 4 (보드 CC-W-01) */
+  /** 기준 요소와 띄우는 거리. 기본 6, 사이드바 메인 카드 위에 뜨는 프로젝트 전환은 8 (PR-LW-01b) */
   gap?: 4 | 6 | 8;
+  /** 놓는 쪽. 기본은 아래(모자라면 위로 뒤집힘), "top"은 늘 기준 요소 위 (사이드바 맨 아래 ⇅ 전환 창) */
+  side?: "bottom" | "top";
   /** 모바일 시트에서 줄을 좌우 8씩 넓힌다 (보드 M 01-j). ⋯ 메뉴 시트는 넓히지 않는다 (보드 M 03-e) */
   sheetBleed?: boolean;
   /**
@@ -103,6 +105,7 @@ export default function Popover({
   align = "start",
   role = "dialog",
   gap = GAP,
+  side = "bottom",
   sheetBleed = true,
   isInlineOnMobile = false,
   children,
@@ -128,6 +131,7 @@ export default function Popover({
       align={align}
       role={role}
       gap={gap}
+      side={side}
     >
       {children}
     </FloatingPanel>
@@ -142,9 +146,10 @@ function FloatingPanel({
   align,
   role,
   gap,
+  side,
   children,
 }: Omit<PopoverProps, "isOpen"> &
-  Required<Pick<PopoverProps, "width" | "align" | "role" | "gap">>) {
+  Required<Pick<PopoverProps, "width" | "align" | "role" | "gap" | "side">>) {
   const panelRef = useRef<HTMLDivElement>(null);
   const [place, setPlace] = useState<{ top: number; left: number; width?: number } | null>(null);
   const isTop = useLayer({
@@ -184,7 +189,9 @@ function FloatingPanel({
       left = Math.max(EDGE, Math.min(left, window.innerWidth - panelWidth - EDGE));
       let top = anchor.bottom + gap;
 
-      if (top + panelHeight > window.innerHeight - EDGE) {
+      if (side === "top") {
+        top = Math.max(EDGE, anchor.top - panelHeight - gap);
+      } else if (top + panelHeight > window.innerHeight - EDGE) {
         top = Math.max(EDGE, anchor.top - panelHeight - gap);
       }
 
@@ -219,7 +226,7 @@ function FloatingPanel({
       window.removeEventListener("scroll", update, true);
       document.removeEventListener("pointerdown", handlePointerDown);
     };
-  }, [align, anchorRef, gap, width]);
+  }, [align, anchorRef, gap, side, width]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {

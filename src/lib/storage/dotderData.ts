@@ -4,6 +4,7 @@ import { mockProjectDeadlineChanges } from "@/lib/mock/projectDeadlineChanges";
 import { mockProjectHistory } from "@/lib/mock/projectHistory";
 import { mockProjects } from "@/lib/mock/projects";
 import { mockTasks } from "@/lib/mock/tasks";
+import { toOptionalProjectColorKey, toProjectColorKey } from "@/lib/projectPalette";
 import { removeMainFromFavorites } from "@/lib/projectSwitcherPreferences";
 import { activityMarks, keepRecentActivity } from "@/lib/storage/activity";
 import { readMode, type DotderMode } from "@/lib/storage/dotderMode";
@@ -36,8 +37,18 @@ export function snapshotData(): DotderData {
 }
 
 function applyData(data: DotderData) {
-  replaceItems(mockProjects, data.projects ?? []);
-  replaceItems(mockGoals, data.goals ?? []);
+  // 옛 저장 데이터의 색(hex · 옛 이름)은 읽을 때 색 키로 바꾼다. 이미 키면 그대로 (projectPalette LEGACY_COLOR_KEYS)
+  replaceItems(
+    mockProjects,
+    (data.projects ?? []).map((project) => ({
+      ...project,
+      color: toProjectColorKey(project.color),
+    })),
+  );
+  replaceItems(
+    mockGoals,
+    (data.goals ?? []).map((goal) => ({ ...goal, color: toOptionalProjectColorKey(goal.color) })),
+  );
   replaceItems(mockTasks, data.tasks ?? []);
   replaceItems(mockMemos, data.memos ?? []);
   replaceItems(mockProjectHistory, data.history ?? []);

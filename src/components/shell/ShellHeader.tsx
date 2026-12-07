@@ -19,8 +19,8 @@ type ShellHeaderProps = {
 };
 
 /**
- * 헤더 (보드 01 · T 01 · M 01). 56 · 아래 선 --border.
- * 웹: 왼쪽 위치(아이콘 16 + 메뉴 이름) · 오른쪽 검색 테두리 아이콘 버튼 36 + 화면 버튼 자리 (사이 8). 안쪽은 본문과 같은 틀(최대 1280 · 좌우 40 · 가운데).
+ * 헤더 (보드 01 · T 01 · M 01). 56 · 태블릿 · 모바일은 아래 선 --border, 웹은 패널 안 맨 위(선 없음 · 바탕 --panel).
+ * 웹: 왼쪽 위치(아이콘 16 + 메뉴 이름) · 오른쪽 화면 버튼 자리 (검색은 사이드바 검색 줄 · CHANGES-2026-12-06-sidebar). 안쪽은 본문과 같은 틀(최대 1280 · 좌우 40 · 가운데).
  * 태블릿 · 모바일: 제목 18/24 + 부제 12 · 검색 · 화면 버튼 자리 · (모바일) ☰. 왼 16 · 오 12.
  * 화면 버튼 자리는 옛 화면도 쓰는 `HeaderActionsSlot`이다.
  * 상세 화면(`usePageMeta`의 `back`, 보드 03): 웹 위치는 「메뉴 / 이름…」, 안쪽 틀은 목록과 같은 최대 1280 · 좌우 40.
@@ -40,7 +40,8 @@ export default function ShellHeader({ onOpenMenu }: ShellHeaderProps) {
 
   return (
     // 늘 보이게 위에 붙는다 · 드로어 아래 (REBUILD 6 · 11.25)
-    <header className="sticky top-[var(--tour-bar-h)] z-[var(--z-header)] h-14 shrink-0 border-b border-[var(--border)] bg-[var(--surface)]">
+    // 웹은 패널 맨 위에 고정 · 아래 선 없음 · 바탕 = 패널 색(투명이면 스크롤 때 본문이 비친다 · Layout ① 「헤더」)
+    <header className="sticky top-[var(--tour-bar-h)] z-[var(--z-header)] h-14 shrink-0 border-b border-[var(--border)] bg-[var(--surface)] lg:top-0 lg:border-b-0 lg:bg-[var(--panel)]">
       {/* 안쪽은 본문과 같은 틀: 최대 1280 · 좌우 40 · 가운데 (REBUILD 5 페이지 헤더) */}
       <div
         className={cn(

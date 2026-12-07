@@ -13,12 +13,12 @@ import DateField from "@/components/ui/DateField";
 import Drawer from "@/components/ui/Drawer";
 import Field from "@/components/ui/Field";
 import {
+  CollapseIcon,
+  CrownFilledIcon,
   DuplicateIcon,
   ExpandIcon,
-  Minimize2,
   TrashIcon,
   WarningIcon,
-  CrownFilledIcon,
 } from "@/components/ui/icon";
 import { MenuItem, MenuSeparator, MoreMenu } from "@/components/ui/Menu";
 import PeriodFields from "@/components/ui/PeriodFields";
@@ -286,7 +286,11 @@ export default function ProjectEditDrawer({
               onClick={() => setIsWide((wide) => !wide)}
               className="max-md:hidden"
             >
-              {isWide ? <Minimize2 size={18} aria-hidden /> : <ExpandIcon size={18} aria-hidden />}
+              {isWide ? (
+                <CollapseIcon size={18} aria-hidden />
+              ) : (
+                <ExpandIcon size={18} aria-hidden />
+              )}
             </Button>
           </>
         }
