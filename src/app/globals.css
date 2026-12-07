@@ -177,7 +177,7 @@
   /* 설정 테마 미리보기 (보드 12): 지금 테마와 관계없이 늘 같은 색 */
   /* 예시로 둘러보기 (보드 E01): 위 띠 · 코치마크 */
   --tour-bar-h: 0px;
-  --tour-ring: #a78bfa;
+  --tour-ring: #8b55b2;
   --tip-muted: #a8b0b8;
   --tip-body: #d1d5db;
   /* 디테일 일정 v5 (보드 03 · DOC2 06) */
@@ -315,7 +315,7 @@
   --marker: #e7e9ec;
   --on-marker: #16181c;
   --on-marker-muted: #50555b;
-  --tour-ring: #a78bfa;
+  --tour-ring: #ae88c9;
   --tip-muted: #a8b0b8;
   --tip-body: #d1d5db;
   --tl-grid: #2a2e35;
