@@ -1,9 +1,7 @@
-import { toProjectColorKey } from "@/lib/projectPalette";
-
 import type { Project } from "@/features/projects/types/project";
 
-/** 옛 저장 형식: 색이 hex 문자열이거나 비어 있다 (2026-11-24 이전). */
-type StoredProject = Omit<Project, "color" | "isStatusManual"> & { color: string | null };
+/** 예시 프로젝트. 색은 색 이름(키)으로 둔다 — 옛 hex 저장 데이터는 `toProjectColorKey`가 읽을 때 바꾼다 */
+type StoredProject = Omit<Project, "isStatusManual">;
 
 const storedProjects: StoredProject[] = [
   {
@@ -14,7 +12,7 @@ const storedProjects: StoredProject[] = [
     teamId: 1,
     isPersonal: false,
     icon: "T",
-    color: "#6B2D5B",
+    color: "indigo",
     startDate: "2026-08-01",
     endDate: "2026-09-01",
     completedAt: null,
@@ -30,7 +28,7 @@ const storedProjects: StoredProject[] = [
     teamId: 1,
     isPersonal: false,
     icon: "P",
-    color: "#6D28D9",
+    color: "olive",
     startDate: "2026-08-15",
     endDate: "2026-12-31",
     completedAt: null,
@@ -46,7 +44,7 @@ const storedProjects: StoredProject[] = [
     teamId: 2,
     isPersonal: false,
     icon: "A",
-    color: "#E7DDD0",
+    color: "lime",
     startDate: "2026-06-01",
     endDate: "2026-08-31",
     completedAt: "2026-08-28",
@@ -62,7 +60,7 @@ const storedProjects: StoredProject[] = [
     teamId: 1,
     isPersonal: false,
     icon: "D",
-    color: "#6F4E37",
+    color: "brown",
     startDate: "2026-07-01",
     endDate: "2026-09-10",
     completedAt: null,
@@ -78,7 +76,7 @@ const storedProjects: StoredProject[] = [
     teamId: 3,
     isPersonal: false,
     icon: "M",
-    color: "#2F6B5A",
+    color: "teal",
     startDate: "2026-09-01",
     endDate: "2026-11-30",
     completedAt: null,
@@ -94,7 +92,7 @@ const storedProjects: StoredProject[] = [
     teamId: 4,
     isPersonal: false,
     icon: "C",
-    color: "#6F4E37",
+    color: "brown",
     startDate: "2026-10-01",
     endDate: "2026-12-15",
     completedAt: null,
@@ -110,7 +108,7 @@ const storedProjects: StoredProject[] = [
     teamId: 5,
     isPersonal: false,
     icon: "Q",
-    color: "#E7DDD0",
+    color: "lime",
     startDate: "2026-07-15",
     endDate: "2026-10-31",
     completedAt: null,
@@ -126,7 +124,7 @@ const storedProjects: StoredProject[] = [
     teamId: 6,
     isPersonal: false,
     icon: "S",
-    color: "#6D28D9",
+    color: "olive",
     startDate: "2026-05-01",
     endDate: "2026-09-15",
     completedAt: null,
@@ -142,7 +140,7 @@ const storedProjects: StoredProject[] = [
     teamId: null,
     isPersonal: true,
     icon: "N",
-    color: "#6B2D5B",
+    color: "indigo",
     startDate: "2026-04-01",
     endDate: "2026-08-31",
     completedAt: "2026-09-04",
@@ -158,7 +156,7 @@ const storedProjects: StoredProject[] = [
     teamId: 3,
     isPersonal: false,
     icon: "S",
-    color: "#6D28D9",
+    color: "olive",
     startDate: "2026-06-01",
     endDate: "2026-08-20",
     completedAt: null,
@@ -174,7 +172,7 @@ const storedProjects: StoredProject[] = [
     teamId: 4,
     isPersonal: false,
     icon: "D",
-    color: null,
+    color: "slate",
     startDate: "2026-10-06",
     endDate: "2026-12-20",
     completedAt: null,
@@ -190,7 +188,7 @@ const storedProjects: StoredProject[] = [
     teamId: 2,
     isPersonal: false,
     icon: "P",
-    color: "#2F6B5A",
+    color: "teal",
     startDate: "2026-06-15",
     endDate: "2026-11-30",
     completedAt: null,
@@ -206,7 +204,7 @@ const storedProjects: StoredProject[] = [
     teamId: 2,
     isPersonal: false,
     icon: "A",
-    color: "#6B2D5B",
+    color: "indigo",
     startDate: "2026-05-01",
     endDate: "2026-09-20",
     completedAt: null,
@@ -222,7 +220,7 @@ const storedProjects: StoredProject[] = [
     teamId: 4,
     isPersonal: false,
     icon: "C",
-    color: "#6D28D9",
+    color: "olive",
     startDate: "2026-08-01",
     endDate: "2026-12-01",
     completedAt: null,
@@ -238,7 +236,7 @@ const storedProjects: StoredProject[] = [
     teamId: 3,
     isPersonal: false,
     icon: "B",
-    color: "#E7DDD0",
+    color: "lime",
     startDate: "2026-09-01",
     endDate: "2026-12-31",
     completedAt: null,
@@ -249,13 +247,9 @@ const storedProjects: StoredProject[] = [
   },
 ];
 
-/**
- * 앱이 쓰는 프로젝트 목록. 옛 색 값(hex)을 읽어 들일 때 한 번 색 키로 바꿔 저장한다
- * (lib/projectPalette.ts `toProjectColorKey`). 새로 만들거나 고치는 프로젝트는 처음부터 키로 저장된다.
- */
+/** 앱이 쓰는 프로젝트 목록. */
 export const mockProjects: Project[] = storedProjects.map((project) => ({
   ...project,
-  color: toProjectColorKey(project.color),
   // 옛 데이터의 상태는 사용자가 고른 값으로 보고 그대로 둔다
   isStatusManual: true,
 }));
