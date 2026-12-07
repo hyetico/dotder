@@ -189,8 +189,9 @@ export default function ProjectSwitcher({
           followPointer(event.currentTarget.querySelector<HTMLElement>("[data-switcher-row]"))
         }
       >
+        {/* 호버 · 초점: 아이콘 버튼 공통 — 바탕 한 단계(--nav-hover) + 툴팁. 왕관 모양 · 색은 그대로 (Guide ② 「👑 호버 · 초점」 · VS-W-41) */}
         <Button
-          variant="ghost"
+          variant="ghostNav"
           size="xs"
           iconOnly
           data-crown={project.id}

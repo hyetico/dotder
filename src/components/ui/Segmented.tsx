@@ -35,12 +35,11 @@ type SegmentedProps<T extends string> = {
   className?: string;
 };
 
-const segmentOnClassName =
-  "rounded-[var(--radius-xs)] bg-[var(--surface)] shadow-[0_1px_2px_rgb(0_0_0/8%)]";
+const segmentOnClassName = "rounded-[var(--radius-xs)] bg-[var(--s3)]";
 
 /**
- * 세그먼트 (보드 .seg). 바탕 --s3 · 높이 36 · 안쪽 2 · 칸 32 · 좌우 12 · 모서리 6,
- * 고른 칸은 --surface + 600 + 작은 그림자(0.15초 동안 옮겨 감 · DOC3 14). 라디오 묶음이라 Tab 한 번에 들어오고 ← →로 옮긴다.
+ * 세그먼트 (CMP-Select 세그먼트). 바탕 없음 + 선 1 --border · 안쪽 1 · 높이 36 · 칸 32 · 좌우 12 · 모서리 8 / 6,
+ * 고른 칸은 --s3 회색 + 600 · 그림자 없음(0.15초 동안 옮겨 감 · MSG-1207k A안). 라디오 묶음이라 Tab 한 번에 들어오고 ← →로 옮긴다.
  *
  * @example
  * <Segmented label="보기" value={view} onChange={setView} items={[{ value: "card", label: <LayoutGrid size={16} />, ariaLabel: "카드 보기" }]} />
@@ -91,7 +90,7 @@ export default function Segmented<T extends string>({
       aria-disabled={disabled || undefined}
       className={cn(
         disabled && "pointer-events-none opacity-40",
-        "relative h-9 shrink-0 gap-0.5 rounded-[var(--radius-sm)] bg-[var(--s3)] p-0.5",
+        "relative h-9 shrink-0 gap-0.5 rounded-[var(--radius-sm)] border border-[var(--border)] p-px",
         fill ? "flex w-full" : "inline-flex",
         className,
       )}
@@ -139,7 +138,7 @@ export default function Segmented<T extends string>({
         <span
           aria-hidden
           className={cn(
-            "pointer-events-none absolute top-0.5 h-8 transition-[left,width] duration-150 ease-out motion-reduce:duration-0",
+            "pointer-events-none absolute top-px h-8 transition-[left,width] duration-150 ease-out motion-reduce:duration-0",
             segmentOnClassName,
           )}
           style={{ left: place.left, width: place.width }}

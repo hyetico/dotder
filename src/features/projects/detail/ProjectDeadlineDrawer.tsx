@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 
 import { useQueryClient } from "@tanstack/react-query";
@@ -27,6 +28,7 @@ import { useTaskMutations } from "@/features/tasks/hooks/useTaskMutations";
 
 import { cn } from "@/lib/cn";
 import { getDayDelta } from "@/lib/date";
+import { getProjectDetailPath } from "@/lib/projectRoutes";
 import { projectQueryKeys } from "@/lib/queryKeys";
 
 import type { Goal } from "@/features/goals/types/goal";
@@ -59,6 +61,7 @@ export default function ProjectDeadlineDrawer({
   onClose,
 }: ProjectDeadlineDrawerProps) {
   const toast = useToast();
+  const router = useRouter();
   const queryClient = useQueryClient();
   const reasonId = useId();
   const panelRef = useRef<HTMLElement>(null);
@@ -143,6 +146,7 @@ export default function ProjectDeadlineDrawer({
           : scope === "along"
             ? `마감일을 바꿨어요 · 목표 ${postponeGoals} · 태스크 ${postponeTasks}도 함께 미뤘어요`
             : "프로젝트 마감일만 바꿨어요",
+        { history: () => router.push(`${getProjectDetailPath(project.id)}?tab=history`) },
       );
       onClose();
     } catch (error) {

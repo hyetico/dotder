@@ -149,7 +149,8 @@ export default function ProjectToolbar({
 
   return (
     <>
-      <div className="flex items-center gap-2">
+      {/* 1024–1279: 한 줄에 안 들어가 두 줄 — 맨 위 검색(폭 가득) · 아래 상태 칩 / 필터 · 보기, 줄 사이 12 (Layout 「도구 줄」 · 보드 01r) */}
+      <div className="flex items-center gap-2 lg:max-xl:flex-wrap lg:max-xl:gap-y-3">
         {/* 상태 칸: 태블릿 · 모바일은 가로 스크롤 (칸이 모두 비활성이면 스크롤 칸이 Tab 초점을 받지 않게) */}
         <div
           tabIndex={disabled ? -1 : undefined}
@@ -163,7 +164,7 @@ export default function ProjectToolbar({
             disabled={disabled}
           />
         </div>
-        <div className="w-60 min-w-0 max-lg:hidden">
+        <div className="w-60 min-w-0 max-lg:hidden lg:max-xl:order-first lg:max-xl:w-full">
           <SearchField
             value={query.keyword}
             onChange={(keyword) => onChange({ keyword })}
