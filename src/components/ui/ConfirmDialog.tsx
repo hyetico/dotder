@@ -99,7 +99,7 @@ export default function ConfirmDialog({
             aria-hidden
             className="mb-2 inline-flex size-10 items-center justify-center rounded-[var(--radius-md)] bg-[var(--badge-bad-bg)] text-[var(--bad)]"
           >
-            <TrashIcon size={20} />
+            <TrashIcon size={18} />
           </span>
         ) : null}
         <h2 className="text-lg font-semibold">{title}</h2>
