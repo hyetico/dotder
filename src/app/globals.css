@@ -4,6 +4,12 @@
 @source not "../../docs";
 
 /*
+ * 화면 높이 680 이하(낮은 노트북) — 사이드바 메인 카드를 한 줄 44로 (CMP-MainCard 「한 줄 44」 · Layout ① 「메인 프로젝트」).
+ * 폭 기준점이 아니라 높이 조건이라 Tailwind 기본 이름이 없어 하나만 둔다.
+ */
+@custom-variant short (@media (max-height: 680px));
+
+/*
  * 반응형 기준점. 2xl만 Tailwind 기본(96rem = 1536px) 대신 1440px로 둔다.
  * layout-guide 2장: 1440 이상에서 본문을 가운데에 멈춘다.
  */
@@ -1157,4 +1163,16 @@ textarea:-webkit-autofill:focus {
   .cover-float {
     animation: none;
   }
+}
+
+/*
+ * 사이드바 메인 프로젝트 카드 호버 (CMP-MainCard 「카드 호버」): 라이트는 카드 호버 그림자 한 단계,
+ * 다크는 가는 선 --panel-line → --border-2 (누를 수 있는 카드 호버와 같은 방식)
+ */
+.main-card:hover {
+  box-shadow: var(--shadow-card-hover);
+}
+
+:root[data-theme="dark"] .main-card:hover {
+  box-shadow: 0 0 0 1px var(--border-2);
 }
