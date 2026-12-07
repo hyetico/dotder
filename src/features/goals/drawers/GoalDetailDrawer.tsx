@@ -47,6 +47,7 @@ import {
   makeDueFallbackLookup,
   makeProjectStatusLookup,
 } from "@/features/projects/detail/projectOverviewModel";
+import DueLinkCheck from "@/features/projects/pick/DueLinkCheck";
 import ProjectPicker from "@/features/projects/pick/ProjectPicker";
 import {
   getProjectAddLockTip,
@@ -64,7 +65,14 @@ import type { Task } from "@/features/tasks/types/task";
 
 type Draft = Pick<
   Goal,
-  "title" | "status" | "projectId" | "startDate" | "endDate" | "tags" | "description"
+  | "title"
+  | "status"
+  | "projectId"
+  | "startDate"
+  | "endDate"
+  | "isDueLinked"
+  | "tags"
+  | "description"
 >;
 
 const toDraft = (goal: Goal): Draft => ({
@@ -73,6 +81,7 @@ const toDraft = (goal: Goal): Draft => ({
   projectId: goal.projectId,
   startDate: goal.startDate,
   endDate: goal.endDate,
+  isDueLinked: goal.isDueLinked,
   tags: [...goal.tags],
   description: goal.description,
 });
@@ -124,6 +133,9 @@ export default function GoalDetailDrawer({ goal, tasks, onClose }: GoalDetailDra
   const today = toDateKey(new Date());
   const current = goal && draft ? { ...goal, ...draft } : null;
   const project = projects.find((item) => item.id === draft?.projectId) ?? null;
+  // 프로젝트 마감일 연동 (보드 09-b2 · 추가 드로어와 같음)
+  const projectEnd = project?.endDate || "";
+  const isLinked = Boolean(projectEnd) && Boolean(draft?.isDueLinked);
   const statusOfProject = makeProjectStatusLookup(projects);
   const dueFallback = makeDueFallbackLookup(projects, goal ? [goal] : []);
   // 보류 · 완료 프로젝트의 목표는 보기만 (상태표 ST-T-02 · CHANGES-1130 B). 저장된 연결 프로젝트를 본다
@@ -155,8 +167,9 @@ export default function GoalDetailDrawer({ goal, tasks, onClose }: GoalDetailDra
       await updateGoalAsync({
         ...goal,
         ...draft,
-        // 마감을 직접 바꾸면 연동을 푼다 — 안 풀면 프로젝트 마감이 바뀔 때 덮어쓴다 (CHANGES-1130 L)
-        isDueLinked: draft.endDate === goal.endDate ? goal.isDueLinked : false,
+        // 켜 두면 프로젝트 마감을 따른다 · 꺼 두면 직접 고른 마감 (CHANGES-1130 L · 보드 09-b2)
+        endDate: isLinked ? projectEnd : draft.endDate,
+        isDueLinked: isLinked,
         teamId: project?.teamId ?? null,
       });
       await refreshProjects();
@@ -351,7 +364,7 @@ export default function GoalDetailDrawer({ goal, tasks, onClose }: GoalDetailDra
 
             <PeriodFields
               startValue={autoStart}
-              endValue={draft.endDate}
+              endValue={isLinked ? projectEnd : draft.endDate}
               start={
                 <DateField
                   label="시작일"
@@ -365,10 +378,11 @@ export default function GoalDetailDrawer({ goal, tasks, onClose }: GoalDetailDra
               end={
                 <DateField
                   label="마감일"
-                  value={draft.endDate}
+                  value={isLinked ? projectEnd : draft.endDate}
                   min={autoStart || undefined}
                   // 목표 마감은 프로젝트 마감을 넘지 않는다 (REBUILD 6 날짜 범위)
                   max={project?.endDate || undefined}
+                  linked={isLinked}
                   onChange={(endDate) => update({ endDate })}
                 />
               }
@@ -382,6 +396,16 @@ export default function GoalDetailDrawer({ goal, tasks, onClose }: GoalDetailDra
                 ) : null
               }
             />
+            {projectEnd ? (
+              <DueLinkCheck
+                target="project"
+                targetEnd={projectEnd}
+                checked={Boolean(draft.isDueLinked)}
+                onChange={(isDueLinked) => update({ isDueLinked })}
+                // 켰을 때 도움말은 태스크에만 정해져 있다 (추가 드로어와 같음)
+                showLinkedHelp={false}
+              />
+            ) : null}
 
             <TagPicker
               // 프로젝트 태그에 없는 기존 태그도 보이게 한다 (빼려면 눌러야 하므로)

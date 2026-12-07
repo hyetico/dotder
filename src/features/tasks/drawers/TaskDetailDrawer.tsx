@@ -34,6 +34,7 @@ import {
   makeDueFallbackLookup,
   makeProjectStatusLookup,
 } from "@/features/projects/detail/projectOverviewModel";
+import DueLinkCheck from "@/features/projects/pick/DueLinkCheck";
 import {
   getProjectEditLockTip,
   isProjectItemsLocked,
@@ -57,7 +58,14 @@ import type { Task } from "@/features/tasks/types/task";
 
 type Draft = Pick<
   Task,
-  "title" | "status" | "goalId" | "startedAt" | "dueDate" | "priority" | "description"
+  | "title"
+  | "status"
+  | "goalId"
+  | "startedAt"
+  | "dueDate"
+  | "isDueLinked"
+  | "priority"
+  | "description"
 >;
 
 const toDraft = (task: Task): Draft => ({
@@ -66,6 +74,7 @@ const toDraft = (task: Task): Draft => ({
   startedAt: task.startedAt,
   goalId: task.goalId,
   dueDate: task.dueDate,
+  isDueLinked: task.isDueLinked,
   priority: task.priority,
   description: task.description,
 });
@@ -116,10 +125,13 @@ export default function TaskDetailDrawer({
     queryKey: projectQueryKeys.all,
     queryFn: getProjects,
   });
-  const dueLimit =
-    goals.find((goal) => goal.id === draft?.goalId)?.endDate ||
-    projects.find((project) => project.id === task?.projectId)?.endDate ||
-    undefined;
+  const goalEnd = goals.find((goal) => goal.id === draft?.goalId)?.endDate || "";
+  const projectEnd = projects.find((project) => project.id === task?.projectId)?.endDate || "";
+  const dueLimit = goalEnd || projectEnd || undefined;
+  // 마감일 연동: 목표를 고르면 목표 마감, 아니면 프로젝트 마감 (보드 10-a2 · 추가 드로어와 같음)
+  const linkEnd = draft?.goalId != null ? goalEnd : projectEnd;
+  const canLink = Boolean(task?.projectId) && Boolean(linkEnd);
+  const isLinked = canLink && Boolean(draft?.isDueLinked);
   const isDirty = task && draft ? JSON.stringify(draft) !== JSON.stringify(toDraft(task)) : false;
   const late = draft
     ? getTaskLateDays(
@@ -146,8 +158,9 @@ export default function TaskDetailDrawer({
       await updateTaskMutation.mutateAsync({
         ...task,
         ...draft,
-        // 마감을 직접 바꾸면 연동을 푼다 — 안 풀면 기준 마감이 바뀔 때 덮어쓴다 (CHANGES-1130 L)
-        isDueLinked: draft.dueDate === task.dueDate ? task.isDueLinked : false,
+        // 켜 두면 기준 마감을 따른다 · 꺼 두면 직접 고른 마감 (CHANGES-1130 L · 보드 10-a2)
+        dueDate: isLinked ? linkEnd : draft.dueDate,
+        isDueLinked: isLinked,
       });
       await queryClient.invalidateQueries({ queryKey: projectQueryKeys.all });
       toast(TOAST_TEXT.saved);
@@ -304,7 +317,7 @@ export default function TaskDetailDrawer({
             </Field>
             <PeriodFields
               startValue={draft.startedAt ?? ""}
-              endValue={draft.dueDate}
+              endValue={isLinked ? linkEnd : draft.dueDate}
               start={
                 <DateField
                   label="시작일"
@@ -318,10 +331,11 @@ export default function TaskDetailDrawer({
               end={
                 <DateField
                   label="마감일"
-                  value={draft.dueDate}
+                  value={isLinked ? linkEnd : draft.dueDate}
                   // 태스크 마감 ≤ 목표 마감 ≤ 프로젝트 마감 (REBUILD 6 날짜 범위)
                   min={draft.startedAt || undefined}
                   max={dueLimit}
+                  linked={isLinked}
                   onChange={(dueDate) => update({ dueDate })}
                 />
               }
@@ -335,6 +349,14 @@ export default function TaskDetailDrawer({
                 ) : null
               }
             />
+            {canLink ? (
+              <DueLinkCheck
+                target={draft.goalId != null ? "goal" : "project"}
+                targetEnd={linkEnd}
+                checked={Boolean(draft.isDueLinked)}
+                onChange={(isDueLinked) => update({ isDueLinked })}
+              />
+            ) : null}
             <Field label="우선순위">
               <button
                 ref={priorityRef}
