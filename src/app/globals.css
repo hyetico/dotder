@@ -34,8 +34,8 @@
   /* 떠 있는 패널 (웹 ≥1024 · CHANGES-2026-12-06-panel · Components ① 색): 바깥 바탕 · 본문 패널 · 다크 패널 선 · 사이드바 전용 호버 */
   --canvas: #f7f7f5;
   --panel: #fff;
-  /* 라이트는 선 없이 그림자(--sh-panel)로 경계 */
-  --panel-line: transparent;
+  /* 라이트는 그림자(--sh-panel) + 1px 선 (MSG-1207k A안 · 패널이 바깥과 섞여 보이지 않게) */
+  --panel-line: #e2e5e7;
   --nav-hover: #e8e8e5;
   /* 사이드바 · ☰ 드로어 메뉴 아이콘(선택 안 됨). 글자용 --t3와 따로 (MSG-1207c · Components ① 색) */
   --nav-icon: #5e6670;

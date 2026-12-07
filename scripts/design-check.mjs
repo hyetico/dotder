@@ -19,6 +19,8 @@ const FILE = "src/app/globals.css";
 
 // 디자인 문서가 값을 바꾼 토큰 (이름 → 허용하는 새 값). 적힌 값과 다르면 실패.
 const ALLOWED_CHANGED = new Map([
+  // MSG-1207k A안 · Components ① · Layout 「바탕 · 패널」: 라이트 패널에도 가는 선 (다크 값 그대로)
+  ["--panel-line", new Set(["#e2e5e7", "#262a30"])],
   // MSG-1207b 3 · Components ① --tour-ring: 코치마크 테두리를 프로젝트 퍼플로 (라이트 · 다크)
   ["--tour-ring", new Set(["#8b55b2", "#ae88c9"])],
   // CHANGES-2026-12-06-panel · 이름 --panel 은 떠 있는 패널 바탕으로 쓴다 (예전 태스크 묶음 값은 --task-panel 로 옮김)
