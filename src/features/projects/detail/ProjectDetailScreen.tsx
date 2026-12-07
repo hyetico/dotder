@@ -15,7 +15,7 @@ import EmptyState from "@/components/ui/EmptyState";
 import {
   CalendarIcon,
   CirclePause,
-  CrownIcon,
+  CrownFilledIcon,
   EditIcon,
   GoalIcon,
   HistoryIcon,
@@ -170,7 +170,7 @@ function DetailBody({ projectId }: { projectId: number }) {
         className="inline-flex shrink-0"
         style={{ color: projectColorVar(project.color) }}
       >
-        <CrownIcon size={14} aria-hidden />
+        <CrownFilledIcon size={14} aria-hidden />
       </span>
       <Badge>메인 프로젝트</Badge>
     </>
