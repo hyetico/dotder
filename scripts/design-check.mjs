@@ -21,6 +21,8 @@ const FILE = "src/app/globals.css";
 const ALLOWED_CHANGED = new Map([
   // MSG-1207b 3 · Components ① --tour-ring: 코치마크 테두리를 프로젝트 퍼플로 (라이트 · 다크)
   ["--tour-ring", new Set(["#8b55b2", "#ae88c9"])],
+  // CHANGES-2026-12-06-panel · 이름 --panel 은 떠 있는 패널 바탕으로 쓴다 (예전 태스크 묶음 값은 --task-panel 로 옮김)
+  ["--panel", new Set(["#fff", "#16181c"])],
 ]);
 
 // 디자인 문서가 새로 만들어도 된다고 한 토큰만 (이름 기준 · 라이트 · 다크 모두). 그 밖의 새 토큰은 실패.
