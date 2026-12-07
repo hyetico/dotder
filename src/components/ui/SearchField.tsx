@@ -1,4 +1,5 @@
-import { SearchIcon } from "@/components/ui/icon";
+import Button from "@/components/ui/Button";
+import { CloseIcon, SearchIcon } from "@/components/ui/icon";
 
 import { cn } from "@/lib/cn";
 
@@ -17,6 +18,8 @@ type SearchFieldProps = {
   autoFocus?: boolean;
   /** 못 씀 (데이터가 0개일 때 도구 줄). 입력칸 비활성과 같은 --s2 바탕 · --t4 글자, Tab으로 들어오지 않는다 */
   disabled?: boolean;
+  /** 글자가 있으면 오른쪽 ✕(검색어 지우기)를 보인다 (모바일 검색 칸 · FX-M-05) */
+  isClearable?: boolean;
 };
 
 /**
@@ -38,6 +41,7 @@ export default function SearchField({
   inputRef,
   autoFocus,
   disabled = false,
+  isClearable = false,
 }: SearchFieldProps) {
   return (
     <label
@@ -61,6 +65,18 @@ export default function SearchField({
         aria-label={ariaLabel}
         className="kit-input h-full min-w-0 flex-1 bg-transparent outline-none placeholder:text-[var(--t3)] [&::-webkit-search-cancel-button]:appearance-none"
       />
+      {isClearable && value ? (
+        <Button
+          variant="ghost"
+          size="xs"
+          iconOnly
+          aria-label="검색어 지우기"
+          onClick={() => onChange("")}
+          className="-mr-2"
+        >
+          <CloseIcon size={16} aria-hidden />
+        </Button>
+      ) : null}
     </label>
   );
 }

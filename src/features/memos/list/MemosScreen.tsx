@@ -8,6 +8,7 @@ import { usePageMeta } from "@/components/shell/PageMeta";
 import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
 import { MemoIcon, SearchIcon } from "@/components/ui/icon";
+import { MobileSearchRow, SearchButton } from "@/components/ui/ListToolbar";
 import PageTitle from "@/components/ui/PageTitle";
 import SearchField from "@/components/ui/SearchField";
 import { useToast } from "@/components/ui/Toast";
@@ -16,6 +17,7 @@ import { TOAST_TEXT } from "@/content/ui";
 import { createMemo, getMemos } from "@/features/memos/api/memos";
 import { MemoCard, MemoComposer } from "@/features/memos/list/MemoParts";
 
+import { cn } from "@/lib/cn";
 import { memoQueryKeys, projectQueryKeys } from "@/lib/queryKeys";
 
 // 처음에 보이는 카드 수 · 「이전 메모 N개 더 보기」로 더 보이는 수 (웹 4열 × 2줄 · Guide 07 · CHANGES-1201 K-4)
@@ -75,8 +77,21 @@ export default function MemosScreen() {
         <MemoComposer size="wide" placeholder="메모 입력" onSave={save} />
         <MemoComposer placeholder="메모 입력" onSave={save} />
 
-        {/* 도구 줄 (M-1): 웹 검색 240 · 태블릿 · 모바일 검색 아이콘 36 → 누르면 검색 칸 */}
-        <div className="flex items-center gap-2">
+        {/* 모바일: [검색]을 누르면 도구 줄 자리가 검색 칸 + [취소] (FX-M-05) */}
+        {isSearchOpen ? (
+          <MobileSearchRow
+            value={query}
+            onChange={setQuery}
+            placeholder="메모 검색"
+            resultCount={visible.length}
+            onCancel={() => {
+              setQuery("");
+              setIsSearchOpen(false);
+            }}
+          />
+        ) : null}
+        {/* 도구 줄 (M-1): 웹 검색 240 · 태블릿 검색 아이콘 → 아래 검색 칸 · 모바일 [검색] → 도구 줄 자리 */}
+        <div className={cn("flex items-center gap-2", isSearchOpen && "max-md:hidden")}>
           <span className="flex-1" />
           <div className="w-60 max-lg:hidden">
             <SearchField
@@ -94,14 +109,19 @@ export default function MemosScreen() {
             tip="메모 검색"
             aria-expanded={isSearchOpen}
             disabled={isEmpty}
-            className="lg:hidden"
+            className="max-md:hidden lg:hidden"
             onClick={() => setIsSearchOpen((open) => !open)}
           >
             <SearchIcon size={18} aria-hidden />
           </Button>
+          <SearchButton
+            label="메모 검색"
+            disabled={isEmpty}
+            onClick={() => setIsSearchOpen(true)}
+          />
         </div>
         {isSearchOpen ? (
-          <div className="lg:hidden">
+          <div className="hidden md:max-lg:block">
             <SearchField
               value={query}
               onChange={setQuery}
@@ -112,12 +132,18 @@ export default function MemosScreen() {
         ) : null}
 
         {visible.length === 0 ? (
-          <EmptyState
-            icon={<MemoIcon size={48} />}
-            title={own.length ? "조건에 맞는 메모가 없어요" : "아직 메모가 없어요"}
+          own.length ? (
+            // 검색 결과 없음 (Guide ⑤ 「조건별 상태」)
+            <EmptyState
+              icon={<SearchIcon size={48} />}
+              title={`‘${query.trim()}’와 일치하는 메모가 없어요`}
+              text="검색어를 확인하거나 다른 말로 찾아 보세요."
+              actions={<Button onClick={() => setQuery("")}>검색어 지우기</Button>}
+            />
+          ) : (
             // 데이터 없음은 제목만 (Guide 14 · CHANGES-1201 M-26)
-            text={own.length ? "다른 검색어를 입력해 보세요." : undefined}
-          />
+            <EmptyState icon={<MemoIcon size={48} />} title="아직 메모가 없어요" />
+          )
         ) : (
           <>
             <ul className="grid grid-cols-1 gap-3 lg:grid-cols-4 lg:gap-5">

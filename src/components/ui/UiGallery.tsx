@@ -35,7 +35,13 @@ import {
   WarningIcon,
 } from "@/components/ui/icon";
 import Kbd from "@/components/ui/Kbd";
-import { AppliedFilters, FilterButton, ViewButton } from "@/components/ui/ListToolbar";
+import {
+  AppliedFilters,
+  FilterButton,
+  MobileSearchRow,
+  SearchButton,
+  ViewButton,
+} from "@/components/ui/ListToolbar";
 import { MenuItem, MenuSeparator, MoreMenu, PickRow } from "@/components/ui/Menu";
 import Modal from "@/components/ui/Modal";
 import Mosaic from "@/components/ui/Mosaic";
@@ -356,13 +362,22 @@ function Gallery() {
 
         <Section
           id="toolbar"
-          title="도구 줄 · [필터 n] · [보기] (1023 이하 아이콘 36) · 칩 줄 · 필터 2단계 · 보기 (CHANGES-1201 M)"
+          title="도구 줄 · [필터 n] · [보기] (1023 이하 아이콘 36) · 모바일 [검색] · 칩 줄 · 필터 2단계 · 보기 (CHANGES-1201 M)"
         >
           <div className="flex items-center gap-2">
             <FilterButton count={0} isOpen={false} onClick={() => setLate((value) => !value)} />
             <FilterButton count={late ? 1 : 0} isOpen={false} onClick={() => undefined} />
             <ViewButton isOpen={false} onClick={() => undefined} />
+            <SearchButton label="프로젝트 검색" onClick={() => undefined} />
           </div>
+          {/* 모바일(767 이하)에서만 보임: [검색] → 도구 줄 자리 검색 칸 + [취소] (FX-M-05) */}
+          <MobileSearchRow
+            value={query}
+            onChange={setQuery}
+            placeholder="프로젝트 검색"
+            resultCount={query ? 1 : 0}
+            onCancel={() => setQuery("")}
+          />
           <div className="w-70 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)]">
             <FilterPanel
               categories={[

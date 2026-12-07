@@ -14,6 +14,8 @@ import { CalendarIcon, ColorIcon, TagIcon } from "@/components/ui/icon";
 import {
   AppliedFilters,
   FilterButton,
+  MobileSearchRow,
+  SearchButton,
   ViewButton,
   type AppliedFilter,
 } from "@/components/ui/ListToolbar";
@@ -28,6 +30,7 @@ import {
   type ProjectSort,
 } from "@/features/projects/list/projectListModel";
 
+import { cn } from "@/lib/cn";
 import { PROJECT_COLOR_KEYS, PROJECT_PALETTE, projectColorVar } from "@/lib/projectPalette";
 
 import type { ProjectListItem } from "@/features/projects/types/project";
@@ -77,6 +80,7 @@ export default function ProjectToolbar({
   const filterRef = useRef<HTMLButtonElement>(null);
   const viewRef = useRef<HTMLButtonElement>(null);
   const [panel, setPanel] = useState<"filter" | "view" | null>(null);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
 
   const allTags = [...new Set(projects.flatMap((project) => project.tags))];
   const categories: FilterCategory[] = [
@@ -150,7 +154,25 @@ export default function ProjectToolbar({
   return (
     <>
       {/* 1024–1279: 한 줄에 안 들어가 두 줄 — 맨 위 검색(폭 가득) · 아래 상태 칩 / 필터 · 보기, 줄 사이 12 (Layout 「도구 줄」 · 보드 01r) */}
-      <div className="flex items-center gap-2 lg:max-xl:flex-wrap lg:max-xl:gap-y-3">
+      {/* 모바일: [검색]을 누르면 도구 줄 자리가 검색 칸 + [취소] (FX-M-05) */}
+      {isSearchOpen ? (
+        <MobileSearchRow
+          value={query.keyword}
+          onChange={(keyword) => onChange({ keyword })}
+          placeholder="프로젝트 검색"
+          resultCount={resultCount}
+          onCancel={() => {
+            onChange({ keyword: "" });
+            setIsSearchOpen(false);
+          }}
+        />
+      ) : null}
+      <div
+        className={cn(
+          "flex items-center gap-2 lg:max-xl:flex-wrap lg:max-xl:gap-y-3",
+          isSearchOpen && "max-md:hidden",
+        )}
+      >
         {/* 상태 칸: 태블릿 · 모바일은 가로 스크롤 (칸이 모두 비활성이면 스크롤 칸이 Tab 초점을 받지 않게) */}
         <div
           tabIndex={disabled ? -1 : undefined}
@@ -173,6 +195,11 @@ export default function ProjectToolbar({
             disabled={disabled}
           />
         </div>
+        <SearchButton
+          label="프로젝트 검색"
+          disabled={disabled}
+          onClick={() => setIsSearchOpen(true)}
+        />
         <FilterButton
           ref={filterRef}
           count={applied.length}
