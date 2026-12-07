@@ -18,7 +18,7 @@ type SidebarFavoritesProps = {
 
 /**
  * 사이드바 즐겨찾기 (CMP-Nav · Guide ② 「사이드 메뉴」). 메뉴 아래 · 제목 줄 28(위 20 · 12 회색) ↔ 첫 줄 2 ·
- * 줄은 메뉴 줄과 같은 36(색 점 10 + 이름 한 줄 말줄임) · 호버 --nav-hover. 메인은 맨 아래 카드에만 보여 여기서 뺀다(전환 창과 같음).
+ * 줄은 메뉴 줄과 같은 36(색 점 10 + 이름 한 줄 말줄임) · 호버 --nav-hover. 메인은 즐겨찾기가 될 수 없어(PRD ② 정책) 따로 거르지 않는다.
  * 보일 줄이 없으면 제목까지 숨긴다(자리 없음).
  *
  * @example
@@ -28,7 +28,7 @@ export default function SidebarFavorites({ projects, onNavigate }: SidebarFavori
   const favoriteIds = useFavoriteProjectIds();
   const favorites = favoriteIds
     .map((id) => projects.find((project) => project.id === id))
-    .filter((project): project is Project => Boolean(project) && !project?.isMain);
+    .filter((project): project is Project => Boolean(project));
 
   if (favorites.length === 0) {
     return null;
