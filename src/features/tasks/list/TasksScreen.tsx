@@ -368,15 +368,15 @@ function TasksBody({ scope }: { scope: TasksScope }) {
       createdBy: 0,
       order: allTasks.length,
     };
-    return createTaskMutation
-      .mutateAsync(task)
-      .then(() => {
-        void refresh();
-        toast(TOAST_TEXT.saved);
-      })
-      .catch((error: unknown) =>
-        toast(error instanceof Error && error.message ? error.message : TOAST_TEXT.saveFailed),
-      );
+    return (
+      createTaskMutation
+        .mutateAsync(task)
+        // 목록에 바로 보여 토스트는 띄우지 않는다 (Guide ⑤ 토스트 없음 · 실패만 알림)
+        .then(() => void refresh())
+        .catch((error: unknown) =>
+          toast(error instanceof Error && error.message ? error.message : TOAST_TEXT.saveFailed),
+        )
+    );
   };
 
   return (

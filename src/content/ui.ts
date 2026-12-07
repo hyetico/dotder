@@ -18,8 +18,8 @@ export const BUTTON_LABEL = {
   retry: "다시 시도",
   /** 복제 토스트 (보드 03-h) */
   open: "열기",
-  /** 토스트에서 만든 것의 상세로 (메모 「태스크에 추가했어요 [보기]」 · CHANGES-1201 A) */
-  view: "보기",
+  /** 마감일 변경 토스트 → 디테일 기록 탭 (Guide ⑤ 토스트 문구 모음) */
+  history: "기록 보기",
   /** 바꾼 채로 닫을 때 확인창의 남기 버튼 (CHANGES-1201 B 메모 상세) */
   keepEditing: "이어서 하기",
 } as const;
@@ -65,19 +65,21 @@ export const TOAST_TEXT = {
   saved: "저장했어요",
   deleted: "삭제했어요",
   undone: "되돌렸어요",
-  saveFailed: "저장하지 못했어요. 다시 시도해 주세요.",
+  saveFailed: "저장하지 못했어요",
   /** 이 브라우저에 저장 실패 (용량 초과 · 사생활 모드) — 한 번만 */
   storageFailed: "이 브라우저에 저장하지 못했어요",
   /** 설정 → 데이터 「모두 지우기」 (프로토타입 wipe) */
-  allCleared: "모든 데이터를 삭제했어요.",
+  allCleared: "모든 데이터를 삭제했어요",
   archived: "보관했어요",
   restored: "되돌렸어요",
   mainCleared: "메인 프로젝트를 해제했어요",
   favoriteAdded: "즐겨찾기에 추가했어요",
   favoriteRemoved: "즐겨찾기에서 뺐어요",
-  favoriteFull: "즐겨찾기는 최대 3개까지 추가할 수 있어요.",
-  /** 마감일 변경 드로어 저장 (프로토타입 dueChange) */
-  deadlineChanged: "마감일을 변경했어요. 변경 내역은 기록 탭에서 볼 수 있어요.",
+  favoriteFull: "즐겨찾기는 최대 3개까지 추가할 수 있어요",
+  /** 마감일 변경 드로어 저장 + [기록 보기] (Guide ⑤ 토스트 문구 모음) */
+  deadlineChanged: "마감일을 변경했어요",
+  /** 프로젝트 삭제 — 버튼 없음 (확인창이 「되돌릴 수 없어요」) */
+  projectDeleted: "프로젝트를 삭제했어요",
   /** 목표 ⋯ 「완료」 (프로토타입 gmenu) */
   goalCompleted: "목표를 완료했어요",
   /** 태스크 체크 (프로토타입 tcheck) */
@@ -89,15 +91,44 @@ export const TOAST_TEXT = {
   memoToGoal: "목표에 추가했어요",
 } as const;
 
-/** 메인 지정 토스트 — 카드 ⋮ · 디테일 ⋯에서만. 길면 줄 전체를 말줄임 (Guide ⑤ 토스트 문구 모음 · MP-W-50 「6-16 02」) */
-export function mainSetToast(name: string) {
-  return `‘${name}’을 메인으로 지정했어요`;
+/**
+ * 이름이 들어간 토스트 글. 토스트는 이름만 말줄임하고 뒤 글(따옴표 · 조사 · 동사)은 늘 보인다
+ * (Guide ⑤ 토스트 규칙 · MSG-1207i).
+ */
+export type NamedToastText = {
+  /** 따옴표 안 이름 (길면 이것만 말줄임) */
+  name: string;
+  /** 닫는 따옴표부터 끝까지. 예: 「’을 만들었어요」 */
+  rest: string;
+};
+
+// ‘이름’ + 받침에 맞는 을 / 를 + 동사
+function namedToast(name: string, tail: string): NamedToastText {
+  return { name, rest: `’${objectParticle(name)} ${tail}` };
 }
 
-/** 복제 토스트 (프로토타입 pmenu) */
-export function duplicatedToast(name: string) {
-  return `‘${name}’을 만들었어요`;
+/**
+ * 메인 지정 토스트 — 카드 ⋮ · 디테일 ⋯에서만 (Guide ⑤ 토스트 문구 모음 · MP-W-50 「6-16 02」).
+ *
+ * @example
+ * mainSetToast("포트폴리오") // ‘포트폴리오’를 메인으로 지정했어요
+ */
+export function mainSetToast(name: string) {
+  return namedToast(name, "메인으로 지정했어요");
 }
+
+/**
+ * 만들기 · 복제 토스트 「‘이름’을 만들었어요」 (+ [열기]는 부르는 쪽).
+ *
+ * @example
+ * createdToast("Portfolio Website") // ‘Portfolio Website’를 만들었어요
+ */
+export function createdToast(name: string) {
+  return namedToast(name, "만들었어요");
+}
+
+/** 복제 토스트 — 만들기와 같은 글 (프로토타입 pmenu) */
+export const duplicatedToast = createdToast;
 
 /** 빠른 입력 줄 안내 글. 앞의 「+」는 칸 안 아이콘으로 그린다 (프로토타입 data-quick) */
 export const QUICK_ADD_PLACEHOLDER = {

@@ -75,7 +75,7 @@ export function useMemoActions(memo: Memo, onChanged: () => Promise<unknown>) {
         onChanged(),
         queryClient.invalidateQueries({ queryKey: taskQueryKeys.all }),
       ]);
-      toast(TOAST_TEXT.memoToTask, { view: () => router.push(`/tasks?task=${id}`) });
+      toast(TOAST_TEXT.memoToTask, { open: () => router.push(`/tasks?task=${id}`) });
     } catch (error) {
       failed(error);
     }
@@ -104,7 +104,7 @@ export function useMemoActions(memo: Memo, onChanged: () => Promise<unknown>) {
         onChanged(),
         queryClient.invalidateQueries({ queryKey: goalQueryKeys.all }),
       ]);
-      toast(TOAST_TEXT.memoToGoal, { view: () => router.push(`/goals?goal=${goal.id}`) });
+      toast(TOAST_TEXT.memoToGoal, { open: () => router.push(`/goals?goal=${goal.id}`) });
     } catch (error) {
       failed(error);
     }

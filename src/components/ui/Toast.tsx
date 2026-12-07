@@ -5,7 +5,7 @@ import { createContext, useCallback, useContext, useRef, useState, type ReactNod
 import Button from "@/components/ui/Button";
 import { CheckIcon, WarningIcon } from "@/components/ui/icon";
 
-import { BUTTON_LABEL, TOAST_TEXT } from "@/content/ui";
+import { BUTTON_LABEL, TOAST_TEXT, type NamedToastText } from "@/content/ui";
 
 type ToastKind = "ok" | "bad";
 type ToastOptions = {
@@ -17,11 +17,13 @@ type ToastOptions = {
   retry?: () => void;
   /** 「열기」를 붙인다 (복제 토스트 · 보드 03-h, 6초) */
   open?: () => void;
-  /** 「보기」를 붙인다 (메모에서 추가한 태스크 · 목표 상세로 · CHANGES-1201 A, 6초) */
-  view?: () => void;
+  /** 「기록 보기」를 붙인다 (마감일 변경 → 디테일 기록 탭, 6초) */
+  history?: () => void;
 };
-type ToastItem = ToastOptions & { id: number; text: string; kind: ToastKind };
-type ShowToast = (text: string, options?: ToastOptions) => void;
+/** 토스트 글. 이름이 있으면 `NamedToastText`로 넘겨 이름만 말줄임한다 */
+type ToastText = string | NamedToastText;
+type ToastItem = ToastOptions & { id: number; text: ToastText; kind: ToastKind };
+type ShowToast = (text: ToastText, options?: ToastOptions) => void;
 
 const ToastContext = createContext<ShowToast | null>(null);
 
@@ -37,8 +39,8 @@ const UNDO_DURATION_MS = 6000;
  * toast(TOAST_TEXT.saved);
  * toast(TOAST_TEXT.deleted, { undo: restore });
  * toast(TOAST_TEXT.saveFailed, { retry: save });
- * toast(duplicatedToast(copy.name), { open: () => router.push(path) });
- * toast(TOAST_TEXT.memoToTask, { view: () => router.push(`/tasks?task=${id}`) });
+ * toast(createdToast(project.name), { open: () => router.push(path) });
+ * toast(TOAST_TEXT.deadlineChanged, { history: () => router.push(`${path}?tab=history`) });
  */
 export function useToast(): ShowToast {
   const show = useContext(ToastContext);
@@ -88,8 +90,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 show(TOAST_TEXT.undone);
               } else if (item.open) {
                 item.open();
-              } else if (item.view) {
-                item.view();
+              } else if (item.history) {
+                item.history();
               } else {
                 item.retry?.();
               }
@@ -111,7 +113,7 @@ function ToastRow({
   onAction: () => void;
 }) {
   const timer = useRef<number | null>(null);
-  const hasAction = Boolean(item.undo || item.retry || item.open || item.view);
+  const hasAction = Boolean(item.undo || item.retry || item.open || item.history);
   const left = useRef(hasAction ? UNDO_DURATION_MS : DURATION_MS);
   const startedAt = useRef(0);
 
@@ -146,15 +148,23 @@ function ToastRow({
       ) : (
         <WarningIcon size={16} aria-hidden className="shrink-0 text-[var(--toast-bad)]" />
       )}
-      <span className="min-w-0 flex-1 truncate">{item.text}</span>
+      {typeof item.text === "string" ? (
+        <span className="min-w-0 flex-1 truncate">{item.text}</span>
+      ) : (
+        // 이름만 말줄임 · 뒤 글(따옴표 · 조사 · 동사)은 늘 보임
+        <span className="flex min-w-0 flex-1 whitespace-nowrap">
+          <span className="min-w-0 truncate">‘{item.text.name}</span>
+          <span className="shrink-0">{item.text.rest}</span>
+        </span>
+      )}
       {hasAction ? (
         <Button variant="onToast" size="xs" onClick={onAction}>
           {item.undo
             ? BUTTON_LABEL.undo
             : item.open
               ? BUTTON_LABEL.open
-              : item.view
-                ? BUTTON_LABEL.view
+              : item.history
+                ? BUTTON_LABEL.history
                 : BUTTON_LABEL.retry}
         </Button>
       ) : null}

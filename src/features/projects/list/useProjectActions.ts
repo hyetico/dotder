@@ -31,7 +31,6 @@ export function useProjectActions() {
     duplicateProjectAsync,
     setProjectArchivedAsync,
     deleteProjectAsync,
-    restoreDeletedProjectAsync,
   } = useProjectMutations();
 
   const failed = (retry: () => void) => toast(TOAST_TEXT.saveFailed, { retry });
@@ -107,7 +106,8 @@ export function useProjectActions() {
   const remove = async (project: Project) => {
     try {
       await deleteProjectAsync(project.id);
-      toast(TOAST_TEXT.deleted, { undo: () => void restoreDeletedProjectAsync(project) });
+      // 확인창이 「되돌릴 수 없어요」라고 해서 버튼 없음 (Guide ⑤ 토스트 문구 모음)
+      toast(TOAST_TEXT.projectDeleted);
     } catch {
       failed(() => void remove(project));
     }

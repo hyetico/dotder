@@ -15,7 +15,7 @@ import TagField from "@/components/ui/TagField";
 import { GrowingInput, TextArea } from "@/components/ui/TextInput";
 import { useToast } from "@/components/ui/Toast";
 
-import { BUTTON_LABEL, TOAST_TEXT } from "@/content/ui";
+import { BUTTON_LABEL, TOAST_TEXT, createdToast } from "@/content/ui";
 import { PROJECT_TAG_PRESETS } from "@/features/projects/constants/projectTags";
 import { useProjectMutations } from "@/features/projects/hooks/useProjectMutations";
 import { getAutoProjectStatus } from "@/features/projects/utils/projectUtils";
@@ -23,7 +23,7 @@ import { getAutoProjectStatus } from "@/features/projects/utils/projectUtils";
 import { cn } from "@/lib/cn";
 import { toDateKey } from "@/lib/date";
 import { DEFAULT_PROJECT_COLOR, type ProjectColorKey } from "@/lib/projectPalette";
-import { NEW_PROJECT_PARAM } from "@/lib/projectRoutes";
+import { NEW_PROJECT_PARAM, getProjectDetailPath } from "@/lib/projectRoutes";
 
 const NAME_MAX = 50;
 
@@ -55,6 +55,7 @@ const initialState = (): FormState => ({
  */
 function ProjectCreateDrawer({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
   const toast = useToast();
+  const router = useRouter();
   const nameId = useId();
   const descriptionId = useId();
   const colorLabelId = useId();
@@ -95,7 +96,7 @@ function ProjectCreateDrawer({ isOpen, onClose }: { isOpen: boolean; onClose: ()
     }
 
     try {
-      await createProjectAsync({
+      const created = await createProjectAsync({
         name,
         description: form.description.trim(),
         teamId: null,
@@ -109,7 +110,9 @@ function ProjectCreateDrawer({ isOpen, onClose }: { isOpen: boolean; onClose: ()
         isMain: false,
         tags: form.tags,
       });
-      toast(TOAST_TEXT.saved);
+      toast(createdToast(created.name), {
+        open: () => router.push(getProjectDetailPath(created.id)),
+      });
       close();
     } catch {
       toast(TOAST_TEXT.saveFailed, { retry: () => void submit() });

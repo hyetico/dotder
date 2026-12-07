@@ -61,10 +61,8 @@ export default function MemosScreen() {
   const shown = visible.slice(0, shownCount);
 
   const save = (title: string) =>
-    create
-      .mutateAsync(title)
-      .then(() => toast(TOAST_TEXT.saved))
-      .catch(() => toast(TOAST_TEXT.saveFailed));
+    // 목록에 바로 보여 토스트는 띄우지 않는다 (Guide ⑤ 토스트 없음 · 실패만 알림)
+    create.mutateAsync(title).catch(() => toast(TOAST_TEXT.saveFailed));
 
   return (
     <div className="min-h-full bg-[var(--bg)]">
