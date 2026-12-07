@@ -18,6 +18,14 @@ const FILE = "src/app/globals.css";
 
 // 디자인 문서가 새로 만들어도 된다고 한 토큰만 (이름 기준 · 라이트 · 다크 모두). 그 밖의 새 토큰은 실패.
 const ALLOWED_NEW = new Set([
+  // CHANGES-2026-12-06-panel · 떠 있는 패널 · 사이드바 전용 호버 (Components ① 색 · 그림자)
+  "--canvas",
+  "--panel",
+  "--panel-line",
+  "--nav-hover",
+  "--sh-panel",
+  // 예전 태스크 목록 「판」 --panel(#eef0f3 · #22262b)이 새 --panel과 겹쳐 이름만 바꿈 (값 그대로)
+  "--task-panel",
   // CHANGES-1201 B · 메모 「추가한 것」 라벨 · 테두리 없는 카드 그림자
   "--label-task-bg",
   "--label-task-fg",

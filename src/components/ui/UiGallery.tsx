@@ -526,7 +526,7 @@ function Gallery() {
             title="프로젝트가 없어요"
             actions={<Button variant="primary">추가</Button>}
           />
-          <div className="w-full rounded-[var(--radius-lg)] bg-[var(--panel)] p-4">
+          <div className="w-full rounded-[var(--radius-lg)] bg-[var(--task-panel)] p-4">
             <EmptyState
               variant="card"
               icon={<SearchIcon size={48} />}
