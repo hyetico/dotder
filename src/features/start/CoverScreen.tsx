@@ -1,4 +1,4 @@
-import { Info } from "@/components/ui/icon";
+import { InfoIcon } from "@/components/ui/icon";
 import PageTitle from "@/components/ui/PageTitle";
 
 import BrandLogo from "@/features/start/BrandLogo";
@@ -91,7 +91,7 @@ export default function CoverScreen() {
           width={7}
           height={7}
           rx={1.5}
-          fill={projectColorVar(color, "fixed")}
+          fill={projectColorVar(color)}
         />
       ))}
       {FLOATS.map(([x, y, color, opacity, r]) => (
@@ -103,7 +103,7 @@ export default function CoverScreen() {
           width={7}
           height={7}
           rx={1.5}
-          fill={projectColorVar(color, "fixed")}
+          fill={projectColorVar(color)}
           opacity={opacity}
           transform={`rotate(${r} ${x + 3.5} ${y + 3.5})`}
         />
@@ -165,7 +165,7 @@ export default function CoverScreen() {
               <CoverActions layout="web" />
             </div>
             <span className="inline-flex items-center gap-1.5 text-xs text-[var(--t3)]">
-              <Info size={14} aria-hidden />
+              <InfoIcon size={14} aria-hidden />
               로그인 없이 이 브라우저에 저장돼요
             </span>
           </div>
@@ -182,7 +182,7 @@ export default function CoverScreen() {
                   <i
                     key={`${color}-${index}`}
                     className="block size-3 rounded-[var(--radius-bar)]"
-                    style={{ background: projectColorVar(color, "fixed") }}
+                    style={{ background: projectColorVar(color) }}
                   />
                 ))}
               </span>

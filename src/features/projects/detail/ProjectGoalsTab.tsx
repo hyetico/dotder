@@ -3,20 +3,31 @@
 import { useRef, useState } from "react";
 
 import Button from "@/components/ui/Button";
-import { Chip } from "@/components/ui/Chip";
 import { DeleteConfirmDialog } from "@/components/ui/ConfirmDialog";
 import EmptyState from "@/components/ui/EmptyState";
-import { Funnel, ListFilter, Plus, Target } from "@/components/ui/icon";
-import { PickRow } from "@/components/ui/Menu";
-import Popover from "@/components/ui/Popover";
+import {
+  FilterPanel,
+  ToolLayer,
+  ViewPanel,
+  ViewRow,
+  ViewSwitchRow,
+  type FilterCategory,
+} from "@/components/ui/FilterPanel";
+import { CalendarIcon, GoalIcon, PlusIcon, TagIcon } from "@/components/ui/icon";
+import {
+  AppliedFilters,
+  FilterButton,
+  ViewButton,
+  type AppliedFilter,
+} from "@/components/ui/ListToolbar";
 import Segmented from "@/components/ui/Segmented";
+import Select from "@/components/ui/Select";
 import { useToast } from "@/components/ui/Toast";
 
 import { TOAST_TEXT } from "@/content/ui";
 import GoalAddDrawer from "@/features/goals/drawers/GoalAddDrawer";
 import GoalDetailDrawer from "@/features/goals/drawers/GoalDetailDrawer";
 import { useGoalMutations } from "@/features/goals/hooks/useGoalMutations";
-import GoalFilterPopover from "@/features/goals/list/GoalFilterPopover";
 import {
   GOAL_SORT_LABEL,
   getGoalStats,
@@ -38,21 +49,26 @@ type ProjectGoalsTabProps = {
   today: string;
 };
 
-const SORTS: GoalSort[] = ["due", "name", "updated"];
+const SORT_OPTIONS = (["due", "name", "updated"] as GoalSort[]).map((sort) => ({
+  value: sort,
+  label: GOAL_SORT_LABEL[sort],
+}));
 
 /**
- * 상세 목표 탭 (보드 04 · 04-a ~ 04-e · T · M 04).
- * 웹: 상태 칸(전체 · 진행 중 · 계획 · 완료 + 숫자) · 필터(태그 280) · ─ · 정렬(200) · [+ 추가] → 목표 줄(사이 8).
- * 태블릿 · 모바일은 도구 줄 없이 목표 줄만 (보드 T · M 04).
+ * 상세 목표 탭 (보드 04 · 04-a ~ 04-e · T · M 04 · CHANGES-1201 M-1 · M-2).
+ * 도구 줄: 왼쪽 상태 칩(전체 · 진행 중 · 계획 · 완료 + 숫자) · 오른쪽 [필터 n](태그 · 마감) · [보기](정렬 · 완료 항목 숨기기) · [+ 추가]
+ * → 칩 줄 → 목표 줄(사이 8, 모양은 그대로 · M-4). 태블릿 · 모바일도 같은 도구 줄(아이콘 36 · 태블릿 팝오버 · 모바일 바텀시트, [+ 추가]는 헤더).
  */
 export default function ProjectGoalsTab({ project, goals, tasks, today }: ProjectGoalsTabProps) {
   const toast = useToast();
   const filterRef = useRef<HTMLButtonElement>(null);
-  const sortRef = useRef<HTMLButtonElement>(null);
+  const viewRef = useRef<HTMLButtonElement>(null);
   const [status, setStatus] = useState<GoalStatusFilter>("all");
   const [tags, setTags] = useState<string[]>([]);
+  const [lateOnly, setLateOnly] = useState(false);
   const [sort, setSort] = useState<GoalSort>("due");
-  const [panel, setPanel] = useState<"filter" | "sort" | null>(null);
+  const [hideDone, setHideDone] = useState(false);
+  const [panel, setPanel] = useState<"filter" | "view" | null>(null);
   const [isAddOpen, setIsAddOpen] = useState(false);
   // 지연 · 보류 프로젝트에는 새 목표를 막는다 (CHANGES-1130 B)
   const addLockTip = getProjectAddLockTip(project);
@@ -60,19 +76,71 @@ export default function ProjectGoalsTab({ project, goals, tasks, today }: Projec
   const [deleteTarget, setDeleteTarget] = useState<Goal | null>(null);
   const { updateGoalAsync, deleteGoalAsync, restoreGoalAsync } = useGoalMutations();
 
+  const statsOf = (goal: Goal) => getGoalStats(goal, tasks, today, project.status, project.endDate);
   const count = (key: GoalStatusFilter) =>
     goals.filter((goal) => key === "all" || goal.status === key).length;
-  const visible = selectGoals(goals, { status, tags, sort });
+  const lateCount = goals.filter((goal) => statsOf(goal).lateDays != null).length;
+  const visible = selectGoals(goals, { status, tags, sort })
+    .filter((goal) => !lateOnly || statsOf(goal).lateDays != null)
+    .filter((goal) => !hideDone || goal.status !== "COMPLETED");
   const openGoal = goals.find((goal) => goal.id === openGoalId) ?? null;
-  const isFiltered = status !== "all" || tags.length > 0;
+  const isFiltered = status !== "all" || tags.length > 0 || lateOnly;
+  const isViewDefault = sort === "due" && !hideDone;
   // 이 프로젝트에 목표가 0개면 거를 것이 없다: 도구 줄을 못 누르게 하고 조건은 기본값으로 ([+ 추가]는 살아 있음)
   const isEmpty = goals.length === 0;
-  if (isEmpty && (isFiltered || sort !== "due" || panel != null)) {
+  if (isEmpty && (isFiltered || !isViewDefault || panel != null)) {
     setStatus("all");
     setTags([]);
+    setLateOnly(false);
     setSort("due");
+    setHideDone(false);
     setPanel(null);
   }
+
+  // 필터 2단계 분류 (보드 04c): 태그 · 마감
+  const allTags = [...new Set(goals.flatMap((goal) => goal.tags))];
+  const categories: FilterCategory[] = [
+    {
+      key: "tag",
+      label: "태그",
+      icon: <TagIcon size={16} aria-hidden />,
+      options: allTags.map((tag) => ({
+        value: tag,
+        label: tag,
+        count: goals.filter((goal) => goal.tags.includes(tag)).length,
+      })),
+      selected: tags,
+      onChange: setTags,
+    },
+    {
+      key: "due",
+      label: "마감",
+      icon: <CalendarIcon size={16} aria-hidden />,
+      // 마감 값은 지금 있는 「마감 지남」 하나 (나머지 값은 정할 것)
+      options: [{ value: "late", label: "마감 지남", count: lateCount }],
+      selected: lateOnly ? ["late"] : [],
+      onChange: (values) => setLateOnly(values.includes("late")),
+    },
+  ];
+  const applied: AppliedFilter[] = categories.flatMap((category) =>
+    category.selected.map((value) => {
+      const option = category.options.find((item) => item.value === value);
+      return {
+        key: `${category.key}-${value}`,
+        label: `${category.label}: ${option?.label ?? value}`,
+        name: `${category.label} ${option?.label ?? value}`,
+        onRemove: () => category.onChange(category.selected.filter((item) => item !== value)),
+      };
+    }),
+  );
+  const resetCondition = () => {
+    setTags([]);
+    setLateOnly(false);
+  };
+  const resetView = () => {
+    setSort("due");
+    setHideDone(false);
+  };
 
   const complete = async (goal: Goal) => {
     await updateGoalAsync({ ...goal, status: "COMPLETED", teamId: project.teamId });
@@ -88,7 +156,7 @@ export default function ProjectGoalsTab({ project, goals, tasks, today }: Projec
 
   return (
     <>
-      <div className="flex items-center gap-2 max-lg:hidden">
+      <div className="flex items-center gap-2">
         <Segmented
           label="목표 상태"
           value={status}
@@ -101,59 +169,52 @@ export default function ProjectGoalsTab({ project, goals, tasks, today }: Projec
             { value: "COMPLETED", label: "완료", count: count("COMPLETED") },
           ]}
         />
-        <Chip
-          ref={filterRef}
-          selected={tags.length > 0}
-          icon={<Funnel size={16} aria-hidden />}
-          count={tags.length || undefined}
-          aria-haspopup="dialog"
-          aria-expanded={panel === "filter"}
-          onClick={() => setPanel(panel === "filter" ? null : "filter")}
-          disabled={isEmpty}
-        >
-          필터
-        </Chip>
         <span className="flex-1" />
+        <FilterButton
+          ref={filterRef}
+          count={applied.length}
+          isOpen={panel === "filter"}
+          disabled={isEmpty}
+          onClick={() => setPanel(panel === "filter" ? null : "filter")}
+        />
+        <ViewButton
+          ref={viewRef}
+          isOpen={panel === "view"}
+          disabled={isEmpty}
+          onClick={() => setPanel(panel === "view" ? null : "view")}
+        />
         <Button
-          ref={sortRef}
-          variant="ghost"
+          variant="primary"
           size="sm"
-          aria-haspopup="listbox"
-          aria-expanded={panel === "sort"}
-          aria-disabled={isEmpty || undefined}
-          onClick={() => setPanel(panel === "sort" ? null : "sort")}
+          className="max-lg:hidden"
+          lockedTip={addLockTip}
+          onClick={() => setIsAddOpen(true)}
         >
-          <ListFilter size={16} aria-hidden />
-          정렬: {GOAL_SORT_LABEL[sort]}
-        </Button>
-        <Button size="sm" lockedTip={addLockTip} onClick={() => setIsAddOpen(true)}>
-          <Plus size={16} aria-hidden />
+          <PlusIcon size={16} aria-hidden />
           추가
         </Button>
       </div>
+      <AppliedFilters items={applied} onReset={resetCondition} />
 
       {visible.length === 0 ? (
         <EmptyState
-          icon={<Target size={24} />}
+          icon={<GoalIcon size={48} />}
           title={goals.length ? "조건에 맞는 목표가 없어요" : "아직 목표가 없어요"}
-          text={
-            goals.length
-              ? "필터를 바꿔 보세요."
-              : "목표를 추가하면 태스크를 묶어서 진행률을 볼 수 있어요."
-          }
+          // 데이터 없음은 제목만 (Guide 14 · CHANGES-1201 M-26)
+          text={goals.length ? "필터를 바꿔 보세요." : undefined}
           actions={
             isFiltered ? (
               <Button
                 onClick={() => {
                   setStatus("all");
-                  setTags([]);
+                  resetCondition();
                 }}
               >
                 필터 초기화
               </Button>
             ) : (
               <Button variant="primary" lockedTip={addLockTip} onClick={() => setIsAddOpen(true)}>
-                <Plus size={16} aria-hidden />
+                <PlusIcon size={16} aria-hidden />
                 목표 추가
               </Button>
             )
@@ -165,8 +226,9 @@ export default function ProjectGoalsTab({ project, goals, tasks, today }: Projec
             <GoalRow
               key={goal.id}
               goal={goal}
-              stats={getGoalStats(goal, tasks, today, project.status, project.endDate)}
+              stats={statsOf(goal)}
               onOpen={() => setOpenGoalId(goal.id)}
+              isSelected={goal.id === openGoalId}
               onComplete={() => void complete(goal)}
               onDelete={() => setDeleteTarget(goal)}
               isLocked={isProjectItemsLocked(project)}
@@ -175,38 +237,35 @@ export default function ProjectGoalsTab({ project, goals, tasks, today }: Projec
         </ul>
       )}
 
-      <GoalFilterPopover
+      <ToolLayer
         isOpen={panel === "filter"}
         onClose={() => setPanel(null)}
         anchorRef={filterRef}
-        goals={goals}
-        tags={tags}
-        onTagsChange={setTags}
+        title="필터"
+        width={280}
         resultCount={visible.length}
-      />
-
-      <Popover
-        isOpen={panel === "sort"}
-        onClose={() => setPanel(null)}
-        anchorRef={sortRef}
-        title="정렬"
-        width={200}
-        align="end"
-        role="listbox"
+        onReset={resetCondition}
+        isResetDisabled={applied.length === 0}
       >
-        {SORTS.map((key) => (
-          <PickRow
-            key={key}
-            selected={sort === key}
-            onSelect={() => {
-              setSort(key);
-              setPanel(null);
-            }}
-          >
-            {GOAL_SORT_LABEL[key]}
-          </PickRow>
-        ))}
-      </Popover>
+        <FilterPanel categories={categories} />
+      </ToolLayer>
+      <ToolLayer
+        isOpen={panel === "view"}
+        onClose={() => setPanel(null)}
+        anchorRef={viewRef}
+        title="보기"
+        width={300}
+        resultCount={visible.length}
+        onReset={resetView}
+        isResetDisabled={isViewDefault}
+      >
+        <ViewPanel onReset={resetView} isDefault={isViewDefault}>
+          <ViewRow label="정렬">
+            <Select size="sm" label="정렬" value={sort} onChange={setSort} options={SORT_OPTIONS} />
+          </ViewRow>
+          <ViewSwitchRow label="완료 항목 숨기기" checked={hideDone} onChange={setHideDone} />
+        </ViewPanel>
+      </ToolLayer>
 
       <GoalAddDrawer
         isOpen={isAddOpen}

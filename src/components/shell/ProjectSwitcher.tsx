@@ -16,10 +16,20 @@ import { useQuery } from "@tanstack/react-query";
 
 import { useFavoriteProjectIds } from "@/components/shell/useFavoriteProjects";
 import Button from "@/components/ui/Button";
-import { Crown, Folder, Plus, Star } from "@/components/ui/icon";
+import {
+  CloseIcon,
+  CrownIcon,
+  PlusIcon,
+  ProjectIcon,
+  StarIcon,
+  CrownFilledIcon,
+  StarFilledIcon,
+} from "@/components/ui/icon";
 import { MenuHeader, MenuSeparator } from "@/components/ui/Menu";
+import Modal from "@/components/ui/Modal";
 import Popover from "@/components/ui/Popover";
 import SearchField from "@/components/ui/SearchField";
+import { useIsCompact } from "@/components/ui/useLayer";
 
 import { getArchivedProjectListItems, getProjects } from "@/features/projects/api/projects";
 import { useProjectMutations } from "@/features/projects/hooks/useProjectMutations";
@@ -45,7 +55,10 @@ import type { Project } from "@/features/projects/types/project";
 type ProjectSwitcherProps = {
   isOpen: boolean;
   onClose: () => void;
+  /** 웹 팝오버를 붙일 기준 (사이드바 메인 카드 묶음 · 그 위 8에 뜬다) */
   anchorRef: RefObject<HTMLElement | null>;
+  /** 줄(이름) · 「새 프로젝트」 · 「모든 프로젝트 보기」로 이동할 때. 태블릿 · 모바일은 ☰ 드로어까지 닫는다 */
+  onNavigate?: () => void;
 };
 
 /** 최근 줄 최대 개수. 다 비었을 때 대신 보이는 최근 수정 목록도 같은 수 */
@@ -66,8 +79,10 @@ const followPointer = (target: HTMLElement | null) => {
   }
 };
 
-/** 팝오버 제목 · 읽는 이름 (드로어 · 시트 제목도 같음) */
+/** 팝오버 제목 · 읽는 이름 (태블릿 팝업 · 모바일 시트 제목도 같음) */
 const SWITCHER_TITLE = "프로젝트 전환";
+/** 모든 기기 제목 아래 안내 한 줄 (CHANGES-2026-12-07 4) */
+const SWITCHER_GUIDE = "왕관을 누르면 메인으로 지정돼요";
 
 /**
  * 프로젝트 전환 팝오버 (보드 CC-W-01 ~ 04 · 01-b · 01-c). 320 · 제목 · 설명 → 검색 → 메인 · 즐겨찾기 n/3 ·
@@ -75,8 +90,15 @@ const SWITCHER_TITLE = "프로젝트 전환";
  * 줄 왼쪽 왕관(프로젝트 색)으로 메인을 지정 · 해제한다 (창은 열린 채). 검색하면 「검색 결과 N」과 맞는 글자를 굵게 보인다.
  * 줄 오른쪽 별로 즐겨찾기를 넣고 뺀다(3개까지). 모바일은 아래 시트.
  */
-export default function ProjectSwitcher({ isOpen, onClose, anchorRef }: ProjectSwitcherProps) {
+export default function ProjectSwitcher({
+  isOpen,
+  onClose,
+  anchorRef,
+  onNavigate,
+}: ProjectSwitcherProps) {
   const router = useRouter();
+  // 웹(≥1024): ⇅ 위 팝오버 320 · 태블릿: 가운데 팝업 480 · 모바일: 바텀 시트 (CHANGES-2026-12-07 4 · Layout ② 모달 표)
+  const isCompact = useIsCompact();
   const [query, setQuery] = useState("");
   const favoriteIds = useFavoriteProjectIds();
   const { setMainProjectAsync } = useProjectMutations();
@@ -134,6 +156,7 @@ export default function ProjectSwitcher({ isOpen, onClose, anchorRef }: ProjectS
 
   const go = (href: string) => {
     onClose();
+    onNavigate?.();
     setQuery("");
     router.push(href);
   };
@@ -166,8 +189,9 @@ export default function ProjectSwitcher({ isOpen, onClose, anchorRef }: ProjectS
           followPointer(event.currentTarget.querySelector<HTMLElement>("[data-switcher-row]"))
         }
       >
+        {/* 호버 · 초점: 아이콘 버튼 공통 — 바탕 한 단계(--nav-hover) + 툴팁. 왕관 모양 · 색은 그대로 (Guide ② 「👑 호버 · 초점」 · VS-W-41) */}
         <Button
-          variant="ghost"
+          variant="ghostNav"
           size="xs"
           iconOnly
           data-crown={project.id}
@@ -183,16 +207,15 @@ export default function ProjectSwitcher({ isOpen, onClose, anchorRef }: ProjectS
           onClick={() => toggleMain(project)}
           className={cn("group -ml-1.5 shrink-0", wrap && "-my-1")}
         >
-          <Crown
-            size={16}
-            aria-hidden
-            style={{ color: projectColorVar(project.color) }}
-            className={
-              project.isMain
-                ? "fill-current"
-                : "fill-transparent group-hover:fill-[color-mix(in_srgb,currentColor_30%,transparent)] group-focus-visible:fill-[color-mix(in_srgb,currentColor_30%,transparent)]"
-            }
-          />
+          {project.isMain ? (
+            <CrownFilledIcon
+              size={16}
+              aria-hidden
+              style={{ color: projectColorVar(project.color) }}
+            />
+          ) : (
+            <CrownIcon size={16} aria-hidden style={{ color: projectColorVar(project.color) }} />
+          )}
         </Button>
         <button
           type="button"
@@ -226,11 +249,11 @@ export default function ProjectSwitcher({ isOpen, onClose, anchorRef }: ProjectS
             aria-pressed={isFavorite}
             onClick={() => toggleFavoriteProjectId(project.id)}
           >
-            <Star
-              size={16}
-              aria-hidden
-              className={isFavorite ? "fill-current text-[var(--star)]" : "text-[var(--t4)]"}
-            />
+            {isFavorite ? (
+              <StarFilledIcon size={16} aria-hidden className="text-[var(--star)]" />
+            ) : (
+              <StarIcon size={16} aria-hidden className="text-[var(--t4)]" />
+            )}
           </Button>
         )}
       </div>
@@ -256,7 +279,7 @@ export default function ProjectSwitcher({ isOpen, onClose, anchorRef }: ProjectS
       }
     >
       <span aria-hidden className="-ml-1.5 inline-flex size-7 shrink-0 items-center justify-center">
-        <Crown size={16} className="text-[var(--t4)]" />
+        <CrownIcon size={16} className="text-[var(--t4)]" />
       </span>
       <button
         type="button"
@@ -293,6 +316,142 @@ export default function ProjectSwitcher({ isOpen, onClose, anchorRef }: ProjectS
   const showNew = hasNoProjects || !isNoResult;
   const showAll = !hasNoProjects;
 
+  const body = (
+    <div ref={listRef} className="flex flex-col p-1" onKeyDown={handleKeyDown}>
+      {/* 웹 팝오버 머리. 태블릿 팝업 · 모바일 시트는 창 머리가 대신한다 */}
+      {isCompact ? null : (
+        <div className="px-2 pt-2 pb-1">
+          <p className="text-sm font-semibold text-[var(--text)]">{SWITCHER_TITLE}</p>
+          <p className="mt-0.5 text-xs text-[var(--t3)]">{SWITCHER_GUIDE}</p>
+        </div>
+      )}
+      <div className="p-1">
+        <SearchField
+          value={query}
+          onChange={setQuery}
+          placeholder="프로젝트 검색"
+          ariaLabel="프로젝트 검색"
+        />
+      </div>
+      {keyword ? (
+        <>
+          {results.length > 0 ? (
+            <>
+              <MenuHeader>검색 결과 {results.length}</MenuHeader>
+              {activeResults.map((project) => row(project))}
+              {archivedResults.map((project) => archivedRow(project))}
+            </>
+          ) : (
+            // 검색 결과 없음 (보드 MS-W-02): 회색 한 줄 → 구분선 → 「모든 프로젝트 보기」만
+            <p className="px-2 py-2 text-xs text-[var(--t3)]">
+              ‘{query.trim()}’와 일치하는 프로젝트가 없어요
+            </p>
+          )}
+        </>
+      ) : (
+        <>
+          {/* 작은 빈 상태: 회색 한 줄, 아래 「새 프로젝트」는 그대로 */}
+          {hasNoProjects ? (
+            <p className="px-2 py-2 text-xs text-[var(--t3)]">아직 프로젝트가 없어요</p>
+          ) : null}
+          {main ? (
+            <>
+              <MenuHeader>메인</MenuHeader>
+              {row(main, undefined, true)}
+            </>
+          ) : null}
+          {favorites.some((project) => !project.isMain) ? (
+            <>
+              <MenuHeader>
+                즐겨찾기{" "}
+                <span className="font-normal">
+                  {favorites.length}/{MAX_FAVORITES}
+                </span>
+              </MenuHeader>
+              {/* 메인이 된 즐겨찾기는 「메인」 칸에만 (개수는 그대로 · 보드 CC-W-03) */}
+              {favorites.filter((project) => !project.isMain).map((project) => row(project))}
+            </>
+          ) : null}
+          {recents.length > 0 ? (
+            <>
+              <MenuHeader>최근</MenuHeader>
+              {recents.map(({ entry, project }) =>
+                row(project, formatRelativeTime(entry.openedAt)),
+              )}
+            </>
+          ) : null}
+          {latest.length > 0 ? (
+            <>
+              <MenuHeader>최근 수정</MenuHeader>
+              {latest.map((project) =>
+                row(project, project.updatedAt ? formatRelativeTime(project.updatedAt) : undefined),
+              )}
+            </>
+          ) : null}
+        </>
+      )}
+      <MenuSeparator />
+      {/* 프로젝트가 없으면 「새 프로젝트」만, 검색 결과가 없으면 「모든 프로젝트 보기」만 (보드 MS-W-02) */}
+      {showNew ? (
+        <button
+          type="button"
+          data-switcher-row
+          onClick={() => go(getNewProjectPath())}
+          onMouseEnter={(event) => followPointer(event.currentTarget)}
+          className={rowClassName}
+        >
+          <PlusIcon size={16} aria-hidden className="shrink-0 text-[var(--t2)]" />새 프로젝트
+        </button>
+      ) : null}
+      {showAll ? (
+        <Link
+          href="/projects"
+          data-switcher-row
+          onClick={() => {
+            onClose();
+            onNavigate?.();
+          }}
+          onMouseEnter={(event) => followPointer(event.currentTarget)}
+          className={rowClassName}
+        >
+          <ProjectIcon size={16} aria-hidden className="shrink-0 text-[var(--t2)]" />
+          모든 프로젝트 보기
+        </Link>
+      ) : null}
+    </div>
+  );
+
+  if (isCompact) {
+    return (
+      <Modal
+        isOpen={isOpen}
+        onClose={onClose}
+        title={SWITCHER_TITLE}
+        flush
+        header={
+          <header className="flex shrink-0 items-start gap-2 pt-2.5 pr-3 pl-6 max-md:pt-1.5">
+            <div className="flex min-w-0 flex-1 flex-col pt-1">
+              <h2 className="truncate text-lg font-semibold">{SWITCHER_TITLE}</h2>
+              <p className="text-xs text-[var(--t3)]">{SWITCHER_GUIDE}</p>
+            </div>
+            <Button
+              variant="ghost"
+              size="sm"
+              iconOnly
+              aria-label="닫기"
+              tip="닫기 · Esc"
+              onClick={onClose}
+            >
+              <CloseIcon size={18} aria-hidden />
+            </Button>
+          </header>
+        }
+      >
+        <div className="px-3 pt-2 pb-3">{body}</div>
+      </Modal>
+    );
+  }
+
   return (
     <Popover
       isOpen={isOpen}
@@ -300,108 +459,10 @@ export default function ProjectSwitcher({ isOpen, onClose, anchorRef }: ProjectS
       anchorRef={anchorRef}
       title={SWITCHER_TITLE}
       width={320}
-      gap={4}
+      gap={8}
+      side="top"
     >
-      <div ref={listRef} className="flex flex-col p-1" onKeyDown={handleKeyDown}>
-        {/* 웹 · 태블릿 팝오버 머리. 모바일 시트는 시트 제목이 대신한다 */}
-        <div className="px-2 pt-2 pb-1 max-md:hidden">
-          <p className="text-sm font-semibold text-[var(--text)]">{SWITCHER_TITLE}</p>
-          <p className="mt-0.5 text-xs text-[var(--t3)]">왕관을 누르면 메인으로 지정돼요</p>
-        </div>
-        <div className="p-1">
-          <SearchField
-            value={query}
-            onChange={setQuery}
-            placeholder="프로젝트 검색"
-            ariaLabel="프로젝트 검색"
-          />
-        </div>
-        {keyword ? (
-          <>
-            {results.length > 0 ? (
-              <>
-                <MenuHeader>검색 결과 {results.length}</MenuHeader>
-                {activeResults.map((project) => row(project))}
-                {archivedResults.map((project) => archivedRow(project))}
-              </>
-            ) : (
-              // 검색 결과 없음 (보드 MS-W-02): 회색 한 줄 → 구분선 → 「모든 프로젝트 보기」만
-              <p className="px-2 py-2 text-xs text-[var(--t3)]">
-                ‘{query.trim()}’와 일치하는 프로젝트가 없어요
-              </p>
-            )}
-          </>
-        ) : (
-          <>
-            {/* 작은 빈 상태: 회색 한 줄, 아래 「새 프로젝트」는 그대로 */}
-            {hasNoProjects ? (
-              <p className="px-2 py-2 text-xs text-[var(--t3)]">아직 프로젝트가 없어요</p>
-            ) : null}
-            {main ? (
-              <>
-                <MenuHeader>메인</MenuHeader>
-                {row(main, undefined, true)}
-              </>
-            ) : null}
-            {favorites.some((project) => !project.isMain) ? (
-              <>
-                <MenuHeader>
-                  즐겨찾기{" "}
-                  <span className="font-normal">
-                    {favorites.length}/{MAX_FAVORITES}
-                  </span>
-                </MenuHeader>
-                {/* 메인이 된 즐겨찾기는 「메인」 칸에만 (개수는 그대로 · 보드 CC-W-03) */}
-                {favorites.filter((project) => !project.isMain).map((project) => row(project))}
-              </>
-            ) : null}
-            {recents.length > 0 ? (
-              <>
-                <MenuHeader>최근</MenuHeader>
-                {recents.map(({ entry, project }) =>
-                  row(project, formatRelativeTime(entry.openedAt)),
-                )}
-              </>
-            ) : null}
-            {latest.length > 0 ? (
-              <>
-                <MenuHeader>최근 수정</MenuHeader>
-                {latest.map((project) =>
-                  row(
-                    project,
-                    project.updatedAt ? formatRelativeTime(project.updatedAt) : undefined,
-                  ),
-                )}
-              </>
-            ) : null}
-          </>
-        )}
-        <MenuSeparator />
-        {/* 프로젝트가 없으면 「새 프로젝트」만, 검색 결과가 없으면 「모든 프로젝트 보기」만 (보드 MS-W-02) */}
-        {showNew ? (
-          <button
-            type="button"
-            data-switcher-row
-            onClick={() => go(getNewProjectPath())}
-            onMouseEnter={(event) => followPointer(event.currentTarget)}
-            className={rowClassName}
-          >
-            <Plus size={16} aria-hidden className="shrink-0 text-[var(--t2)]" />새 프로젝트
-          </button>
-        ) : null}
-        {showAll ? (
-          <Link
-            href="/projects"
-            data-switcher-row
-            onClick={onClose}
-            onMouseEnter={(event) => followPointer(event.currentTarget)}
-            className={rowClassName}
-          >
-            <Folder size={16} aria-hidden className="shrink-0 text-[var(--t2)]" />
-            모든 프로젝트 보기
-          </Link>
-        ) : null}
-      </div>
+      {body}
     </Popover>
   );
 }

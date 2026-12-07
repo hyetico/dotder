@@ -5,7 +5,14 @@ import { cn } from "@/lib/cn";
 import type { ButtonHTMLAttributes, ReactNode, Ref } from "react";
 
 export type ButtonVariant =
-  "primary" | "secondary" | "secondaryDanger" | "ghost" | "ghostText" | "danger" | "onToast";
+  | "primary"
+  | "secondary"
+  | "secondaryDanger"
+  | "ghost"
+  | "ghostText"
+  | "ghostNav"
+  | "danger"
+  | "onToast";
 export type ButtonSize = "lg" | "md" | "sm" | "xs";
 
 type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"> & {
@@ -63,6 +70,9 @@ const variantClassName: Record<ButtonVariant, string> = {
     "border-[var(--border)] bg-[var(--surface)] text-[var(--bad)] hover:border-[var(--btn-secondary-line-h)] hover:bg-[var(--s2)] active:bg-[var(--s3)] disabled:opacity-40 aria-disabled:opacity-40",
   ghost:
     "border-transparent text-[var(--t2)] hover:bg-[var(--s3)] hover:text-[var(--text)] disabled:opacity-40 aria-disabled:opacity-40",
+  // 사이드바(바깥 바탕 --canvas) 안 고스트: 호버 · 눌림(창이 열린 동안) --nav-hover (CMP-Nav 「호버 · 눌림」 · 접기 · ⇅ · 설정)
+  ghostNav:
+    "border-transparent text-[var(--t2)] hover:bg-[var(--nav-hover)] hover:text-[var(--text)] aria-expanded:bg-[var(--nav-hover)] disabled:opacity-40 aria-disabled:opacity-40",
   // 본문 글자색 ghost (카드 ⋯ · 보드 01: --text + 투명도 0.7은 부르는 쪽)
   ghostText:
     "border-transparent text-[var(--text)] hover:bg-[var(--s3)] disabled:opacity-40 aria-disabled:opacity-40",
@@ -72,6 +82,10 @@ const variantClassName: Record<ButtonVariant, string> = {
   danger:
     "border-[var(--bad)] bg-[var(--bad)] text-[var(--btn-danger-fg)] hover:border-[var(--btn-danger-h)] hover:bg-[var(--btn-danger-h)] disabled:opacity-40 aria-disabled:opacity-40",
 };
+
+// 잠긴 주 버튼(lockedTip)은 회색으로 바꾸지 않고 같은 검정 + 흐리게 (F-7 · 프로젝트 상세 도구 줄 [＋ 추가])
+const lockedPrimaryClassName =
+  "border-[var(--btn-primary)] bg-[var(--btn-primary)] text-[var(--btn-primary-fg)] opacity-40";
 
 /** 버튼 공통 모양. 링크처럼 버튼이 아닌 요소에 같은 모양을 줄 때도 쓴다. */
 export function buttonClassName({
@@ -120,6 +134,16 @@ export default function Button({
   ...props
 }: ButtonProps) {
   const classes = cn(buttonClassName({ variant, size, iconOnly, grow }), className);
+  const lockedClasses =
+    lockedTip && variant === "primary"
+      ? cn(
+          buttonClassName({ variant: "secondary", size, iconOnly, grow }).replace(
+            variantClassName.secondary,
+            lockedPrimaryClassName,
+          ),
+          className,
+        )
+      : classes;
   // aria-disabled 버튼은 Tab으로 들어오지 않고 눌러도 아무 일 없다 (40%는 모양 클래스가 맡음)
   const isAriaDisabled = props["aria-disabled"] === true || props["aria-disabled"] === "true";
 
@@ -135,7 +159,7 @@ export default function Button({
           ref={ref}
           type="button"
           aria-disabled="true"
-          className={classes}
+          className={lockedClasses}
           aria-label={props["aria-label"]}
         >
           {children}

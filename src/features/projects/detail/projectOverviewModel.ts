@@ -127,9 +127,10 @@ export function getActivityInRange(activity: ActivityDay[], range: TimelineRange
 }
 
 /**
- * 마감 지남 표시를 붙일 수 있는 프로젝트 상태인지 확인한다 (CHANGES-1130 G · 상태표 ST-T-02 · 03).
+ * 목표 · 태스크에 「N일 지남」(빨강)을 붙일 수 있는 프로젝트 상태인지 확인한다 (PRD 「지연 · 마감 지남」 · CHANGES-1201 M-26).
  *
- * 연결된 프로젝트가 진행 중(지연 포함)이거나 프로젝트가 없을 때만. 계획 · 보류 · 완료 프로젝트 안의 목표 · 태스크는 날짜만 보여 준다.
+ * 진행 중(지연 포함) · 프로젝트 없음만 붙인다. 계획 · 보류 · 완료 프로젝트 안의 목표 · 태스크는 날짜만 보여 준다
+ * — 지남 글자 · 지난 줄 · 「마감 지남」 범례 · 칸 · 묶음 모두 없음.
  *
  * @param projectStatus - 연결된 프로젝트 상태. 프로젝트가 없으면 null
  */
@@ -174,7 +175,7 @@ export function makeDueFallbackLookup(
 /**
  * 태스크 마감 지남 일수 (「n일 지남」). 끝나지 않았고(할 일 포함) 마감이 지났을 때만.
  *
- * 프로젝트가 계획 · 보류 · 완료이면 붙지 않는다 — 목표 안에 있어도 프로젝트 상태를 따른다 (상태표 ST-T-03).
+ * 프로젝트가 진행 중이 아니면 붙지 않는다 — 목표 안에 있어도 프로젝트 상태를 따른다 (CHANGES-1201 M-26).
  * 마감이 비어 있으면 `fallbackDue`(목표 · 프로젝트 마감)로 판단한다 (CHANGES-1130 L).
  *
  * @param today - `YYYY-MM-DD`
@@ -200,7 +201,7 @@ export function getTaskLateDays(
 /**
  * 목표 마감 지남 일수. 끝나지 않았고(계획 포함) 마감이 지났을 때만.
  *
- * 프로젝트가 계획 · 보류 · 완료이면 붙지 않는다 (상태표 ST-T-02). 마감이 비어 있으면 `fallbackDue`(프로젝트 마감)로 판단한다.
+ * 프로젝트가 진행 중이 아니면 붙지 않는다 (CHANGES-1201 M-26). 마감이 비어 있으면 `fallbackDue`(프로젝트 마감)로 판단한다.
  *
  * @param today - `YYYY-MM-DD`
  * @param projectStatus - 목표가 연결된 프로젝트 상태. 프로젝트가 없으면 null
@@ -237,4 +238,22 @@ export function getNextTasks(tasks: Task[], limit: number) {
 /** `MM.DD` (보드 03 「08.01 시작」) */
 export function formatMonthDot(value: string) {
   return value ? value.slice(5).replace("-", ".") : "";
+}
+
+/**
+ * 계획 · 보류 프로젝트가 마감을 넘긴 일수 (CHANGES-1201 M-23 · M-24). 빨간 「지연」이 아니라 회색 「N일 지남」 · 마감 줄 회색으로 보여 준다.
+ *
+ * @param today - `YYYY-MM-DD`
+ * @returns 지난 일수. 계획 · 보류가 아니거나 마감 전이면 null
+ */
+export function getPastDueDays(project: Pick<Project, "status" | "endDate">, today: string) {
+  if (
+    (project.status !== "PLANNED" && project.status !== "ON_HOLD") ||
+    !project.endDate ||
+    project.endDate >= today
+  ) {
+    return null;
+  }
+
+  return getDayDelta(project.endDate, today);
 }

@@ -90,12 +90,6 @@ export const PROJECT_PALETTE: Record<ProjectColorKey, ProjectPaletteEntry> = {
   },
 };
 
-/** 다크 커버 조각에서만 바꾸는 색 (보드 PR-DW-00 · DM-00) */
-const COVER_DARK_COLORS: Partial<Record<ProjectColorKey, string>> = {
-  slate: "#597f82",
-  lime: "#5d6b2e",
-};
-
 /** 새 프로젝트의 기본 색, 알 수 없는 옛 값의 대체 색 */
 export const DEFAULT_PROJECT_COLOR: ProjectColorKey = "indigo";
 
@@ -183,10 +177,13 @@ export function toOptionalProjectColorKey(
   return value?.trim() ? toProjectColorKey(value) : null;
 }
 
-/** 프로젝트 색 CSS 변수 이름. `part`가 없으면 색 자체(점 · 막대 · 모자이크 · 왕관). */
+/**
+ * 프로젝트 색 CSS 변수 이름. `part`가 없으면 색 자체(점 · 막대 · 모자이크 · 왕관 · 로고 · 커버 · 404 조각).
+ * 로고 색도 같은 8가지에 라이트 · 다크 두 벌뿐이다 — 다크는 다크 열 (Components ① 「로고 색」 · CHANGES-2026-12-07 5).
+ */
 export function projectColorVar(
   key: ProjectColorKey,
-  part?: "tint" | "line" | "ink" | "hover" | "fixed",
+  part?: "tint" | "line" | "ink" | "hover",
 ): string {
   return `var(--project-${key}${part ? `-${part}` : ""})`;
 }
@@ -199,7 +196,6 @@ export function projectColorVar(
  * - `--project-<키>-line`: 바탕 둘레 선 (바탕보다 8% 진하게)
  * - `--project-<키>-hover`: 작은 폴더 아이콘 호버 (바탕보다 4% 진하게)
  * - `--project-<키>-ink`: 바탕 위 아이콘 · 글자
- * - `--project-<키>-fixed`: 커버 · 404 조각 (라이트 값, 다크는 두 색만 바꿈)
  */
 export function buildProjectPaletteCss(): string {
   const block = (mode: "light" | "dark") =>
@@ -219,8 +215,6 @@ export function buildProjectPaletteCss(): string {
         `--project-${key}-line: color-mix(in srgb, ${color} ${tint + 8}%, ${base});`,
         `--project-${key}-hover: color-mix(in srgb, ${color} ${tint + 4}%, ${base});`,
         `--project-${key}-ink: ${ink};`,
-        // 커버 · 404 조각 (보드 00 · 13): 늘 라이트 값, 다크에서는 어두운 바탕에 묻히는 두 색만 바꾼다
-        `--project-${key}-fixed: ${mode === "dark" ? (COVER_DARK_COLORS[key] ?? entry.light) : color};`,
       ].join("");
     }).join("");
 

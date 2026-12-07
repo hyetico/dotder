@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -9,12 +10,12 @@ import { DiscardConfirmDialog } from "@/components/ui/ConfirmDialog";
 import DateField from "@/components/ui/DateField";
 import Drawer from "@/components/ui/Drawer";
 import Field from "@/components/ui/Field";
-import { ChevronDown } from "@/components/ui/icon";
+import { ChevronDownIcon } from "@/components/ui/icon";
 import Segmented from "@/components/ui/Segmented";
 import { TextArea, TextInput } from "@/components/ui/TextInput";
 import { useToast } from "@/components/ui/Toast";
 
-import { BUTTON_LABEL, TOAST_TEXT } from "@/content/ui";
+import { BUTTON_LABEL, TOAST_TEXT, createdToast } from "@/content/ui";
 import GoalPicker from "@/features/goals/pick/GoalPicker";
 import { getProjects } from "@/features/projects/api/projects";
 import DueLinkCheck from "@/features/projects/pick/DueLinkCheck";
@@ -72,6 +73,7 @@ export default function TaskAddDrawer({
   count,
 }: TaskAddDrawerProps) {
   const toast = useToast();
+  const router = useRouter();
   const queryClient = useQueryClient();
   const nameId = useId();
   const descriptionId = useId();
@@ -145,7 +147,7 @@ export default function TaskAddDrawer({
     try {
       await createTaskMutation.mutateAsync(task);
       await queryClient.invalidateQueries({ queryKey: projectQueryKeys.all });
-      toast(TOAST_TEXT.saved);
+      toast(createdToast(task.title), { open: () => router.push(`/tasks?task=${task.id}`) });
       if (again) {
         update({ title: "" });
         nameRef.current?.focus();
@@ -271,7 +273,7 @@ export default function TaskAddDrawer({
           className="-ml-2 self-start"
         >
           {/* 펼쳐도 버튼은 남고 화살표만 위로 (REBUILD 6) */}
-          <ChevronDown
+          <ChevronDownIcon
             size={16}
             aria-hidden
             className={cn("transition-transform duration-150", isMoreOpen && "rotate-180")}

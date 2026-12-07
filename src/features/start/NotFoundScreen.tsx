@@ -1,5 +1,5 @@
 import Button from "@/components/ui/Button";
-import { Home, Search } from "@/components/ui/icon";
+import { HomeIcon, SearchIcon } from "@/components/ui/icon";
 import PageTitle from "@/components/ui/PageTitle";
 
 import BrandLogo from "@/features/start/BrandLogo";
@@ -7,12 +7,12 @@ import BrandLogo from "@/features/start/BrandLogo";
 import { cn } from "@/lib/cn";
 import { projectColorVar } from "@/lib/projectPalette";
 
-// 보드 13 조각 15개 (5 × 3). muted · ink · empty는 프로젝트 색이 아닌 칸
+// 보드 13 조각 15개 (5 × 3). 조각은 프로젝트 색 8가지만(로고 색 · 다크는 다크 열), empty만 점선 칸 (CHANGES-2026-12-07 5)
 const TILES = [
   "olive",
   "olive",
   "olive",
-  "muted",
+  "lime",
   "purple",
   "olive",
   "purple",
@@ -23,7 +23,7 @@ const TILES = [
   "brown",
   "empty",
   "teal",
-  "ink",
+  "slate",
 ] as const;
 
 /**
@@ -34,11 +34,11 @@ export default function NotFoundScreen() {
   const buttons = (className: string) => (
     <div className={className}>
       <Button variant="primary" href="/projects">
-        <Home size={16} aria-hidden />
+        <HomeIcon size={16} aria-hidden />
         프로젝트로 가기
       </Button>
       <Button href="/projects?search=1">
-        <Search size={16} aria-hidden />
+        <SearchIcon size={16} aria-hidden />
         검색하기
       </Button>
     </div>
@@ -59,15 +59,9 @@ export default function NotFoundScreen() {
               key={index}
               className={cn(
                 "block size-8 rounded-[var(--radius-sm)] md:size-10",
-                tile === "muted" && "bg-[var(--tile-muted)]",
-                tile === "ink" && "bg-[var(--tile-ink)]",
                 tile === "empty" && "border-2 border-dashed border-[var(--tile-empty-line)]",
               )}
-              style={
-                tile === "muted" || tile === "ink" || tile === "empty"
-                  ? undefined
-                  : { background: projectColorVar(tile, "fixed") }
-              }
+              style={tile === "empty" ? undefined : { background: projectColorVar(tile) }}
             />
           ))}
         </div>

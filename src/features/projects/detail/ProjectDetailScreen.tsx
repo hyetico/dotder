@@ -13,19 +13,20 @@ import Button from "@/components/ui/Button";
 import { DeleteConfirmDialog } from "@/components/ui/ConfirmDialog";
 import EmptyState from "@/components/ui/EmptyState";
 import {
-  Calendar,
-  CircleAlert,
-  CirclePause,
-  Crown,
-  Folder,
-  History,
-  Inbox,
-  LayoutGrid,
-  Lock,
-  ListChecks,
-  Pencil,
-  Star,
-  Target,
+  CalendarIcon,
+  CrownFilledIcon,
+  EditIcon,
+  GoalIcon,
+  HistoryIcon,
+  LockIcon,
+  MemoIcon,
+  OverviewIcon,
+  PauseIcon,
+  ProjectIcon,
+  StarFilledIcon,
+  StarIcon,
+  TaskIcon,
+  WarningIcon,
 } from "@/components/ui/icon";
 import NoticeBand from "@/components/ui/NoticeBand";
 import PageTitle from "@/components/ui/PageTitle";
@@ -51,6 +52,7 @@ import ProjectTasksTab from "@/features/projects/detail/ProjectTasksTab";
 import { useProjectMutations } from "@/features/projects/hooks/useProjectMutations";
 import { ProjectStatusBadge, getLateDays } from "@/features/projects/list/ProjectCard";
 import { useProjectActions } from "@/features/projects/list/useProjectActions";
+import { getProjectEditLockTip, isShownAsMain } from "@/features/projects/utils/projectUtils";
 import { getTasks } from "@/features/tasks/api/tasks";
 
 import { useIsClient } from "@/hooks/useIsClient";
@@ -142,7 +144,7 @@ function DetailBody({ projectId }: { projectId: number }) {
     return (
       <div className={listPageClassName}>
         <EmptyState
-          icon={<Folder size={24} />}
+          icon={<ProjectIcon size={48} />}
           title="프로젝트를 찾을 수 없어요"
           text="지워졌거나 주소가 바뀌었을 수 있어요."
           actions={
@@ -158,6 +160,27 @@ function DetailBody({ projectId }: { projectId: number }) {
   const today = toDateKey(new Date());
   const lateDays = getLateDays(project);
   const isDone = project.status === "DONE";
+  // 제목 위: 메인이면 왕관 14(프로젝트 색) + 글자만 「메인 프로젝트」 배지, 아니면 색 점 (CHANGES-1201 M-20)
+  // 메인 표시는 진행 중 · 지연에만 (CHANGES-1201 M-25)
+  const isMain = isShownAsMain(project);
+  const mainMark = isMain ? (
+    <>
+      <span
+        title="메인 프로젝트"
+        className="inline-flex shrink-0"
+        style={{ color: projectColorVar(project.color) }}
+      >
+        <CrownFilledIcon size={14} aria-hidden />
+      </span>
+      <Badge>메인 프로젝트</Badge>
+    </>
+  ) : (
+    <span
+      aria-hidden
+      className="size-2.5 shrink-0 rounded-full"
+      style={{ background: projectColorVar(project.color) }}
+    />
+  );
   const isFavorite = isClient && favoriteIds.includes(project.id);
   const tabHref = (key: ProjectDetailTab) =>
     key === "overview" ? pathname : `${pathname}?tab=${key}`;
@@ -167,11 +190,11 @@ function DetailBody({ projectId }: { projectId: number }) {
     memos: memos.filter((memo) => memo.projectId === project.id).length,
   };
   const tabs = [
-    { key: "overview", label: "개요", icon: <LayoutGrid /> },
-    { key: "goals", label: "목표", icon: <Target /> },
-    { key: "tasks", label: "태스크", icon: <ListChecks /> },
-    { key: "memos", label: "메모", icon: <Inbox /> },
-    { key: "history", label: "기록", icon: <History /> },
+    { key: "overview", label: "개요", icon: <OverviewIcon /> },
+    { key: "goals", label: "목표", icon: <GoalIcon /> },
+    { key: "tasks", label: "태스크", icon: <TaskIcon /> },
+    { key: "memos", label: "메모", icon: <MemoIcon /> },
+    { key: "history", label: "기록", icon: <HistoryIcon /> },
   ].map((item) => ({
     ...item,
     href: tabHref(item.key as ProjectDetailTab),
@@ -197,12 +220,11 @@ function DetailBody({ projectId }: { projectId: number }) {
     void actions.remove(project);
     router.replace("/projects");
   };
-  const starIcon = (
-    <Star
-      size={16}
-      aria-hidden
-      className={cn(isFavorite && "fill-[var(--star)] text-[var(--star)]")}
-    />
+  // 꺼짐 = 선 · 켜짐 = 채움 (CMP-Icon)
+  const starIcon = isFavorite ? (
+    <StarFilledIcon size={18} aria-hidden className="text-[var(--star)]" />
+  ) : (
+    <StarIcon size={18} aria-hidden />
   );
 
   return (
@@ -223,9 +245,15 @@ function DetailBody({ projectId }: { projectId: number }) {
             </Button>
           )}
           {/* 완료한 프로젝트는 읽기만 · 수정 버튼 없음 (보드 ST-W-07) */}
+          {/* 보류는 흐림 + 툴팁 「보류 중인 프로젝트에서는 고칠 수 없어요」 (CHANGES-1201 M-19 · 보드 03 보류) */}
           {isDone ? null : (
-            <Button variant="secondary" size="sm" onClick={() => setIsEditOpen(true)}>
-              <Pencil size={16} aria-hidden />
+            <Button
+              variant="secondary"
+              size="sm"
+              lockedTip={getProjectEditLockTip(project)}
+              onClick={() => setIsEditOpen(true)}
+            >
+              <EditIcon size={16} aria-hidden />
               수정
             </Button>
           )}
@@ -257,17 +285,7 @@ function DetailBody({ projectId }: { projectId: number }) {
       {/* 웹 머리 (보드 03): 사이 8 */}
       <header className="flex flex-col gap-2 max-lg:hidden">
         <div className="flex items-center gap-2">
-          <span
-            aria-hidden
-            className="size-2.5 shrink-0 rounded-full"
-            style={{ background: projectColorVar(project.color) }}
-          />
-          {project.isMain ? (
-            <Badge>
-              <Crown size={12} aria-hidden />
-              메인 프로젝트
-            </Badge>
-          ) : null}
+          {mainMark}
           <ProjectStatusBadge project={project} />
         </div>
         <PageTitle>{project.name}</PageTitle>
@@ -275,7 +293,7 @@ function DetailBody({ projectId }: { projectId: number }) {
         <div className="flex flex-wrap items-center gap-4 text-xs text-[var(--t3)]">
           {project.startDate || project.endDate ? (
             <span className="inline-flex items-center gap-1.5">
-              <Calendar size={14} aria-hidden />
+              <CalendarIcon size={14} aria-hidden />
               {formatDate(project.startDate)} ~ {formatDate(project.endDate)}
             </span>
           ) : null}
@@ -302,6 +320,7 @@ function DetailBody({ projectId }: { projectId: number }) {
       {/* 다른 탭에서는 배지 · 기간 줄 없이 탭부터 (보드 T · M 04) */}
       <div className={cn("flex flex-col gap-3 lg:hidden", tab !== "overview" && "hidden")}>
         <div className="flex items-center gap-1.5">
+          {isMain ? mainMark : null}
           <ProjectStatusBadge project={project} />
         </div>
         <span className="text-xs text-[var(--t3)]">
@@ -320,7 +339,7 @@ function DetailBody({ projectId }: { projectId: number }) {
       {project.status === "ON_HOLD" ? (
         <NoticeBand
           tone="warn"
-          icon={<CirclePause size={18} />}
+          icon={<PauseIcon size={18} />}
           title="보류 중인 프로젝트예요."
           action={
             <Button
@@ -333,16 +352,16 @@ function DetailBody({ projectId }: { projectId: number }) {
             </Button>
           }
         >
-          목표 · 태스크를 추가하거나 고칠 수 없어요.
+          목표 · 태스크 · 메모를 추가하거나 고칠 수 없어요.
         </NoticeBand>
       ) : isDone ? (
-        <NoticeBand tone="n" icon={<Lock size={14} />} title="완료한 프로젝트예요.">
+        <NoticeBand tone="n" icon={<LockIcon size={18} />} title="완료한 프로젝트예요.">
           보기만 할 수 있어요. 보관 · 복제 · 삭제는 ⋯ 메뉴에서 할 수 있어요.
         </NoticeBand>
       ) : lateDays != null ? (
         <NoticeBand
           tone="bad"
-          icon={<CircleAlert size={18} />}
+          icon={<WarningIcon size={18} />}
           title={`마감일이 ${lateDays}일 지났어요.`}
           action={
             <Button size="sm" onClick={() => setIsDeadlineOpen(true)}>
@@ -350,8 +369,8 @@ function DetailBody({ projectId }: { projectId: number }) {
             </Button>
           }
         >
-          지연된 프로젝트에는 새 목표 · 태스크를 추가할 수 없어요. 남은 일을 끝내거나 마감일을 바꿔
-          주세요.
+          지연된 프로젝트에는 새 목표 · 태스크 · 메모를 추가할 수 없어요. 남은 일을 끝내거나
+          마감일을 바꿔 주세요.
         </NoticeBand>
       ) : null}
 
@@ -386,7 +405,6 @@ function DetailBody({ projectId }: { projectId: number }) {
         <ProjectMemosTab
           project={project}
           memos={memos.filter((memo) => memo.projectId === project.id)}
-          goals={goals}
         />
       ) : null}
       {tab === "history" ? <ProjectHistoryTab entries={history} /> : null}

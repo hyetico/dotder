@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 
-import { ChevronDown, ChevronRight } from "@/components/ui/icon";
+import { ChevronDownIcon, ForwardIcon } from "@/components/ui/icon";
 import { PickRow } from "@/components/ui/Menu";
 import Popover from "@/components/ui/Popover";
 
@@ -16,6 +16,8 @@ type SelectProps<T extends string> = {
   label: string;
   /** field: 입력칸 모양 · text: 값 글 + › (보드 T · M 12 설정 줄) */
   variant?: "field" | "text";
+  /** field 높이. sm = 28 · 폭 148 (보기 팝오버 줄 · CHANGES-1201 M-2) */
+  size?: "md" | "sm";
   className?: string;
 };
 
@@ -32,6 +34,7 @@ export default function Select<T extends string>({
   options,
   label,
   variant = "field",
+  size = "md",
   className,
 }: SelectProps<T>) {
   const [isOpen, setIsOpen] = useState(false);
@@ -50,7 +53,10 @@ export default function Select<T extends string>({
         className={cn(
           "kit-focus flex min-w-0 cursor-pointer items-center gap-2 text-left text-sm",
           variant === "field"
-            ? "h-10 w-full rounded-[var(--radius-sm)] border border-[var(--input-line)] bg-[var(--surface)] px-3 transition-[border-color] hover:border-[var(--input-line-h)] max-md:h-12"
+            ? cn(
+                "rounded-[var(--radius-sm)] border border-[var(--input-line)] bg-[var(--surface)] px-3 transition-[border-color] hover:border-[var(--input-line-h)]",
+                size === "sm" ? "h-7 w-37" : "h-10 w-full max-lg:h-12",
+              )
             : "h-9 rounded-[var(--radius-xs)] text-[var(--t2)]",
           className,
         )}
@@ -59,9 +65,9 @@ export default function Select<T extends string>({
           {current?.label}
         </span>
         {variant === "field" ? (
-          <ChevronDown size={16} aria-hidden className="shrink-0 text-[var(--t3)]" />
+          <ChevronDownIcon size={16} aria-hidden className="shrink-0 text-[var(--t3)]" />
         ) : (
-          <ChevronRight size={16} aria-hidden className="shrink-0" />
+          <ForwardIcon size={16} aria-hidden className="shrink-0" />
         )}
       </button>
       <Popover

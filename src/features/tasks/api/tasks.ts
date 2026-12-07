@@ -1,6 +1,7 @@
 import { getAutoGoalStatus } from "@/features/goals/utils/goalUtils";
 import { getProjectAddLockTip } from "@/features/projects/utils/projectUtils";
 
+import { toDateKey } from "@/lib/date";
 import { mockGoals } from "@/lib/mock/goals";
 import { recordProjectHistory } from "@/lib/mock/projectHistory";
 import { mockProjects } from "@/lib/mock/projects";
@@ -57,8 +58,15 @@ export async function getTasks(scope: ProjectScope): Promise<Task[]> {
   return result;
 }
 
-export async function createTask(newTask: Task): Promise<Task> {
+/** 진행 중이 되면 시작일을 적는다 — 이미 있으면 그대로 (CHANGES-1201 D) */
+const withStartedAt = (task: Task, previousStatus?: Task["status"]): Task =>
+  task.status === "IN_PROGRESS" && previousStatus !== "IN_PROGRESS" && !task.startedAt
+    ? { ...task, startedAt: toDateKey(new Date()) }
+    : task;
+
+export async function createTask(input: Task): Promise<Task> {
   await ensureDataLoaded();
+  const newTask = withStartedAt(input);
   const project = mockProjects.find((item) => item.id === newTask.projectId);
 
   // 지연 · 보류 프로젝트에는 새 태스크를 막는다 (CHANGES-1130 B)
@@ -91,9 +99,10 @@ export async function createTask(newTask: Task): Promise<Task> {
   return newTask;
 }
 
-export async function updateTask(updatedTask: Task): Promise<Task> {
+export async function updateTask(input: Task): Promise<Task> {
   await ensureDataLoaded();
-  const previous = mockTasks.find((task) => task.id === updatedTask.id);
+  const previous = mockTasks.find((task) => task.id === input.id);
+  const updatedTask = withStartedAt(input, previous?.status);
   replaceItems(
     mockTasks,
     mockTasks.map((task) => (task.id === updatedTask.id ? updatedTask : task)),

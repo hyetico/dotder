@@ -2,12 +2,14 @@
 
 import { Fragment, useId, useRef, useState, type ReactNode } from "react";
 
+import AddedLabel from "@/components/ui/AddedLabel";
 import Badge from "@/components/ui/Badge";
 import { badgeDotClassName } from "@/components/ui/Badge";
+import BottomSheet from "@/components/ui/BottomSheet";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import Checkbox from "@/components/ui/Checkbox";
-import { Chip, Tag } from "@/components/ui/Chip";
+import { Chip, PickChip, Tag } from "@/components/ui/Chip";
 import Coachmark from "@/components/ui/Coachmark";
 import ColorSwatches from "@/components/ui/ColorSwatches";
 import { DeleteConfirmDialog, DiscardConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -15,31 +17,33 @@ import DateField from "@/components/ui/DateField";
 import Drawer from "@/components/ui/Drawer";
 import EmptyState from "@/components/ui/EmptyState";
 import Field from "@/components/ui/Field";
+import { FilterPanel, ViewPanel, ViewRow, ViewSwitchRow } from "@/components/ui/FilterPanel";
 import FolderCard, { FolderAddCard } from "@/components/ui/FolderCard";
+import GoalMosaic from "@/components/ui/GoalMosaic";
 import {
-  Archive,
-  CircleAlert,
-  CirclePause,
-  ChevronDown,
-  Folder,
-  LayoutGrid,
-  ListChecks,
-  Plus,
+  ArchiveIcon,
+  ChevronDownIcon,
+  ChevronsUpDownIcon,
+  DeadlineChangedIcon,
+  OverviewIcon,
+  PauseIcon,
+  PlusIcon,
+  ProjectIcon,
+  SearchIcon,
+  SidebarIcon,
+  TaskIcon,
+  WarningIcon,
 } from "@/components/ui/icon";
 import Kbd from "@/components/ui/Kbd";
-import {
-  AppliedFilters,
-  FilterButton,
-  FilterFooter,
-  FilterSwitchRow,
-  ViewButton,
-} from "@/components/ui/ListToolbar";
+import { AppliedFilters, FilterButton, ViewButton } from "@/components/ui/ListToolbar";
 import { MenuItem, MenuSeparator, MoreMenu, PickRow } from "@/components/ui/Menu";
 import Modal from "@/components/ui/Modal";
 import Mosaic from "@/components/ui/Mosaic";
 import NoticeBand from "@/components/ui/NoticeBand";
 import PageTitle from "@/components/ui/PageTitle";
+import PeriodFields from "@/components/ui/PeriodFields";
 import PillGroup from "@/components/ui/PillGroup";
+import Pin from "@/components/ui/Pin";
 import Popover from "@/components/ui/Popover";
 import ProjectMarker from "@/components/ui/ProjectMarker";
 import QuickAddInput from "@/components/ui/QuickAddInput";
@@ -100,6 +104,7 @@ function Gallery() {
   const [seg, setSeg] = useState("all");
   const [view, setView] = useState("card");
   const [late, setLate] = useState(false);
+  const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [color, setColor] = useState<ProjectColorKey>(DEFAULT_PROJECT_COLOR);
   const [tags, setTags] = useState(["기획", "개발", "디자인"]);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
@@ -143,7 +148,7 @@ function Gallery() {
             <PageTitle
               aside={
                 <Button variant="ghost" size="sm">
-                  <Archive size={16} aria-hidden />
+                  <ArchiveIcon size={16} aria-hidden />
                   보관함
                 </Button>
               }
@@ -164,7 +169,7 @@ function Gallery() {
               {(["primary", "secondary", "ghost", "secondaryDanger"] as const).map((variant) => (
                 <Fragment key={variant}>
                   <Button variant={variant} size={size}>
-                    <Plus size={16} aria-hidden />
+                    <PlusIcon size={16} aria-hidden />
                     추가
                   </Button>
                   {/* 보조 위험: 되돌릴 수 있는 가벼운 삭제 (즐겨찾기 해제) */}
@@ -177,13 +182,29 @@ function Gallery() {
                 삭제
               </Button>
               <Button variant="secondary" size={size} iconOnly aria-label="추가">
-                <Plus size={16} aria-hidden />
+                <PlusIcon size={16} aria-hidden />
               </Button>
               <Button variant="primary" size={size} disabled>
                 추가
               </Button>
             </div>
           ))}
+          {/* 사이드바(바깥 바탕 --canvas) 안 고스트: 호버 · 창이 열린 동안 --nav-hover (접기 · ⇅ · 설정) */}
+          <div className="flex flex-wrap items-center gap-2 rounded-[var(--radius-md)] bg-[var(--canvas)] p-3">
+            <Button variant="ghostNav" size="xs" iconOnly aria-label="사이드바 접기">
+              <SidebarIcon size={16} aria-hidden />
+            </Button>
+            <Button
+              variant="ghostNav"
+              size="xs"
+              iconOnly
+              aria-label="메인 프로젝트 바꾸기"
+              aria-haspopup="dialog"
+              aria-expanded
+            >
+              <ChevronsUpDownIcon size={16} aria-hidden />
+            </Button>
+          </div>
         </Section>
 
         <Section id="input" title="입력칸 · 검색칸">
@@ -251,7 +272,7 @@ function Gallery() {
           <Chip
             selected={late}
             onClick={() => setLate((value) => !value)}
-            icon={<CircleAlert size={16} aria-hidden />}
+            icon={<WarningIcon size={16} aria-hidden />}
             count={3}
           >
             마감 지남만
@@ -263,12 +284,12 @@ function Gallery() {
             items={[
               {
                 value: "card",
-                label: <LayoutGrid size={16} aria-hidden />,
+                label: <OverviewIcon size={16} aria-hidden />,
                 ariaLabel: "카드 보기",
               },
               {
                 value: "list",
-                label: <ListChecks size={16} aria-hidden />,
+                label: <TaskIcon size={16} aria-hidden />,
                 ariaLabel: "목록 보기",
               },
             ]}
@@ -307,7 +328,7 @@ function Gallery() {
                 { value: "active", label: "진행 중", count: 0 },
               ]}
             />
-            <Chip disabled icon={<CircleAlert size={16} aria-hidden />} count={0}>
+            <Chip disabled icon={<WarningIcon size={16} aria-hidden />} count={0}>
               마감 지남만
             </Chip>
             <div className="w-60 max-w-full">
@@ -333,16 +354,59 @@ function Gallery() {
           />
         </Section>
 
-        <Section id="toolbar" title="목록 막대 · [필터 n] · [보기] · 적용된 필터 칩 줄 (보드 10t2)">
+        <Section
+          id="toolbar"
+          title="도구 줄 · [필터 n] · [보기] (1023 이하 아이콘 36) · 칩 줄 · 필터 2단계 · 보기 (CHANGES-1201 M)"
+        >
           <div className="flex items-center gap-2">
             <FilterButton count={0} isOpen={false} onClick={() => setLate((value) => !value)} />
             <FilterButton count={late ? 1 : 0} isOpen={false} onClick={() => undefined} />
             <ViewButton isOpen={false} onClick={() => undefined} />
           </div>
-          <div className="w-70">
-            <FilterSwitchRow label="마감 지남만" count={3} checked={late} onChange={setLate} />
-            <FilterFooter resultCount={9} onReset={() => setLate(false)} />
+          <div className="w-70 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)]">
+            <FilterPanel
+              categories={[
+                {
+                  key: "priority",
+                  label: "우선순위",
+                  icon: <DeadlineChangedIcon size={16} aria-hidden />,
+                  options: [
+                    { value: "HIGH", label: "높음", count: 2 },
+                    { value: "LOW", label: "낮음", count: 1 },
+                  ],
+                  selected: late ? ["HIGH"] : [],
+                  onChange: (values) => setLate(values.length > 0),
+                },
+              ]}
+            />
           </div>
+          <div className="w-75 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)]">
+            <ViewPanel onReset={() => setLate(false)} isDefault={!late}>
+              <ViewRow label="정렬">
+                <Select
+                  size="sm"
+                  label="정렬"
+                  value="due"
+                  onChange={() => undefined}
+                  options={[{ value: "due", label: "마감일 빠른 순" }]}
+                />
+              </ViewRow>
+              <ViewSwitchRow label="완료 항목 숨기기" checked={late} onChange={setLate} />
+            </ViewPanel>
+          </div>
+          <Button onClick={() => setIsSheetOpen(true)}>바텀시트 열기</Button>
+          <BottomSheet
+            isOpen={isSheetOpen}
+            onClose={() => setIsSheetOpen(false)}
+            title="보기"
+            onReset={() => setLate(false)}
+            isResetDisabled={!late}
+            submitLabel="결과 9개 보기"
+          >
+            <ViewPanel onReset={() => setLate(false)} isDefault={!late}>
+              <ViewSwitchRow label="완료 항목 숨기기" checked={late} onChange={setLate} />
+            </ViewPanel>
+          </BottomSheet>
           <AppliedFilters
             items={[
               {
@@ -372,19 +436,19 @@ function Gallery() {
         >
           <NoticeBand
             tone="bad"
-            icon={<CircleAlert size={18} />}
+            icon={<WarningIcon size={18} />}
             title="마감일이 3일 지났어요."
             action={<Button size="sm">마감일 변경</Button>}
           >
-            지연된 프로젝트에는 새 목표 · 태스크를 추가할 수 없어요.
+            지연된 프로젝트에는 새 목표 · 태스크 · 메모를 추가할 수 없어요.
           </NoticeBand>
           <NoticeBand
             tone="warn"
-            icon={<CirclePause size={18} />}
+            icon={<PauseIcon size={18} />}
             title="보류 중인 프로젝트예요."
             action={<Button size="sm">진행 재개</Button>}
           >
-            새 목표 · 태스크를 추가할 수 없어요.
+            새 목표 · 태스크 · 메모를 추가할 수 없어요.
           </NoticeBand>
           <Button lockedTip="지연된 프로젝트에는 추가할 수 없어요">추가</Button>
         </Section>
@@ -402,13 +466,19 @@ function Gallery() {
           </Button>
           <Button ref={popAnchorRef} onClick={() => setIsPopOpen((open) => !open)}>
             프로젝트 고르기
-            <ChevronDown size={16} aria-hidden />
+            <ChevronDownIcon size={16} aria-hidden />
           </Button>
+          <MoreMenu label="프로젝트 메뉴" orientation="vertical">
+            {(close) => <MenuItem onSelect={close}>상세 보기</MenuItem>}
+          </MoreMenu>
           <MoreMenu label="프로젝트 메뉴">
             {(close) => (
               <>
                 <MenuItem onSelect={close}>상세 보기</MenuItem>
                 <MenuItem onSelect={close}>메인 지정</MenuItem>
+                <MenuItem onSelect={close} disabledTip="지연된 프로젝트에는 추가할 수 없어요">
+                  태스크 추가 (막힘)
+                </MenuItem>
                 <MenuSeparator />
                 <MenuItem danger onSelect={close}>
                   삭제
@@ -467,13 +537,22 @@ function Gallery() {
           </Popover>
         </Section>
 
-        <Section id="empty" title="빈 상태">
+        <Section id="empty" title="빈 상태 · 점선 · 판 안 흰 카드(결과 없음)">
           <EmptyState
             className="w-full"
-            icon={<Folder size={24} />}
+            icon={<ProjectIcon size={48} />}
             title="프로젝트가 없어요"
             actions={<Button variant="primary">추가</Button>}
           />
+          <div className="w-full rounded-[var(--radius-lg)] bg-[var(--task-panel)] p-4">
+            <EmptyState
+              variant="card"
+              icon={<SearchIcon size={48} />}
+              title="조건에 맞는 태스크가 없어요"
+              text="우선순위 높음 조건으로 찾았어요."
+              actions={<Button size="sm">필터 초기화</Button>}
+            />
+          </div>
         </Section>
 
         <MoreSections />
@@ -485,7 +564,7 @@ function Gallery() {
               isMain
               title="팀 업무와 목표와 일정과 담당자를 한곳에서 관리하는 전사 협업 워크스페이스 구축 프로젝트"
               titleAction={
-                <MoreMenu label="프로젝트 메뉴">
+                <MoreMenu label="프로젝트 메뉴" orientation="vertical">
                   {(close) => <MenuItem onSelect={close}>상세 보기</MenuItem>}
                 </MoreMenu>
               }
@@ -541,7 +620,7 @@ function Gallery() {
           <ColorSwatches value={color} onChange={setColor} labelledBy={`${colorLabelId}-d`} />
         </Field>
         <Button variant="ghost" size="sm" className="-ml-2 self-start" aria-expanded={false}>
-          <ChevronDown size={16} aria-hidden />
+          <ChevronDownIcon size={16} aria-hidden />
           추가 설정
           <span className="text-[var(--t3)]">· 기간, 설명, 태그</span>
         </Button>
@@ -609,7 +688,7 @@ function MoreSections() {
         </Badge>
       </Section>
 
-      <Section id="card" title="카드 · 기본 · 누를 수 있음 · 고르는 중">
+      <Section id="card" title="카드 · 기본 · 누를 수 있음 · 고르는 중 · 쓰는 카드(포커스 = 입력)">
         <Card className="w-60 p-4 text-sm">기본</Card>
         <Card interactive className="w-60 p-4 text-sm">
           누를 수 있음 (호버)
@@ -617,6 +696,62 @@ function MoreSections() {
         <Card interactive selected className="w-60 p-4 text-sm">
           고르는 중
         </Card>
+        <Card elevated interactive className="w-60 p-4 text-sm">
+          테두리 없는 카드 · 누를 수 있음 (호버)
+        </Card>
+        <Card field className="flex h-13 w-80 items-center pr-2 pl-4">
+          <QuickAddInput
+            variant="plain"
+            size="sm"
+            placeholder={QUICK_ADD_PLACEHOLDER.task}
+            ariaLabel="쓰는 카드 견본"
+            onSubmit={() => undefined}
+          />
+        </Card>
+      </Section>
+
+      <Section id="period" title="기간 묶음 · 총 n일 · 시작 전">
+        <div className="w-90">
+          <PeriodFields
+            startValue="2026-11-30"
+            endValue="2026-12-20"
+            start={<DateField label="시작일" value="2026-11-30" onChange={() => undefined} />}
+            end={<DateField label="마감일" value="2026-12-20" onChange={() => undefined} />}
+            startHelp="진행 중으로 바꾼 날 (자동)"
+          />
+        </div>
+        <div className="w-90">
+          <PeriodFields
+            startValue=""
+            endValue="2026-12-20"
+            start={
+              <DateField label="시작일" value="" placeholder="시작 전" onChange={() => undefined} />
+            }
+            end={<DateField label="마감일" value="2026-12-20" onChange={() => undefined} />}
+            startHelp="진행 중이 되면 자동으로"
+          />
+        </div>
+      </Section>
+
+      <Section id="added-label" title="추가한 것 라벨 · 테두리 없는 카드">
+        <AddedLabel kind="task" count={2} />
+        <AddedLabel kind="goal" count={1} />
+        <Card elevated className="w-60 p-4 text-sm">
+          테두리 없이 옅은 그림자 (다크는 1px 테두리 그림자)
+        </Card>
+      </Section>
+
+      <Section id="goal-mosaic" title="목표 모자이크 · 56 / 44 · 40 · 칸 한 줄 14">
+        <GoalMosaic counts={{ done: 2, doing: 1, todo: 1 }} tone="doing" />
+        <GoalMosaic counts={{ done: 1, doing: 1, todo: 4 }} tone="doing" />
+        <GoalMosaic counts={{ done: 5, doing: 3, todo: 4 }} tone="doing" />
+        <GoalMosaic counts={{ done: 9, doing: 4, todo: 7 }} tone="doing" />
+        <GoalMosaic counts={{ done: 0, doing: 0, todo: 0 }} tone="todo" />
+        <GoalMosaic counts={{ done: 3, doing: 0, todo: 0 }} tone="done" size="compact" />
+        <GoalMosaic counts={{ done: 2, doing: 1, todo: 1 }} tone="doing" variant="strip" />
+        <GoalMosaic counts={{ done: 2, doing: 1, todo: 1 }} tone="doing" size="sm" />
+        <GoalMosaic counts={{ done: 3, doing: 0, todo: 0 }} tone="done" size="sm" />
+        <GoalMosaic counts={{ done: 0, doing: 0, todo: 4 }} tone="todo" size="sm" />
       </Section>
 
       <Section id="checkbox" title="체크박스 · 해제 · 선택 · 일부">
@@ -641,6 +776,43 @@ function MoreSections() {
             disabledTip="보류 중인 프로젝트에서는 고칠 수 없어요"
           />
           막힘 (보류)
+        </span>
+        {(["todo", "doing", "done"] as const).map((state) => (
+          <span key={state} className="flex items-center gap-2 text-sm">
+            <Checkbox state={state} checked={state === "done"} onChange={() => undefined} />
+            상태 {state === "todo" ? "할 일" : state === "doing" ? "진행 중" : "완료"}
+          </span>
+        ))}
+        {(["todo", "doing", "done"] as const).map((state) => (
+          <span key={`sm-${state}`} className="flex items-center gap-2 text-sm">
+            <Checkbox
+              state={state}
+              size="sm"
+              readOnly
+              checked={state === "done"}
+              onChange={() => undefined}
+            />
+            14 보기만 (일정 줄)
+          </span>
+        ))}
+      </Section>
+
+      <Section id="pickchip" title="고르기 칩 · 28 · 값 칩(× 지움) · 압정 (CHANGES-1201 L-2 · L-3)">
+        <PickChip
+          label="우선순위"
+          icon={<DeadlineChangedIcon size={14} aria-hidden />}
+          onClick={() => undefined}
+        />
+        <PickChip
+          label="우선순위"
+          icon={<DeadlineChangedIcon size={14} aria-hidden />}
+          valueLabel="높음"
+          onClick={() => undefined}
+          onClear={() => undefined}
+        />
+        <DateField variant="chip" label="마감일" value={due} onChange={setDue} />
+        <span className="relative inline-flex h-10 w-20 rounded-[var(--radius-md)] bg-[var(--surface)] shadow-[var(--shadow-soft)]">
+          <Pin className="absolute top-2 left-1/2 -translate-x-1/2" />
         </span>
       </Section>
 
@@ -686,10 +858,17 @@ function MoreSections() {
         </div>
       </Section>
 
-      <Section id="select" title="선택 칸 · 입력칸 · 글자형">
+      <Section id="select" title="선택 칸 · 입력칸 · 작게 28 × 148 · 글자형">
         <div className="w-50">
           <Select label="우선순위" value={priority} onChange={setPriority} options={priorities} />
         </div>
+        <Select
+          size="sm"
+          label="우선순위"
+          value={priority}
+          onChange={setPriority}
+          options={priorities}
+        />
         <Select
           variant="text"
           label="우선순위"

@@ -1,4 +1,4 @@
-import { Check, Minus } from "@/components/ui/icon";
+import { CheckIcon, MinusIcon } from "@/components/ui/icon";
 
 import { cn } from "@/lib/cn";
 
@@ -13,6 +13,15 @@ type CheckboxProps = {
   disabled?: boolean;
   /** 막힌 까닭 툴팁 (`disabled`일 때만). 예: 「보류 중인 프로젝트에서는 고칠 수 없어요」 */
   disabledTip?: string;
+  /**
+   * 상태 체크 상자 (태스크 목록 · CHANGES-1201 L-1). 할 일 = 빈 상자(테두리 --state-todo) ·
+   * 진행 중 = 왼쪽 반 채움(--state-doing) · 완료 = --state-done 채움 + ✓. 넘기면 `checked`보다 이 값이 모양을 정한다
+   */
+  state?: "todo" | "doing" | "done";
+  /** 상태 상자 크기: md 18(목록 · 다음에 할 일 · 목표 상세) · sm 14(일정 타임라인 줄 · CHANGES-1201 M-21) */
+  size?: "md" | "sm";
+  /** 상태 상자를 보여 주기만 한다 (누를 수 없음 · 줄 전체가 버튼일 때). `state`와 같이 쓴다 */
+  readOnly?: boolean;
 };
 
 /**
@@ -22,6 +31,7 @@ type CheckboxProps = {
  * @example
  * <label className="flex items-center gap-2"><Checkbox checked={all} onChange={toggleAll} />전체 선택</label>
  * <Checkbox checked={false} onChange={toggle} disabled disabledTip="보류 중인 프로젝트에서는 고칠 수 없어요" />
+ * <Checkbox state="doing" checked={false} onChange={toggleDone} label="‘API 응답 캐시 확인’ 완료" />
  */
 export default function Checkbox({
   checked,
@@ -30,8 +40,41 @@ export default function Checkbox({
   label,
   disabled = false,
   disabledTip,
+  state,
+  size = "md",
+  readOnly = false,
 }: CheckboxProps) {
   const isOn = checked || indeterminate;
+
+  if (state && readOnly) {
+    return <StateBox state={state} size={size} />;
+  }
+
+  if (state) {
+    return (
+      <button
+        type="button"
+        role="checkbox"
+        aria-checked={state === "done" ? true : state === "doing" ? "mixed" : false}
+        aria-label={label}
+        aria-disabled={disabled || undefined}
+        data-tip={disabled ? disabledTip : undefined}
+        onClick={(event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          if (!disabled) {
+            onChange(!checked);
+          }
+        }}
+        className={cn(
+          "kit-focus group/cb -m-0.75 inline-flex size-6 shrink-0 items-center justify-center rounded-[var(--radius-xs)]",
+          disabled ? "cursor-default opacity-40" : "cursor-pointer",
+        )}
+      >
+        <StateBox state={state} size={size} />
+      </button>
+    );
+  }
 
   return (
     // 누르는 영역 24 · 보이는 칸 18 (보드 S5 체크박스)
@@ -67,9 +110,9 @@ export default function Checkbox({
         )}
       >
         {indeterminate ? (
-          <Minus size={12} aria-hidden />
+          <MinusIcon size={12} aria-hidden />
         ) : (
-          <Check
+          <CheckIcon
             size={12}
             aria-hidden
             className={cn(
@@ -80,5 +123,28 @@ export default function Checkbox({
         )}
       </span>
     </button>
+  );
+}
+
+/** 상태 상자 모양 (할 일 빈 상자 · 진행 중 왼쪽 반 · 완료 채움 + ✓). 18 / 14 */
+function StateBox({ state, size }: { state: "todo" | "doing" | "done"; size: "md" | "sm" }) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-[var(--radius-kbd)] border-[length:var(--line-dash)] transition-colors duration-150",
+        size === "sm" ? "size-3.5" : "size-4.5",
+        state === "done"
+          ? "border-[var(--state-done)] bg-[var(--state-done)] text-[var(--surface)]"
+          : state === "doing"
+            ? "border-[var(--state-doing)] bg-[var(--surface)]"
+            : "border-[var(--state-todo)] bg-[var(--surface)]",
+      )}
+    >
+      {state === "doing" ? (
+        <span className="absolute inset-y-0 left-0 w-1/2 bg-[var(--state-doing)]" />
+      ) : null}
+      {state === "done" ? <CheckIcon size={12} aria-hidden /> : null}
+    </span>
   );
 }

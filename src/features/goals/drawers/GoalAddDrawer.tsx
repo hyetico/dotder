@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 
 import { useQuery } from "@tanstack/react-query";
@@ -9,12 +10,12 @@ import { DiscardConfirmDialog } from "@/components/ui/ConfirmDialog";
 import DateField from "@/components/ui/DateField";
 import Drawer from "@/components/ui/Drawer";
 import Field from "@/components/ui/Field";
-import { ChevronDown } from "@/components/ui/icon";
+import { ChevronDownIcon } from "@/components/ui/icon";
 import TagPicker from "@/components/ui/TagPicker";
 import { TextArea, TextInput } from "@/components/ui/TextInput";
 import { useToast } from "@/components/ui/Toast";
 
-import { BUTTON_LABEL, GOAL_TAG_TEXT, TOAST_TEXT } from "@/content/ui";
+import { BUTTON_LABEL, GOAL_TAG_TEXT, TOAST_TEXT, createdToast } from "@/content/ui";
 import { useGoalMutations } from "@/features/goals/hooks/useGoalMutations";
 import { getProjects } from "@/features/projects/api/projects";
 import DueLinkCheck from "@/features/projects/pick/DueLinkCheck";
@@ -48,6 +49,7 @@ type GoalAddDrawerProps = {
  */
 export default function GoalAddDrawer({ isOpen, onClose, projectId }: GoalAddDrawerProps) {
   const toast = useToast();
+  const router = useRouter();
   const nameId = useId();
   const descriptionId = useId();
   const panelRef = useRef<HTMLElement>(null);
@@ -96,7 +98,7 @@ export default function GoalAddDrawer({ isOpen, onClose, projectId }: GoalAddDra
     }
 
     try {
-      await addGoalAsync({
+      const goal = await addGoalAsync({
         projectId: form.projectId,
         teamId: project?.teamId ?? null,
         title: name,
@@ -109,7 +111,7 @@ export default function GoalAddDrawer({ isOpen, onClose, projectId }: GoalAddDra
         endDate: isLinked ? projectEnd : form.endDate,
         isDueLinked: isLinked,
       });
-      toast(TOAST_TEXT.saved);
+      toast(createdToast(goal.title), { open: () => router.push(`/goals?goal=${goal.id}`) });
       onClose();
     } catch (error) {
       toast(error instanceof Error && error.message ? error.message : TOAST_TEXT.saveFailed, {
@@ -184,7 +186,7 @@ export default function GoalAddDrawer({ isOpen, onClose, projectId }: GoalAddDra
           className="-ml-2 self-start"
         >
           {/* 펼쳐도 버튼은 남고 화살표만 위로 (REBUILD 6) */}
-          <ChevronDown
+          <ChevronDownIcon
             size={16}
             aria-hidden
             className={cn("transition-transform duration-150", isMoreOpen && "rotate-180")}

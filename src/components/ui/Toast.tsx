@@ -3,9 +3,9 @@
 import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from "react";
 
 import Button from "@/components/ui/Button";
-import { CircleAlert, Check } from "@/components/ui/icon";
+import { CheckIcon, WarningIcon } from "@/components/ui/icon";
 
-import { BUTTON_LABEL, TOAST_TEXT } from "@/content/ui";
+import { BUTTON_LABEL, TOAST_TEXT, type NamedToastText } from "@/content/ui";
 
 type ToastKind = "ok" | "bad";
 type ToastOptions = {
@@ -17,9 +17,13 @@ type ToastOptions = {
   retry?: () => void;
   /** 「열기」를 붙인다 (복제 토스트 · 보드 03-h, 6초) */
   open?: () => void;
+  /** 「기록 보기」를 붙인다 (마감일 변경 → 디테일 기록 탭, 6초) */
+  history?: () => void;
 };
-type ToastItem = ToastOptions & { id: number; text: string; kind: ToastKind };
-type ShowToast = (text: string, options?: ToastOptions) => void;
+/** 토스트 글. 이름이 있으면 `NamedToastText`로 넘겨 이름만 말줄임한다 */
+type ToastText = string | NamedToastText;
+type ToastItem = ToastOptions & { id: number; text: ToastText; kind: ToastKind };
+type ShowToast = (text: ToastText, options?: ToastOptions) => void;
 
 const ToastContext = createContext<ShowToast | null>(null);
 
@@ -35,7 +39,8 @@ const UNDO_DURATION_MS = 6000;
  * toast(TOAST_TEXT.saved);
  * toast(TOAST_TEXT.deleted, { undo: restore });
  * toast(TOAST_TEXT.saveFailed, { retry: save });
- * toast(duplicatedToast(copy.name), { open: () => router.push(path) });
+ * toast(createdToast(project.name), { open: () => router.push(path) });
+ * toast(TOAST_TEXT.deadlineChanged, { history: () => router.push(`${path}?tab=history`) });
  */
 export function useToast(): ShowToast {
   const show = useContext(ToastContext);
@@ -48,7 +53,8 @@ export function useToast(): ShowToast {
 }
 
 /**
- * 토스트 자리 (프로토타입 toast). 아래 가운데 24 · 높이 48 · 폭 280–420 · 모서리 12 ·
+ * 토스트 자리 (프로토타입 toast · CMP-Notice 기기별). 웹 · 태블릿: 아래 가운데 24 · 폭 280–420,
+ * 모바일(767 이하): 아래 24 · 좌우 16 꽉 채움 (보드 PR-LM-01t). 높이 48 · 모서리 12 ·
  * 두 모드 모두 어두운 바탕 --toast-bg. 읽는 기기에는 role="status"로 알린다.
  */
 export function ToastProvider({ children }: { children: ReactNode }) {
@@ -70,7 +76,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={show}>
       {children}
-      <div className="pointer-events-none fixed bottom-6 left-1/2 z-[var(--z-toast)] flex -translate-x-1/2 flex-col items-center gap-2">
+      <div className="pointer-events-none fixed bottom-6 left-1/2 z-[var(--z-toast)] flex -translate-x-1/2 flex-col items-center gap-2 max-md:inset-x-4 max-md:translate-x-0 max-md:items-stretch">
         {items.map((item) => (
           <ToastRow
             key={item.id}
@@ -84,6 +90,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 show(TOAST_TEXT.undone);
               } else if (item.open) {
                 item.open();
+              } else if (item.history) {
+                item.history();
               } else {
                 item.retry?.();
               }
@@ -105,7 +113,7 @@ function ToastRow({
   onAction: () => void;
 }) {
   const timer = useRef<number | null>(null);
-  const hasAction = Boolean(item.undo || item.retry || item.open);
+  const hasAction = Boolean(item.undo || item.retry || item.open || item.history);
   const left = useRef(hasAction ? UNDO_DURATION_MS : DURATION_MS);
   const startedAt = useRef(0);
 
@@ -133,17 +141,31 @@ function ToastRow({
       onMouseLeave={start}
       onFocus={pause}
       onBlur={start}
-      className="pointer-events-auto flex h-12 max-w-105 min-w-70 items-center gap-2.5 rounded-[var(--radius-md)] bg-[var(--toast-bg)] pr-2 pl-4 text-sm text-[var(--toast-fg)] shadow-[0_8px_24px_rgb(0_0_0/25%)]"
+      className="pointer-events-auto flex h-12 max-w-105 min-w-70 items-center gap-2.5 rounded-[var(--radius-md)] bg-[var(--toast-bg)] pr-2 pl-4 text-sm text-[var(--toast-fg)] shadow-[0_8px_24px_rgb(0_0_0/25%)] max-md:max-w-none max-md:min-w-0"
     >
       {item.kind === "ok" ? (
-        <Check size={16} aria-hidden className="shrink-0 text-[var(--toast-ok)]" />
+        <CheckIcon size={16} aria-hidden className="shrink-0 text-[var(--toast-ok)]" />
       ) : (
-        <CircleAlert size={16} aria-hidden className="shrink-0 text-[var(--toast-bad)]" />
+        <WarningIcon size={16} aria-hidden className="shrink-0 text-[var(--toast-bad)]" />
       )}
-      <span className="min-w-0 flex-1 truncate">{item.text}</span>
+      {typeof item.text === "string" ? (
+        <span className="min-w-0 flex-1 truncate">{item.text}</span>
+      ) : (
+        // 이름만 말줄임 · 뒤 글(따옴표 · 조사 · 동사)은 늘 보임
+        <span className="flex min-w-0 flex-1 whitespace-nowrap">
+          <span className="min-w-0 truncate">‘{item.text.name}</span>
+          <span className="shrink-0">{item.text.rest}</span>
+        </span>
+      )}
       {hasAction ? (
         <Button variant="onToast" size="xs" onClick={onAction}>
-          {item.undo ? BUTTON_LABEL.undo : item.open ? BUTTON_LABEL.open : BUTTON_LABEL.retry}
+          {item.undo
+            ? BUTTON_LABEL.undo
+            : item.open
+              ? BUTTON_LABEL.open
+              : item.history
+                ? BUTTON_LABEL.history
+                : BUTTON_LABEL.retry}
         </Button>
       ) : null}
     </div>

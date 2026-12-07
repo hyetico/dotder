@@ -50,7 +50,7 @@ export function TextInput({
         stateClassName(invalid),
         disabledClassName,
         // 모바일 입력칸은 48 (보드 M 01-a · 03-a · 03-g)
-        size === "md" ? "h-10 max-md:h-12" : "h-9",
+        size === "md" ? "h-10 max-lg:h-12" : "h-9",
         "px-3",
         className,
       )}

@@ -7,6 +7,14 @@ import { useQuery } from "@tanstack/react-query";
 
 import { useFavoriteProjectIds } from "@/components/shell/useFavoriteProjects";
 import { DeleteConfirmDialog } from "@/components/ui/ConfirmDialog";
+import {
+  ArchiveIcon,
+  CrownIcon,
+  DuplicateIcon,
+  ForwardIcon,
+  StarIcon,
+  TrashIcon,
+} from "@/components/ui/icon";
 import { MenuItem, MenuSeparator, MoreMenu } from "@/components/ui/Menu";
 
 import { projectDeleteDetail } from "@/content/ui";
@@ -26,7 +34,7 @@ type ProjectCardMenuProps = {
 };
 
 /**
- * 프로젝트 ⋯ 메뉴 (보드 EX-W-06 · MM-W-03). 카드 제목 줄 오른쪽 아이콘 버튼 xs 28 · 메뉴 220.
+ * 프로젝트 ⋮ 메뉴 (보드 EX-W-06 · MM-W-03 · 아이콘 16). 카드 제목 줄 오른쪽 아이콘 버튼 xs 28 · 메뉴 220.
  * 상세 보기 · ─ · 메인 지정/해제 · 즐겨찾기 추가/해제(메인이면 숨김) · 복제 · ─ · 보관 · 삭제(확인창).
  */
 export default function ProjectCardMenu({ project, variant = "card" }: ProjectCardMenuProps) {
@@ -47,6 +55,7 @@ export default function ProjectCardMenu({ project, variant = "card" }: ProjectCa
         label={`‘${project.name}’ 메뉴`}
         size={variant === "card" ? "xs" : "sm"}
         onCard={variant === "card"}
+        orientation="vertical"
       >
         {(close) => {
           const run = (action: () => void) => () => {
@@ -55,17 +64,21 @@ export default function ProjectCardMenu({ project, variant = "card" }: ProjectCa
           };
 
           return variant === "archived" ? (
-            <MenuItem danger onSelect={run(() => setIsDeleteOpen(true))}>
+            <MenuItem danger icon={<TrashIcon />} onSelect={run(() => setIsDeleteOpen(true))}>
               삭제
             </MenuItem>
           ) : (
             <>
-              {/* 순서 · 모양은 보드 EX-W-06 · MM-W-03 · 상세 ⋯(PR-LW-03e)와 같게: 아이콘 없음 · 14 · 줄 36 */}
-              <MenuItem onSelect={run(() => router.push(getProjectDetailPath(project.id)))}>
+              {/* 순서 · 모양은 보드 EX-W-06 · MM-W-03 · 상세 ⋯(PR-LW-03e)와 같게: 아이콘 16 · 14 · 줄 36 (CHANGES-1201 D) */}
+              <MenuItem
+                icon={<ForwardIcon />}
+                onSelect={run(() => router.push(getProjectDetailPath(project.id)))}
+              >
                 상세 보기
               </MenuItem>
               <MenuSeparator />
               <MenuItem
+                icon={<CrownIcon />}
                 // 진행 중인 프로젝트만 메인 (CHANGES-1130 E · 상세 ⋯와 같은 조건)
                 disabled={!project.isMain && !canBeMainProject(project)}
                 onSelect={run(() => void actions.toggleMain(project))}
@@ -74,14 +87,21 @@ export default function ProjectCardMenu({ project, variant = "card" }: ProjectCa
               </MenuItem>
               {/* 메인 프로젝트는 즐겨찾기에 넣지 않아서 숨긴다 (CHANGES-1130 K · 보드 EX-W-06) */}
               {project.isMain ? null : (
-                <MenuItem onSelect={run(() => actions.toggleFavorite(project))}>
+                <MenuItem icon={<StarIcon />} onSelect={run(() => actions.toggleFavorite(project))}>
                   {isFavorite ? "즐겨찾기 해제" : "즐겨찾기 추가"}
                 </MenuItem>
               )}
-              <MenuItem onSelect={run(() => void actions.duplicate(project))}>복제</MenuItem>
+              <MenuItem
+                icon={<DuplicateIcon />}
+                onSelect={run(() => void actions.duplicate(project))}
+              >
+                복제
+              </MenuItem>
               <MenuSeparator />
-              <MenuItem onSelect={run(() => void actions.archive(project))}>보관</MenuItem>
-              <MenuItem danger onSelect={run(() => setIsDeleteOpen(true))}>
+              <MenuItem icon={<ArchiveIcon />} onSelect={run(() => void actions.archive(project))}>
+                보관
+              </MenuItem>
+              <MenuItem danger icon={<TrashIcon />} onSelect={run(() => setIsDeleteOpen(true))}>
                 삭제
               </MenuItem>
             </>

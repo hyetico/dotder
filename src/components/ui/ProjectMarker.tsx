@@ -1,4 +1,4 @@
-import { Crown } from "@/components/ui/icon";
+import { CrownFilledIcon } from "@/components/ui/icon";
 
 import { projectColorVar, type ProjectColorKey } from "@/lib/projectPalette";
 
@@ -17,13 +17,14 @@ type ProjectMarkerProps = {
 export default function ProjectMarker({ color, isMain = false }: ProjectMarkerProps) {
   if (isMain) {
     return (
-      <Crown
-        size={14}
+      <span
         role="img"
         aria-label="메인"
-        className="shrink-0 fill-current"
+        className="inline-flex shrink-0"
         style={{ color: projectColorVar(color) }}
-      />
+      >
+        <CrownFilledIcon size={14} />
+      </span>
     );
   }
 

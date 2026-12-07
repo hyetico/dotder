@@ -9,12 +9,13 @@ import { DiscardConfirmDialog } from "@/components/ui/ConfirmDialog";
 import DateField from "@/components/ui/DateField";
 import Drawer from "@/components/ui/Drawer";
 import Field from "@/components/ui/Field";
-import { ChevronDown } from "@/components/ui/icon";
+import { ChevronDownIcon } from "@/components/ui/icon";
+import PeriodFields from "@/components/ui/PeriodFields";
 import TagField from "@/components/ui/TagField";
 import { GrowingInput, TextArea } from "@/components/ui/TextInput";
 import { useToast } from "@/components/ui/Toast";
 
-import { BUTTON_LABEL, TOAST_TEXT } from "@/content/ui";
+import { BUTTON_LABEL, TOAST_TEXT, createdToast } from "@/content/ui";
 import { PROJECT_TAG_PRESETS } from "@/features/projects/constants/projectTags";
 import { useProjectMutations } from "@/features/projects/hooks/useProjectMutations";
 import { getAutoProjectStatus } from "@/features/projects/utils/projectUtils";
@@ -22,7 +23,7 @@ import { getAutoProjectStatus } from "@/features/projects/utils/projectUtils";
 import { cn } from "@/lib/cn";
 import { toDateKey } from "@/lib/date";
 import { DEFAULT_PROJECT_COLOR, type ProjectColorKey } from "@/lib/projectPalette";
-import { NEW_PROJECT_PARAM } from "@/lib/projectRoutes";
+import { NEW_PROJECT_PARAM, getProjectDetailPath } from "@/lib/projectRoutes";
 
 const NAME_MAX = 50;
 
@@ -54,6 +55,7 @@ const initialState = (): FormState => ({
  */
 function ProjectCreateDrawer({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
   const toast = useToast();
+  const router = useRouter();
   const nameId = useId();
   const descriptionId = useId();
   const colorLabelId = useId();
@@ -94,7 +96,7 @@ function ProjectCreateDrawer({ isOpen, onClose }: { isOpen: boolean; onClose: ()
     }
 
     try {
-      await createProjectAsync({
+      const created = await createProjectAsync({
         name,
         description: form.description.trim(),
         teamId: null,
@@ -108,7 +110,9 @@ function ProjectCreateDrawer({ isOpen, onClose }: { isOpen: boolean; onClose: ()
         isMain: false,
         tags: form.tags,
       });
-      toast(TOAST_TEXT.saved);
+      toast(createdToast(created.name), {
+        open: () => router.push(getProjectDetailPath(created.id)),
+      });
       close();
     } catch {
       toast(TOAST_TEXT.saveFailed, { retry: () => void submit() });
@@ -184,7 +188,7 @@ function ProjectCreateDrawer({ isOpen, onClose }: { isOpen: boolean; onClose: ()
           className="-ml-2 self-start"
         >
           {/* 펼쳐도 버튼은 남고 화살표만 위로 (REBUILD 6) */}
-          <ChevronDown
+          <ChevronDownIcon
             size={16}
             aria-hidden
             className={cn("transition-transform duration-150", isMoreOpen && "rotate-180")}
@@ -194,8 +198,11 @@ function ProjectCreateDrawer({ isOpen, onClose }: { isOpen: boolean; onClose: ()
         </Button>
         {isMoreOpen ? (
           <>
-            <div className="grid grid-cols-2 gap-3">
-              <Field label="시작일">
+            {/* 「기간」 묶음 (CHANGES-1201 D · 보드 01-a2) */}
+            <PeriodFields
+              startValue={form.startDate}
+              endValue={form.endDate}
+              start={
                 <DateField
                   label="시작일"
                   value={form.startDate}
@@ -209,16 +216,16 @@ function ProjectCreateDrawer({ isOpen, onClose }: { isOpen: boolean; onClose: ()
                     })
                   }
                 />
-              </Field>
-              <Field label="마감일">
+              }
+              end={
                 <DateField
                   label="마감일"
                   value={form.endDate}
                   min={form.startDate || today}
                   onChange={(endDate) => update({ endDate })}
                 />
-              </Field>
-            </div>
+              }
+            />
             <Field label="설명" htmlFor={descriptionId}>
               <TextArea
                 id={descriptionId}

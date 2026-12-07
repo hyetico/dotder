@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 
-import { ChevronDown } from "@/components/ui/icon";
+import { ChevronDownIcon, GoalIcon } from "@/components/ui/icon";
 import { MenuHeader, MenuSeparator, PickRow } from "@/components/ui/Menu";
 import Popover from "@/components/ui/Popover";
 import SearchField from "@/components/ui/SearchField";
@@ -76,16 +76,18 @@ export default function GoalPicker({
         className={cn(
           "kit-focus flex w-full min-w-0 cursor-pointer items-center gap-2 text-left text-sm",
           isField
-            ? "h-10 rounded-[var(--radius-sm)] border border-[var(--input-line)] bg-[var(--surface)] px-3 hover:border-[var(--input-line-h)] disabled:cursor-not-allowed disabled:bg-[var(--s2)] disabled:hover:border-[var(--input-line)] max-md:h-12"
+            ? "h-10 rounded-[var(--radius-sm)] border border-[var(--input-line)] bg-[var(--surface)] px-3 hover:border-[var(--input-line-h)] disabled:cursor-not-allowed disabled:bg-[var(--s2)] disabled:hover:border-[var(--input-line)] max-lg:h-12"
             : "-ml-2.5 min-h-9 rounded-[var(--radius-sm)] px-2.5 hover:bg-[var(--s3)]",
         )}
       >
+        {/* 앞자리 16: 목표는 과녁 아이콘 (CHANGES-1201 M-9 · Components Select 앞자리) */}
+        <GoalIcon size={16} aria-hidden className="shrink-0 text-[var(--t3)]" />
         <span
           className={cn("min-w-0 truncate", isField && "flex-1", !current && "text-[var(--t3)]")}
         >
           {current?.title ?? emptyLabel}
         </span>
-        <ChevronDown size={16} aria-hidden className="shrink-0 text-[var(--t3)]" />
+        <ChevronDownIcon size={16} aria-hidden className="shrink-0 text-[var(--t3)]" />
       </button>
       <Popover
         isOpen={isOpen}

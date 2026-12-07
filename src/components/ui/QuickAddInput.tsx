@@ -2,7 +2,7 @@
 
 import { useState, type Ref } from "react";
 
-import { Plus } from "@/components/ui/icon";
+import { PlusIcon } from "@/components/ui/icon";
 import Kbd from "@/components/ui/Kbd";
 
 import { cn } from "@/lib/cn";
@@ -16,8 +16,11 @@ type QuickAddInputProps = {
   ariaLabel: string;
   /** 40(md) · 36(sm) */
   size?: "md" | "sm";
-  /** field: 입력칸 모양 · row: 테두리 없는 줄(md 40 목표 상세 태스크 목록 · sm 24 메모 카드 · 보드 04-b · 07) */
-  variant?: "field" | "row";
+  /**
+   * field: 입력칸 모양 · row: 테두리 없는 줄(md 40 목표 상세 태스크 목록 · sm 24 메모 카드 · 보드 04-b · 07) ·
+   * plain: 테두리 · 바탕 변화 없는 줄 — 포커스는 감싼 `Card field`가 보여 준다 (메모 쓰기 · 태스크 빠른 추가 · CHANGES-1201 K-5 · K-6)
+   */
+  variant?: "field" | "row" | "plain";
   inputRef?: Ref<HTMLInputElement>;
   /** 잠금 안내. 넘기면 흐리게 막고(`aria-disabled` · 읽기만) 올리면 이 글을 툴팁으로 (지연 · 보류 프로젝트) */
   lockedTip?: string;
@@ -49,20 +52,24 @@ export default function QuickAddInput({
       className={cn(
         "flex w-full min-w-0 items-center gap-2 text-sm text-[var(--text)]",
         lockedTip && "opacity-40",
-        variant === "row"
-          ? cn(
-              "rounded-[var(--radius-xs)] focus-within:bg-[var(--s2)]",
-              // 목록 끝 줄 40 · 카드 안 한 줄 24 (보드 07 「생각 적기」)
-              size === "md" ? "h-10" : "h-6",
-            )
-          : cn(
-              "rounded-[var(--radius-sm)] border border-[var(--input-line)] bg-[var(--surface)] px-3 transition-[border-color,box-shadow] focus-within:border-[var(--primary)] focus-within:shadow-[0_0_0_3px_var(--input-ring)] hover:border-[var(--input-line-h)]",
-              size === "md" ? "h-10" : "h-9",
-            ),
+        variant === "plain"
+          ? size === "md"
+            ? "h-10"
+            : "h-6"
+          : variant === "row"
+            ? cn(
+                "rounded-[var(--radius-xs)] focus-within:bg-[var(--s2)]",
+                // 목록 끝 줄 40 · 카드 안 한 줄 24 (보드 07)
+                size === "md" ? "h-10" : "h-6",
+              )
+            : cn(
+                "rounded-[var(--radius-sm)] border border-[var(--input-line)] bg-[var(--surface)] px-3 transition-[border-color,box-shadow] focus-within:border-[var(--primary)] focus-within:shadow-[0_0_0_3px_var(--input-ring)] hover:border-[var(--input-line-h)]",
+                size === "md" ? "h-10" : "h-9",
+              ),
         className,
       )}
     >
-      <Plus size={16} aria-hidden className="shrink-0 text-[var(--t3)]" />
+      <PlusIcon size={16} aria-hidden className="shrink-0 text-[var(--t3)]" />
       <input
         ref={inputRef}
         value={value}

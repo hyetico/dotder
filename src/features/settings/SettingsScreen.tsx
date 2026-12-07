@@ -4,11 +4,11 @@ import { useState, useSyncExternalStore, type ReactNode } from "react";
 
 import { usePageMeta } from "@/components/shell/PageMeta";
 import { applyThemeMode, readThemeMode, type ThemeMode } from "@/components/shell/theme";
-import Button from "@/components/ui/Button";
+import Button, { buttonClassName } from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import { Tag } from "@/components/ui/Chip";
 import ColorSwatches from "@/components/ui/ColorSwatches";
-import { ChevronRight, Plus } from "@/components/ui/icon";
+import { ExternalIcon, ForwardIcon, PlusIcon } from "@/components/ui/icon";
 import PageTitle from "@/components/ui/PageTitle";
 import RadioDot from "@/components/ui/RadioDot";
 import Segmented from "@/components/ui/Segmented";
@@ -20,7 +20,12 @@ import { PROJECT_TAG_PRESETS } from "@/features/projects/constants/projectTags";
 import { useDataActions } from "@/features/settings/useDataActions";
 
 import { cn } from "@/lib/cn";
-import { DEFAULT_PROJECT_COLOR, type ProjectColorKey } from "@/lib/projectPalette";
+import {
+  DEFAULT_PROJECT_COLOR,
+  PROJECT_COLOR_KEYS,
+  PROJECT_PALETTE,
+  type ProjectColorKey,
+} from "@/lib/projectPalette";
 
 // 테마와 데이터(내보내기 · 모두 지우기)만 실제로 동작한다. 나머지 칸은 화면만 있고 값은 이번 화면 안에서만 바뀐다 (사용자 결정: 동작은 나중)
 const themeListeners = new Set<() => void>();
@@ -62,8 +67,55 @@ const THEME_ITEMS: { value: ThemeMode; label: string }[] = [
 // 저장된 내 기록이 없을 때 데이터 카드 아래 도움말 (내보내기 · 지우기 비활성 이유)
 const NO_SAVED_DATA = "아직 저장된 데이터가 없어요";
 
-// 정보 칸 링크 (사용자가 준 주소)
-const PORTFOLIO_URL = "https://hyetico-portfolio-sigma.vercel.app/";
+// 묶음 제목 아래 설명 · 줄 설명 — 웹 · 태블릿 · 모바일 같은 글 (보드 12 · T · M 12 · CHANGES-1201 J)
+const GROUP_TEXT = {
+  general: SHOW_UNFINISHED ? "보기와 언어" : "화면 테마",
+  defaults: "새로 만들 때 미리 채워지는 값",
+  features: "쓰지 않는 기능은 꺼서 화면을 단순하게",
+  tabs: "원하는 프로젝트만 모아 보는 탭 · 프로젝트·목표·메모 화면에 같이 보여요 · 0 / 5",
+  data: "v1은 브라우저에 저장돼요",
+};
+
+const ROW_HELP = {
+  theme: "라이트 · 다크 · 시스템 설정 따르기",
+  start: "앱을 열면 처음 보일 화면",
+  weekStart: "캘린더·'이번 주' 묶음 기준",
+  dateFormat: "목록·카드에 보이는 날짜",
+  color: "색을 고르지 않으면 이 색",
+  tags: "새 프로젝트에 복사돼요",
+  export: "모든 프로젝트·목표·태스크·메모를 JSON 파일로",
+  import: "내보낸 파일로 되돌리기",
+  clear: "삭제하면 되돌릴 수 없어요. 확인 창이 한 번 더 열려요.",
+};
+
+const FEATURE_ROWS = [
+  { key: "goals", label: "목표 사용", help: "끄면 목표 메뉴·탭이 숨겨지고 태스크만 써요" },
+  {
+    key: "main",
+    label: "메인 프로젝트 표시",
+    help: "사이드바와 목록 맨 앞에 메인 프로젝트를 보여줘요",
+  },
+  { key: "color", label: "프로젝트 색 사용", help: "끄면 폴더 카드가 모두 회색" },
+  { key: "mosaic", label: "활동 모자이크", help: "프로젝트 카드에 최근 20주 활동 표시" },
+  { key: "hideDone", label: "완료 항목 숨기기", help: "목록에서 완료를 기본으로 접어 둬요" },
+] as const;
+
+const WEEK_ITEMS: { value: "sun" | "mon"; label: string }[] = [
+  { value: "sun", label: "일요일" },
+  { value: "mon", label: "월요일" },
+];
+
+const COLOR_OPTIONS = PROJECT_COLOR_KEYS.map((key) => ({
+  value: key,
+  label: PROJECT_PALETTE[key].label,
+}));
+
+// 정보 칸: 버전 · 소스 코드 두 줄 + 맨 아래 저작권 (CHANGES-1201 J-3 · 「만든 사람」 줄은 뺌)
+const VERSION_TEXT = `v${packageJson.version}`;
+const SOURCE_URL = "https://github.com/hyetico/dotder";
+const SOURCE_LABEL = "github.com/hyetico/dotder";
+const COPYRIGHT = "© 2026 hyetico";
+const copyrightClassName = "mt-1 text-center text-xs text-[var(--t3)]";
 
 /**
  * 설정 (REBUILD 3-7 · 보드 12 · T · M 12).
@@ -124,12 +176,8 @@ export default function SettingsScreen() {
             ))}
           </nav>
           <div className="flex flex-col gap-10">
-            <WideSection
-              id="general"
-              title="일반"
-              text={SHOW_UNFINISHED ? "보기와 언어" : "화면 테마"}
-            >
-              <WideRow label="테마" help="라이트 · 다크 · 시스템 설정 따르기">
+            <WideSection id="general" title="일반" text={GROUP_TEXT.general}>
+              <WideRow label="테마" help={ROW_HELP.theme}>
                 <div
                   role="radiogroup"
                   aria-label="테마"
@@ -148,7 +196,7 @@ export default function SettingsScreen() {
               </WideRow>
               {SHOW_UNFINISHED ? (
                 <>
-                  <WideRow label="시작 화면" help="앱을 열면 처음 보일 화면">
+                  <WideRow label="시작 화면" help={ROW_HELP.start}>
                     <div className="w-50">
                       <Select
                         label="시작 화면"
@@ -158,18 +206,15 @@ export default function SettingsScreen() {
                       />
                     </div>
                   </WideRow>
-                  <WideRow label="한 주 시작" help="캘린더·'이번 주' 묶음 기준">
+                  <WideRow label="한 주 시작" help={ROW_HELP.weekStart}>
                     <Segmented
                       label="한 주 시작"
                       value={weekStart}
                       onChange={setWeekStart}
-                      items={[
-                        { value: "sun", label: "일요일" },
-                        { value: "mon", label: "월요일" },
-                      ]}
+                      items={WEEK_ITEMS}
                     />
                   </WideRow>
-                  <WideRow label="날짜 형식" help="목록·카드에 보이는 날짜">
+                  <WideRow label="날짜 형식" help={ROW_HELP.dateFormat}>
                     <div className="w-50">
                       <Select
                         label="날짜 형식"
@@ -185,10 +230,10 @@ export default function SettingsScreen() {
 
             {SHOW_UNFINISHED ? (
               <>
-                <WideSection id="defaults" title="기본값" text="새로 만들 때 미리 채워지는 값">
+                <WideSection id="defaults" title="기본값" text={GROUP_TEXT.defaults}>
                   <WideRow
                     label="새 프로젝트 기본 색"
-                    help="색을 고르지 않으면 이 색"
+                    help={ROW_HELP.color}
                     labelId="settings-color"
                   >
                     <ColorSwatches value={color} onChange={setColor} labelledBy="settings-color" />
@@ -211,7 +256,7 @@ export default function SettingsScreen() {
                         </Tag>
                       ))}
                       <Button variant="ghost" size="xs" pending>
-                        <Plus size={14} aria-hidden />
+                        <PlusIcon size={14} aria-hidden />
                         태그 추가
                       </Button>
                     </div>
@@ -228,39 +273,18 @@ export default function SettingsScreen() {
                   </WideRow>
                 </WideSection>
 
-                <WideSection
-                  id="features"
-                  title="기능"
-                  text="쓰지 않는 기능은 꺼서 화면을 단순하게"
-                >
-                  <WideRow label="목표 사용" help="끄면 목표 메뉴·탭이 숨겨지고 태스크만 써요">
-                    <Switch label="목표 사용" {...feature("goals")} />
-                  </WideRow>
-                  <WideRow
-                    label="메인 프로젝트 표시"
-                    help="사이드바와 목록 맨 앞에 메인 프로젝트를 보여줘요"
-                  >
-                    <Switch label="메인 프로젝트 표시" {...feature("main")} />
-                  </WideRow>
-                  <WideRow label="프로젝트 색 사용" help="끄면 폴더 카드가 모두 회색">
-                    <Switch label="프로젝트 색 사용" {...feature("color")} />
-                  </WideRow>
-                  <WideRow label="활동 잔디" help="프로젝트 카드에 최근 20주 활동 표시">
-                    <Switch label="활동 잔디" {...feature("mosaic")} />
-                  </WideRow>
-                  <WideRow label="완료 항목 숨기기" help="목록에서 완료를 기본으로 접어 둬요">
-                    <Switch label="완료 항목 숨기기" {...feature("hideDone")} />
-                  </WideRow>
+                <WideSection id="features" title="기능" text={GROUP_TEXT.features}>
+                  {FEATURE_ROWS.map((row) => (
+                    <WideRow key={row.key} label={row.label} help={row.help}>
+                      <Switch label={row.label} {...feature(row.key)} />
+                    </WideRow>
+                  ))}
                 </WideSection>
 
-                <WideSection
-                  id="tabs"
-                  title="맞춤 탭"
-                  text="원하는 프로젝트만 모아 보는 탭 · 프로젝트·목표·메모 화면에 같이 보여요 · 0 / 5"
-                >
+                <WideSection id="tabs" title="맞춤 탭" text={GROUP_TEXT.tabs}>
                   <div className="py-3">
                     <Button size="sm" pending>
-                      <Plus size={16} aria-hidden />탭 만들기
+                      <PlusIcon size={16} aria-hidden />탭 만들기
                     </Button>
                   </div>
                 </WideSection>
@@ -270,10 +294,10 @@ export default function SettingsScreen() {
             <WideSection
               id="data"
               title="데이터"
-              text="v1은 브라우저에 저장돼요"
+              text={GROUP_TEXT.data}
               note={dataActions.isEmpty ? NO_SAVED_DATA : undefined}
             >
-              <WideRow label="내보내기" help="모든 프로젝트·목표·태스크·메모를 JSON 파일로">
+              <WideRow label="내보내기" help={ROW_HELP.export}>
                 <Button
                   size="sm"
                   aria-disabled={dataActions.isEmpty || undefined}
@@ -282,16 +306,12 @@ export default function SettingsScreen() {
                   내보내기
                 </Button>
               </WideRow>
-              <WideRow label="가져오기" help="내보낸 파일로 되돌리기">
+              <WideRow label="가져오기" help={ROW_HELP.import}>
                 <Button size="sm" pending>
                   파일 선택
                 </Button>
               </WideRow>
-              <WideRow
-                label="모든 데이터 지우기"
-                help="삭제하면 되돌릴 수 없어요. 확인 창이 한 번 더 열려요."
-                danger
-              >
+              <WideRow label="모든 데이터 지우기" help={ROW_HELP.clear} danger>
                 <Button
                   size="sm"
                   aria-disabled={dataActions.isEmpty || undefined}
@@ -302,31 +322,28 @@ export default function SettingsScreen() {
               </WideRow>
             </WideSection>
 
-            <WideSection id="about" title="정보">
-              <WideRow label="버전" help={`v${packageJson.version}`} />
-              <WideRow label="만든 사람" help="hyetico-portfolio-sigma.vercel.app">
-                <Button variant="ghost" size="sm" href={PORTFOLIO_URL}>
-                  포트폴리오
-                </Button>
-              </WideRow>
-              <WideRow label="소스 코드" help="github.com/hyetico/dotder">
-                <Button variant="ghost" size="sm" href="https://github.com/hyetico/dotder">
-                  GitHub
-                </Button>
+            <WideSection
+              id="about"
+              title="정보"
+              footer={<p className={copyrightClassName}>{COPYRIGHT}</p>}
+            >
+              <WideRow label="버전" help={VERSION_TEXT} />
+              <WideRow label="소스 코드" help={SOURCE_LABEL}>
+                <SourceLink />
               </WideRow>
             </WideSection>
           </div>
         </div>
 
-        {/* 태블릿 · 모바일 (보드 T · M 12) */}
+        {/* 태블릿 · 모바일 (보드 T · M 12) — 웹과 같은 항목 · 같은 글, 줄 모양만 (CHANGES-1201 J) */}
         <div className="flex flex-col gap-3 lg:hidden">
-          <CompactGroup title="일반">
-            <CompactRow label="테마">
+          <CompactGroup title="일반" text={GROUP_TEXT.general}>
+            <CompactRow label="테마" help={ROW_HELP.theme}>
               <Segmented label="테마" value={theme} onChange={setThemeMode} items={THEME_ITEMS} />
             </CompactRow>
             {SHOW_UNFINISHED ? (
               <>
-                <CompactRow label="시작 화면">
+                <CompactRow label="시작 화면" help={ROW_HELP.start}>
                   <Select
                     variant="text"
                     label="시작 화면"
@@ -335,16 +352,21 @@ export default function SettingsScreen() {
                     options={START_OPTIONS}
                   />
                 </CompactRow>
-                <CompactRow label="한 주 시작">
-                  <Select
-                    variant="text"
+                <CompactRow label="한 주 시작" help={ROW_HELP.weekStart}>
+                  <Segmented
                     label="한 주 시작"
                     value={weekStart}
                     onChange={setWeekStart}
-                    options={[
-                      { value: "sun", label: "일요일" },
-                      { value: "mon", label: "월요일" },
-                    ]}
+                    items={WEEK_ITEMS}
+                  />
+                </CompactRow>
+                <CompactRow label="날짜 형식" help={ROW_HELP.dateFormat}>
+                  <Select
+                    variant="text"
+                    label="날짜 형식"
+                    value={dateFormat}
+                    onChange={setDateFormat}
+                    options={DATE_OPTIONS}
                   />
                 </CompactRow>
               </>
@@ -352,37 +374,83 @@ export default function SettingsScreen() {
           </CompactGroup>
           {SHOW_UNFINISHED ? (
             <>
-              <CompactGroup title="기능">
-                <CompactRow label="목표 사용">
-                  <Switch label="목표 사용" {...feature("goals")} />
+              <CompactGroup title="기본값" text={GROUP_TEXT.defaults}>
+                <CompactRow label="새 프로젝트 기본 색" help={ROW_HELP.color}>
+                  <span className="flex shrink-0 items-center gap-1.5">
+                    <i
+                      aria-hidden
+                      className="size-3 rounded-full"
+                      style={{ background: `var(--project-${color})` }}
+                    />
+                    <Select
+                      variant="text"
+                      label="새 프로젝트 기본 색"
+                      value={color}
+                      onChange={setColor}
+                      options={COLOR_OPTIONS}
+                    />
+                  </span>
                 </CompactRow>
-                <CompactRow label="메인 프로젝트">
-                  <Switch label="메인 프로젝트" {...feature("main")} />
+                <CompactRow label="기본 목표 태그" help={`${ROW_HELP.tags} · ${tags.length} / 10`}>
+                  <PendingValue>{tags.length}개</PendingValue>
                 </CompactRow>
-                <CompactRow label="프로젝트 색" help="폴더 카드 · 점에 보여 줘요">
-                  <Switch label="프로젝트 색" {...feature("color")} />
+                <CompactRow label="새 태스크 기본 우선순위">
+                  <Select
+                    variant="text"
+                    label="새 태스크 기본 우선순위"
+                    value={priority}
+                    onChange={setPriority}
+                    options={PRIORITY_OPTIONS}
+                  />
                 </CompactRow>
-                <CompactRow label="활동 모자이크" help="폴더 카드에 보여 줘요">
-                  <Switch label="활동 모자이크" {...feature("mosaic")} />
+              </CompactGroup>
+              <CompactGroup title="기능" text={GROUP_TEXT.features}>
+                {FEATURE_ROWS.map((row) => (
+                  <CompactRow key={row.key} label={row.label} help={row.help}>
+                    <Switch label={row.label} {...feature(row.key)} />
+                  </CompactRow>
+                ))}
+              </CompactGroup>
+              <CompactGroup title="맞춤 탭" text={GROUP_TEXT.tabs}>
+                <CompactRow label="탭 만들기" icon={<PlusIcon size={16} aria-hidden />}>
+                  <PendingValue />
                 </CompactRow>
               </CompactGroup>
             </>
           ) : null}
-          <CompactGroup title="데이터" note={dataActions.isEmpty ? NO_SAVED_DATA : undefined}>
+          <CompactGroup
+            title="데이터"
+            text={GROUP_TEXT.data}
+            note={dataActions.isEmpty ? NO_SAVED_DATA : undefined}
+          >
             <CompactRow
               label="내보내기"
+              help={ROW_HELP.export}
               disabled={dataActions.isEmpty}
               onClick={() => void dataActions.exportJson()}
             >
-              <ChevronRight size={16} aria-hidden className="text-[var(--t3)]" />
+              <ForwardIcon size={16} aria-hidden className="shrink-0 text-[var(--t3)]" />
+            </CompactRow>
+            <CompactRow label="가져오기" help={ROW_HELP.import}>
+              <PendingValue>파일 선택</PendingValue>
             </CompactRow>
             <CompactRow
-              label="모두 지우기"
+              label="모든 데이터 지우기"
+              help={ROW_HELP.clear}
               danger
               disabled={dataActions.isEmpty}
               onClick={() => void dataActions.requestClear()}
             />
           </CompactGroup>
+          <CompactGroup title="정보">
+            <CompactRow label="버전">
+              <span className="shrink-0 text-sm text-[var(--t2)]">{VERSION_TEXT}</span>
+            </CompactRow>
+            <CompactRow label="소스 코드" help={SOURCE_LABEL}>
+              <SourceLink />
+            </CompactRow>
+          </CompactGroup>
+          <p className={copyrightClassName}>{COPYRIGHT}</p>
         </div>
       </div>
       {dataActions.dialog}
@@ -413,6 +481,7 @@ function WideSection({
   title,
   text,
   note,
+  footer,
   children,
 }: {
   id: string;
@@ -420,6 +489,8 @@ function WideSection({
   text?: string;
   /** 카드 아래 도움말 한 줄 (12 · --t3) */
   note?: string;
+  /** 카드 아래 덧붙이는 것 (정보 칸 저작권) */
+  footer?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -432,6 +503,7 @@ function WideSection({
       </div>
       <Card className="px-5 py-1">{children}</Card>
       {note ? <p className="text-xs text-[var(--t3)]">{note}</p> : null}
+      {footer}
     </section>
   );
 }
@@ -545,29 +617,65 @@ function ThemeCard({
 
 function CompactGroup({
   title,
+  text,
   note,
   children,
 }: {
   title: string;
+  /** 제목 아래 설명 한 줄 (웹 묶음 설명과 같은 글) */
+  text?: string;
   /** 카드 아래 도움말 한 줄 (12 · --t3) */
   note?: string;
   children: ReactNode;
 }) {
   return (
-    <section className="flex flex-col gap-2 [&+&]:mt-2">
-      <h2 className="text-xs font-semibold text-[var(--t3)]">{title}</h2>
+    <section className="flex flex-col gap-3 [&+&]:mt-2">
+      <div className="flex flex-col gap-0.5 text-xs text-[var(--t3)]">
+        <h2 className="font-semibold">{title}</h2>
+        {text ? <span>{text}</span> : null}
+      </div>
       <Card className="px-4">{children}</Card>
       {note ? <p className="text-xs text-[var(--t3)]">{note}</p> : null}
     </section>
   );
 }
 
+/** 아직 동작하지 않는 줄의 오른쪽 값 + › (흐리게 · 「준비 중」 툴팁) */
+function PendingValue({ children }: { children?: ReactNode }) {
+  return (
+    <span
+      data-tip="준비 중"
+      className="flex shrink-0 items-center gap-1 text-sm whitespace-nowrap text-[var(--t2)] opacity-40"
+    >
+      {children}
+      <ForwardIcon size={16} aria-hidden />
+    </span>
+  );
+}
+
+/** 소스 코드 링크 — 새 탭 · 바깥 링크 아이콘 (CHANGES-1201 J-3) */
+function SourceLink() {
+  return (
+    <a
+      href={SOURCE_URL}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="GitHub (새 탭)"
+      className={buttonClassName({ variant: "ghost", size: "sm" })}
+    >
+      GitHub
+      <ExternalIcon size={16} aria-hidden />
+    </a>
+  );
+}
+
 const compactRowClassName =
-  "flex min-h-14 items-center gap-3 border-t border-[var(--divider)] first:border-t-0";
+  "flex min-h-14 items-center gap-3 border-t border-[var(--divider)] py-2 first:border-t-0";
 
 function CompactRow({
   label,
   help,
+  icon,
   danger = false,
   onClick,
   disabled = false,
@@ -575,6 +683,8 @@ function CompactRow({
 }: {
   label: string;
   help?: string;
+  /** 이름 앞 아이콘 (맞춤 탭 「＋ 탭 만들기」) */
+  icon?: ReactNode;
   danger?: boolean;
   /** 넘기면 줄 전체가 버튼 (데이터 「내보내기」 · 「모두 지우기」) */
   onClick?: () => void;
@@ -585,7 +695,16 @@ function CompactRow({
   const content = (
     <>
       <div className="flex min-w-0 flex-1 flex-col">
-        <span className={cn("text-sm", danger && "text-[var(--bad)]")}>{label}</span>
+        <span
+          className={cn(
+            "flex items-center gap-1.5 text-sm",
+            Boolean(icon) && "font-medium",
+            danger && "text-[var(--bad)]",
+          )}
+        >
+          {icon}
+          {label}
+        </span>
         {help ? <span className="text-xs text-[var(--t3)]">{help}</span> : null}
       </div>
       {children}

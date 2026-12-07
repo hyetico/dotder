@@ -1,10 +1,10 @@
 "use client";
 
-import { useRef, type ReactNode, type RefObject } from "react";
+import { type ReactNode, type RefObject, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import Button from "@/components/ui/Button";
-import { X } from "@/components/ui/icon";
+import { CloseIcon } from "@/components/ui/icon";
 import { useLayer, usePresence } from "@/components/ui/useLayer";
 
 import { cn } from "@/lib/cn";
@@ -20,6 +20,13 @@ type DrawerProps = {
   subtitle?: string;
   /** 닫기 앞 머리 버튼 (상세 드로어의 ⋯ · 넓게 보기 · 보드 04-b) */
   headerActions?: ReactNode;
+  /**
+   * 넘기면 머리 이름을 눌러 바로 고친다(이름 칸 대신 · CHANGES-1201 D · 보드 05-b 「눌러서 이름 고치기」).
+   * Enter · 칸 밖으로 나가면 넘기고, Esc는 되돌린다. 빈 이름은 넘기지 않는다
+   */
+  onTitleChange?: (title: string) => void;
+  /** 머리 이름 최대 글자 수 (기본 100) */
+  titleMaxLength?: number;
   /** 넓게 보기: 웹 · 태블릿에서 화면 폭 − 64 (프로토타입 .drawer.wide) */
   wide?: boolean;
   /** 제목 크기. 상세 드로어는 xl 20 (보드 04-b), 기본 lg 18 */
@@ -53,6 +60,8 @@ export default function Drawer({
   onClose,
   title,
   kicker,
+  onTitleChange,
+  titleMaxLength = 100,
   subtitle,
   headerActions,
   wide = false,
@@ -96,7 +105,8 @@ export default function Drawer({
         aria-hidden
         onClick={onClose}
         className={cn(
-          "absolute inset-0 bg-[var(--overlay-board)] transition-opacity duration-150 motion-reduce:duration-0",
+          // 웹 · 태블릿은 뒤를 어둡게 하지 않는다(바깥을 누르면 닫히는 건 그대로) · 모바일 시트만 어둡게 (CHANGES-1201 D)
+          "absolute inset-0 bg-[var(--overlay-board)] transition-opacity duration-150 motion-reduce:duration-0 md:bg-transparent",
           isShown ? "opacity-100" : "opacity-0",
         )}
       />
@@ -105,6 +115,7 @@ export default function Drawer({
         role="dialog"
         aria-modal="true"
         aria-label={title}
+        data-layer
         tabIndex={-1}
         className={cn(
           "absolute flex flex-col bg-[var(--surface)] text-[var(--text)] transition-transform duration-[180ms] ease-out outline-none motion-reduce:duration-0",
@@ -120,39 +131,115 @@ export default function Drawer({
           aria-hidden
           className="mx-auto mt-2 h-1 w-9 shrink-0 rounded-[var(--radius-full)] bg-[var(--border-2)] md:hidden"
         />
-        <header className="flex h-13 shrink-0 items-center gap-1 pr-2 pl-5 md:h-14 md:border-b md:border-[var(--border)] md:pr-3 md:pl-6">
-          <div className="flex min-w-0 flex-1 flex-col">
+        {/* 위치 줄이 있는 상세 · 수정 드로어는 머리 72 — 위치 12/18 · 이름 18/26 600 · 사이 2 · 묶음은 세로 가운데,
+            오른쪽 버튼은 이름 줄 가운데에 맞춘다(위 여백 20). 위치 줄이 없는 추가 드로어는 56 (CHANGES-1201 E-1) */}
+        <header
+          className={cn(
+            "flex h-13 shrink-0 items-center gap-1 pr-2 pl-5 md:border-b md:border-[var(--border)] md:pr-3 md:pl-6",
+            kicker ? "md:h-18" : "md:h-14",
+          )}
+        >
+          <div className={cn("flex min-w-0 flex-1 flex-col", kicker && "md:gap-0.5")}>
             {/* 모바일 시트는 제목만 (보드 M 03-a · 03-g) */}
             {kicker ? (
-              <span className="truncate text-xs text-[var(--t3)] max-md:hidden">{kicker}</span>
+              <span className="truncate text-xs leading-4.5 text-[var(--t3)] max-md:hidden">
+                {kicker}
+              </span>
             ) : null}
             <h2
               className={cn(
                 "truncate font-semibold",
-                titleSize === "xl" ? "text-xl max-md:text-lg" : "text-lg",
+                kicker
+                  ? "text-lg md:leading-6.5"
+                  : titleSize === "xl"
+                    ? "text-xl max-md:text-lg"
+                    : "text-lg",
               )}
             >
-              {title}
+              {onTitleChange ? (
+                <EditableTitle value={title} onChange={onTitleChange} maxLength={titleMaxLength} />
+              ) : (
+                title
+              )}
             </h2>
             {subtitle ? (
               <span className="truncate text-xs text-[var(--t3)] max-md:hidden">{subtitle}</span>
             ) : null}
           </div>
-          {headerActions}
-          <Button
-            variant="ghost"
-            size="sm"
-            iconOnly
-            aria-label="닫기"
-            tip="닫기 · Esc"
-            onClick={onClose}
-          >
-            <X size={18} aria-hidden />
-          </Button>
+          <span className={cn("flex shrink-0 items-center gap-1", kicker && "md:pt-5")}>
+            {headerActions}
+            <Button
+              variant="ghost"
+              size="sm"
+              iconOnly
+              aria-label="닫기"
+              tip="닫기 · Esc"
+              onClick={onClose}
+            >
+              <CloseIcon size={18} aria-hidden />
+            </Button>
+          </span>
         </header>
         {wrap ? wrap(inner) : inner}
       </aside>
     </div>,
     document.body,
+  );
+}
+
+/** 머리 이름 바로 고치기: 누르면 같은 글자 크기의 입력칸 */
+function EditableTitle({
+  value,
+  onChange,
+  maxLength,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  maxLength: number;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+
+  if (draft == null) {
+    return (
+      <button
+        type="button"
+        title="눌러서 이름 고치기"
+        onClick={() => setDraft(value)}
+        className="kit-focus block w-full cursor-text truncate rounded-[var(--radius-xs)] text-left"
+      >
+        {value}
+      </button>
+    );
+  }
+
+  const commit = () => {
+    const next = draft.trim();
+    if (next && next !== value) {
+      onChange(next);
+    }
+    setDraft(null);
+  };
+
+  return (
+    <input
+      // 누르면 바로 쓸 수 있게 초점을 준다
+      autoFocus
+      aria-label="이름"
+      value={draft}
+      maxLength={maxLength}
+      onChange={(event) => setDraft(event.target.value)}
+      onBlur={commit}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+          event.preventDefault();
+          commit();
+        }
+        if (event.key === "Escape") {
+          event.stopPropagation();
+          setDraft(null);
+        }
+      }}
+      className="kit-input w-full min-w-0 bg-transparent font-semibold outline-none"
+    />
   );
 }

@@ -3,7 +3,7 @@
 import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
 import Button, { type ButtonSize, type ButtonVariant } from "@/components/ui/Button";
-import { Check, MoreHorizontal } from "@/components/ui/icon";
+import { CheckIcon, MoreHorizontalIcon, MoreVerticalIcon } from "@/components/ui/icon";
 import Popover from "@/components/ui/Popover";
 
 import { cn } from "@/lib/cn";
@@ -22,6 +22,11 @@ type MenuItemProps = {
   /** 지우기 같은 위험한 일 (--bad) */
   danger?: boolean;
   disabled?: boolean;
+  /**
+   * 못 누르는 까닭 툴팁. 넘기면 흐리게 막고(`aria-disabled`, 초점은 받음) 마우스 · 초점에 이 글을 띄운다
+   * (지연 프로젝트 메모의 「태스크 추가」 · CHANGES-1201 정할 것 4)
+   */
+  disabledTip?: string;
   children: ReactNode;
 };
 
@@ -33,14 +38,17 @@ export function MenuItem({
   help,
   danger,
   disabled,
+  disabledTip,
   children,
 }: MenuItemProps) {
   return (
     <button
       type="button"
       role="menuitem"
-      disabled={disabled}
-      onClick={onSelect}
+      disabled={disabled && !disabledTip}
+      aria-disabled={disabledTip ? true : undefined}
+      data-tip={disabledTip}
+      onClick={disabledTip ? undefined : onSelect}
       className={cn(
         rowClassName,
         // 메뉴 줄은 좌우 10 · 사이 10 (프로토타입 .it · 보드 03-e)
@@ -48,6 +56,7 @@ export function MenuItem({
         // 글자색은 한 번만 준다 (둘 다 주면 빨강이 덮일 수 있다)
         danger ? "text-[var(--bad)]" : "text-[var(--text)]",
         "disabled:cursor-not-allowed disabled:opacity-40",
+        disabledTip && "cursor-not-allowed opacity-40 hover:bg-transparent",
       )}
     >
       {icon ? <span className="inline-flex shrink-0 [&_svg]:size-4">{icon}</span> : null}
@@ -124,7 +133,7 @@ export function PickRow({
         <span className="shrink-0 text-xs whitespace-nowrap text-[var(--t3)]">{trailing}</span>
       ) : null}
       {selected ? (
-        <Check size={16} aria-hidden className={cn("shrink-0", leading != null && "mt-0.75")} />
+        <CheckIcon size={16} aria-hidden className={cn("shrink-0", leading != null && "mt-0.75")} />
       ) : null}
     </button>
   );
@@ -143,12 +152,17 @@ type MoreMenuProps = {
   width?: 220 | 280;
   /** 모바일 시트 제목. 없으면 `label` (보드 M 03-e 「프로젝트」) */
   title?: string;
+  /**
+   * 아이콘 모양 (CMP-Button 「더 보기」). 카드 · 줄 하나의 메뉴는 세로 ⋮,
+   * 버튼이 늘어선 머리 줄 끝(디테일 머리 · 헤더 · 드로어 · 시트)은 가로 ⋯
+   */
+  orientation?: "vertical" | "horizontal";
   /** 메뉴 내용. `close`를 불러 닫는다 */
   children: (close: () => void) => ReactNode;
 };
 
 /**
- * ⋯ 메뉴 (보드 03-e · 프로토타입 pmenu). ghost 아이콘 버튼 + 메뉴 팝오버(220, 끝 맞춤),
+ * 더 보기 메뉴 (보드 03-e · 프로토타입 pmenu). 아이콘은 `orientation`으로 세로 ⋮ · 가로 ⋯. ghost 아이콘 버튼 + 메뉴 팝오버(220, 끝 맞춤),
  * ↑ ↓로 줄을 옮기고 Esc로 닫는다. 모바일은 아래 시트.
  *
  * @example
@@ -161,8 +175,10 @@ export function MoreMenu({
   variant = "ghost",
   width = 220,
   title,
+  orientation = "horizontal",
   children,
 }: MoreMenuProps) {
+  const Icon = orientation === "vertical" ? MoreVerticalIcon : MoreHorizontalIcon;
   const [isOpen, setIsOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const close = () => setIsOpen(false);
@@ -199,7 +215,7 @@ export function MoreMenu({
           setIsOpen((open) => !open);
         }}
       >
-        <MoreHorizontal size={16} aria-hidden />
+        <Icon size={size === "xs" ? 16 : 18} aria-hidden />
       </Button>
       <Popover
         isOpen={isOpen}

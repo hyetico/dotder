@@ -9,45 +9,45 @@ import { HeaderActions } from "@/components/shell/HeaderActions";
 import { usePageMeta } from "@/components/shell/PageMeta";
 import { useFavoriteProjectIds } from "@/components/shell/useFavoriteProjects";
 import Button from "@/components/ui/Button";
-import Card from "@/components/ui/Card";
-import Checkbox from "@/components/ui/Checkbox";
 import EmptyState from "@/components/ui/EmptyState";
 import {
-  Calendar,
-  ChevronLeft,
-  ChevronRight,
-  LayoutGrid,
-  List,
-  ListChecks,
-  Plus,
+  FilterPanel,
+  ToolLayer,
+  ViewPanel,
+  ViewRow,
+  ViewSwitchRow,
+  type FilterCategory,
+} from "@/components/ui/FilterPanel";
+import {
+  BackIcon,
+  CalendarIcon,
+  ForwardIcon,
+  GoalIcon,
+  PlusIcon,
+  PriorityIcon,
+  ProjectIcon,
+  TaskIcon,
 } from "@/components/ui/icon";
 import {
   AppliedFilters,
   FilterButton,
-  FilterFooter,
-  FilterSwitchRow,
   ViewButton,
   type AppliedFilter,
 } from "@/components/ui/ListToolbar";
-import { MenuHeader, MenuSeparator, PickRow } from "@/components/ui/Menu";
 import PageTitle from "@/components/ui/PageTitle";
-import Popover from "@/components/ui/Popover";
-import QuickAddInput from "@/components/ui/QuickAddInput";
-import SearchField from "@/components/ui/SearchField";
-import Segmented from "@/components/ui/Segmented";
+import Select from "@/components/ui/Select";
 import Tabs from "@/components/ui/Tabs";
 import { useToast } from "@/components/ui/Toast";
+import { useIsCompact } from "@/components/ui/useLayer";
 
-import { QUICK_ADD_PLACEHOLDER, TOAST_TEXT } from "@/content/ui";
+import { TOAST_TEXT } from "@/content/ui";
 import { getGoals } from "@/features/goals/api/goals";
 import { getProjects } from "@/features/projects/api/projects";
 import {
-  getTaskLateDays,
   makeDueFallbackLookup,
   makeProjectStatusLookup,
 } from "@/features/projects/detail/projectOverviewModel";
 import {
-  getProjectAddLockTip,
   getProjectEditLockTip,
   isProjectItemsLocked,
 } from "@/features/projects/utils/projectUtils";
@@ -55,11 +55,12 @@ import { getTasks } from "@/features/tasks/api/tasks";
 import TaskAddDrawer from "@/features/tasks/drawers/TaskAddDrawer";
 import TaskDetailDrawer from "@/features/tasks/drawers/TaskDetailDrawer";
 import { useTaskMutations } from "@/features/tasks/hooks/useTaskMutations";
+import TaskQuickAdd, { type QuickTaskInput } from "@/features/tasks/list/TaskQuickAdd";
 import {
+  TASK_BUCKETS,
   TASK_PRIORITY_LABEL,
   TASK_PRIORITY_ORDER,
-  TASK_STATUS_LABEL,
-  TASK_STATUS_ORDER,
+  getTaskBucket,
 } from "@/features/tasks/taskModel";
 import {
   TaskBoardView,
@@ -76,11 +77,28 @@ import { projectColorVar } from "@/lib/projectPalette";
 import { getNewProjectPath } from "@/lib/projectRoutes";
 import { goalQueryKeys, projectQueryKeys, taskQueryKeys } from "@/lib/queryKeys";
 
-import type { Task, TaskPriority, TaskStatus } from "@/features/tasks/types/task";
+import type { Task, TaskStatus } from "@/features/tasks/types/task";
 
 type TaskView = "board" | "list" | "calendar";
 
-const GROUP_LABEL: Record<TaskGroupBy, string> = { due: "마감일", project: "프로젝트" };
+const VIEW_OPTIONS: { value: TaskView; label: string }[] = [
+  { value: "list", label: "목록" },
+  { value: "board", label: "보드" },
+  { value: "calendar", label: "캘린더" },
+];
+
+const GROUP_OPTIONS: { value: TaskGroupBy; label: string }[] = [
+  { value: "due", label: "마감" },
+  { value: "status", label: "상태" },
+  { value: "project", label: "프로젝트" },
+  { value: "none", label: "없음" },
+];
+
+// 정렬은 보드에 보이는 기본값 하나만 둔다 — 나머지 항목은 정할 것 (CHANGES-1201 M-2 「방향 포함 5개」)
+const SORT_OPTIONS = [{ value: "due", label: "마감일 빠른 순" }];
+
+// 마감 필터 값 = 목록 마감 묶음 (완료 빼고)
+const DUE_FILTERS = TASK_BUCKETS.filter((bucket) => bucket.key !== "done");
 
 // 빠른 입력으로 만드는 태스크 id (옛 화면 CreateTaskButton과 같은 방식, 목업 저장)
 const createTaskId = () => Date.now();
@@ -91,11 +109,13 @@ const shiftMonth = (month: string, step: number) => {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
 };
 
+// 마감 빠른 순 (마감 없는 것은 끝)
+const byDue = (a: Task, b: Task) => (a.dueDate || "9999").localeCompare(b.dueDate || "9999");
+
 /**
- * 전체 태스크 (REBUILD 3-5 · 보드 10 ~ 10-f · T · M 10).
- * 웹: 제목 「태스크」 + 「오늘 할 일 N개 · 지연 N개」 → 도구 줄(보드 · 목록 · 캘린더 · 프로젝트 200 · 마감 지남만 · ─ ·
- * 묶기 · 필터) → 빠른 입력 → 목록(묶음 카드) / 보드 / 캘린더.
- * 태블릿 · 모바일: 도구 줄 없이 빠른 입력 + 목록 (보드 T · M 10).
+ * 전체 태스크 (REBUILD 3-5 · 보드 10 · CHANGES-1201 L · M).
+ * 제목 → 탭 → 빠른 추가 카드(펼침) → 도구 줄(오른쪽 [필터 n] [보기] · 태블릿 · 모바일은 아이콘 36) → 칩 줄 →
+ * 목록(묶음 판 + 흰 줄 카드) / 보드 / 캘린더. 필터 · 보기는 웹 · 태블릿 팝오버, 모바일 바텀시트. 태블릿 · 모바일은 늘 목록.
  */
 export type TasksScope = "all" | "main" | "favorites";
 
@@ -118,20 +138,21 @@ function TasksBody({ scope }: { scope: TasksScope }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const isClient = useIsClient();
+  const isCompact = useIsCompact();
   const favoriteIds = useFavoriteProjectIds();
   const toast = useToast();
   const queryClient = useQueryClient();
-  const groupRef = useRef<HTMLButtonElement>(null);
+  const viewRef = useRef<HTMLButtonElement>(null);
   const filterRef = useRef<HTMLButtonElement>(null);
   const today = toDateKey(new Date());
   const [view, setView] = useState<TaskView>("list");
-  const [projectFilter, setProjectFilter] = useState<number | "all">("all");
-  const [projectQuery, setProjectQuery] = useState("");
-  const [lateOnly, setLateOnly] = useState(false);
   const [groupBy, setGroupBy] = useState<TaskGroupBy>("due");
-  const [statuses, setStatuses] = useState<TaskStatus[]>([]);
-  const [priorities, setPriorities] = useState<TaskPriority[]>([]);
-  const [panel, setPanel] = useState<"project" | "group" | "filter" | null>(null);
+  const [hideDone, setHideDone] = useState(false);
+  const [projectIds, setProjectIds] = useState<string[]>([]);
+  const [goalIds, setGoalIds] = useState<string[]>([]);
+  const [priorities, setPriorities] = useState<string[]>([]);
+  const [dues, setDues] = useState<string[]>([]);
+  const [panel, setPanel] = useState<"view" | "filter" | null>(null);
   const [month, setMonth] = useState(today.slice(0, 7));
   const [addPreset, setAddPreset] = useState<{ status?: TaskStatus; dueDate?: string } | null>(
     null,
@@ -184,87 +205,122 @@ function TasksBody({ scope }: { scope: TasksScope }) {
     }
     return true;
   });
+  const bucketOf = (task: Task) =>
+    getTaskBucket(task, today, statusOfProject(task.projectId), dueFallback.task(task));
 
-  const lateCount = tasks.filter(
-    (task) =>
-      getTaskLateDays(task, today, statusOfProject(task.projectId), dueFallback.task(task)) != null,
-  ).length;
-  const todayCount = tasks.filter(
-    (task) => task.status !== "DONE" && task.dueDate === today,
-  ).length;
   const visible = tasks
-    .filter((task) => projectFilter === "all" || task.projectId === projectFilter)
-    .filter(
-      (task) =>
-        !lateOnly ||
-        getTaskLateDays(task, today, statusOfProject(task.projectId), dueFallback.task(task)) !=
-          null,
-    )
-    .filter((task) => statuses.length === 0 || statuses.includes(task.status))
-    .filter((task) => priorities.length === 0 || priorities.includes(task.priority));
-  const currentProject = projects.find((project) => project.id === projectFilter);
+    .filter((task) => projectIds.length === 0 || projectIds.includes(String(task.projectId)))
+    .filter((task) => goalIds.length === 0 || goalIds.includes(String(task.goalId ?? "")))
+    .filter((task) => priorities.length === 0 || priorities.includes(task.priority))
+    .filter((task) => dues.length === 0 || dues.includes(bucketOf(task)))
+    .sort(byDue);
   const openTask = allTasks.find((task) => task.id === openTaskId) ?? null;
-  // 필터 = 조건(프로젝트 · 상태 · 우선순위 · 마감 지남만). 막대 아래 칩 줄과 [필터 n]이 같은 목록을 쓴다 (보드 10t2)
-  const applied: AppliedFilter[] = [
-    ...(currentProject
-      ? [
-          {
-            key: "project",
-            label: `프로젝트: ${currentProject.name}`,
-            name: `프로젝트 ${currentProject.name}`,
-            onRemove: () => setProjectFilter("all"),
-          },
-        ]
-      : []),
-    ...statuses.map((status) => ({
-      key: `status-${status}`,
-      label: `상태: ${TASK_STATUS_LABEL[status]}`,
-      name: `상태 ${TASK_STATUS_LABEL[status]}`,
-      onRemove: () => setStatuses(statuses.filter((item) => item !== status)),
-    })),
-    ...priorities.map((priority) => ({
-      key: `priority-${priority}`,
-      label: `우선순위: ${TASK_PRIORITY_LABEL[priority]}`,
-      name: `우선순위 ${TASK_PRIORITY_LABEL[priority]}`,
-      onRemove: () => setPriorities(priorities.filter((item) => item !== priority)),
-    })),
-    ...(lateOnly
-      ? [
-          {
-            key: "late",
-            label: "마감 지남만",
-            name: "마감 지남만",
-            onRemove: () => setLateOnly(false),
-          },
-        ]
-      : []),
+  const resultCount = hideDone
+    ? visible.filter((task) => task.status !== "DONE").length
+    : visible.length;
+
+  // 필터 2단계 분류 (보드 PR-LW-10c · 10d): 프로젝트 · 목표 · 우선순위 · 마감
+  const categories: FilterCategory[] = [
+    {
+      key: "project",
+      label: "프로젝트",
+      icon: <ProjectIcon size={16} aria-hidden />,
+      options: projects.map((project) => ({
+        value: String(project.id),
+        label: project.name,
+        count: tasks.filter((task) => task.projectId === project.id).length,
+        leading: (
+          <span
+            aria-hidden
+            className="size-2 shrink-0 rounded-full"
+            style={{ background: projectColorVar(project.color) }}
+          />
+        ),
+      })),
+      selected: projectIds,
+      onChange: setProjectIds,
+    },
+    {
+      key: "goal",
+      label: "목표",
+      icon: <GoalIcon size={16} aria-hidden />,
+      options: goals.map((goal) => ({
+        value: String(goal.id),
+        label: goal.title,
+        count: tasks.filter((task) => task.goalId === goal.id).length,
+      })),
+      selected: goalIds,
+      onChange: setGoalIds,
+    },
+    {
+      key: "priority",
+      label: "우선순위",
+      icon: <PriorityIcon size={16} aria-hidden />,
+      options: TASK_PRIORITY_ORDER.map((priority) => ({
+        value: priority,
+        label: TASK_PRIORITY_LABEL[priority],
+        count: tasks.filter((task) => task.priority === priority).length,
+      })),
+      selected: priorities,
+      onChange: setPriorities,
+    },
+    {
+      key: "due",
+      label: "마감",
+      icon: <CalendarIcon size={16} aria-hidden />,
+      options: DUE_FILTERS.map((bucket) => ({
+        value: bucket.key,
+        label: bucket.label,
+        count: tasks.filter((task) => bucketOf(task) === bucket.key).length,
+      })),
+      selected: dues,
+      onChange: setDues,
+    },
   ];
+  // 도구 줄 아래 칩 줄 · [필터 n] 배지 · 결과 없음 설명이 같은 목록을 쓴다 (보드 10d · TL-W-J)
+  const applied: AppliedFilter[] = categories.flatMap((category) =>
+    category.selected.map((value) => {
+      const option = category.options.find((item) => item.value === value);
+      return {
+        key: `${category.key}-${value}`,
+        label: `${category.label}: ${option?.label ?? value}`,
+        name: `${category.label} ${option?.label ?? value}`,
+        onRemove: () => category.onChange(category.selected.filter((item) => item !== value)),
+      };
+    }),
+  );
   const isFiltered = applied.length > 0;
   const resetFilters = () => {
-    setProjectFilter("all");
-    setStatuses([]);
+    setProjectIds([]);
+    setGoalIds([]);
     setPriorities([]);
-    setLateOnly(false);
+    setDues([]);
+  };
+  const isViewDefault = view === "list" && groupBy === "due" && !hideDone;
+  const resetView = () => {
+    setView("list");
+    setGroupBy("due");
+    setHideDone(false);
   };
   // 태스크가 0개면 거를 것이 없다: 도구 줄을 못 누르게 하고 조건 · 보기는 기본값으로 (첫 태스크가 가려지지 않게)
   const isEmpty = !isLoading && allTasks.length === 0;
-  if (isEmpty && (isFiltered || view !== "list" || groupBy !== "due" || panel != null)) {
-    setProjectFilter("all");
-    setLateOnly(false);
-    setStatuses([]);
-    setPriorities([]);
-    setView("list");
-    setGroupBy("due");
+  if (isEmpty && (isFiltered || !isViewDefault || panel != null)) {
+    resetFilters();
+    resetView();
     setPanel(null);
   }
   // 프로젝트가 하나도 없으면 태스크를 만들 곳이 없다
   const hasNoProjects =
     !isLoading && !isProjectsLoading && projects.length === 0 && allTasks.length === 0;
   const refresh = () => queryClient.invalidateQueries({ queryKey: projectQueryKeys.all });
+  // 태블릿 · 모바일은 늘 목록 (보드 T · M 10)
+  const shownView: TaskView = isCompact ? "list" : view;
 
-  usePageMeta("태스크", `오늘 할 일 ${todayCount}개`);
+  // 태블릿 · 모바일 헤더도 요약 없이 (F-2 · 보드 PR-LT-10 · PR-LM-10)
+  usePageMeta("태스크");
 
   const handlers: TaskViewHandlers = {
+    selectedTaskId: openTaskId,
     projectStatusOf: (task) => statusOfProject(task.projectId),
     dueFallbackOf: (task) => dueFallback.task(task),
     editLockOf: (task) => {
@@ -299,32 +355,29 @@ function TasksBody({ scope }: { scope: TasksScope }) {
     onAdd: (preset) => setAddPreset(preset),
   };
 
-  // 프로토타입 data-quick: 이름만 받아 할 일 · 마감 오늘로 만든다 (프로젝트는 고른 것, 없으면 없음)
-  const quickAdd = (title: string) => {
+  // 빠른 추가 카드 (CHANGES-1201 L-2): 고른 프로젝트 · 마감일 · 우선순위로 만든다 (안 고르면 프로젝트 없음 · 마감 없음 · 보통)
+  const quickAdd = (input: QuickTaskInput) => {
     const task: Task = {
       id: createTaskId(),
-      projectId: projectFilter === "all" ? 0 : projectFilter,
-      title,
+      projectId: input.projectId ?? 0,
+      title: input.title,
       description: "",
       status: "TODO",
-      priority: "MEDIUM",
-      dueDate: today,
+      priority: input.priority ?? "MEDIUM",
+      dueDate: input.dueDate,
       createdBy: 0,
       order: allTasks.length,
     };
-    void createTaskMutation
-      .mutateAsync(task)
-      .then(() => {
-        void refresh();
-        toast(TOAST_TEXT.saved);
-      })
-      .catch((error: unknown) =>
-        toast(error instanceof Error && error.message ? error.message : TOAST_TEXT.saveFailed),
-      );
+    return (
+      createTaskMutation
+        .mutateAsync(task)
+        // 목록에 바로 보여 토스트는 띄우지 않는다 (Guide ⑤ 토스트 없음 · 실패만 알림)
+        .then(() => void refresh())
+        .catch((error: unknown) =>
+          toast(error instanceof Error && error.message ? error.message : TOAST_TEXT.saveFailed),
+        )
+    );
   };
-
-  const toggle = <T,>(list: T[], value: T) =>
-    list.includes(value) ? list.filter((item) => item !== value) : [...list, value];
 
   return (
     <div className="min-h-full bg-[var(--bg)]">
@@ -336,7 +389,7 @@ function TasksBody({ scope }: { scope: TasksScope }) {
             className="max-lg:hidden"
             onClick={() => setAddPreset({})}
           >
-            <Plus size={16} aria-hidden />
+            <PlusIcon size={16} aria-hidden />
             추가
           </Button>
           <Button
@@ -347,26 +400,12 @@ function TasksBody({ scope }: { scope: TasksScope }) {
             className="lg:hidden"
             onClick={() => setAddPreset({})}
           >
-            <Plus size={18} aria-hidden />
+            <PlusIcon size={18} aria-hidden />
           </Button>
         </HeaderActions>
 
-        <PageTitle
-          className="max-lg:hidden"
-          summary={
-            <>
-              오늘 할 일 {todayCount}개
-              {lateCount > 0 ? (
-                <>
-                  {" · "}
-                  <span className="text-[var(--bad)]">마감 지남 {lateCount}개</span>
-                </>
-              ) : null}
-            </>
-          }
-        >
-          태스크
-        </PageTitle>
+        {/* 제목 아래 숫자 요약 줄은 뺐다 (F-2 · 보드 PR-LW-10) */}
+        <PageTitle className="max-lg:hidden">태스크</PageTitle>
 
         <Tabs
           label="태스크 범위"
@@ -376,50 +415,17 @@ function TasksBody({ scope }: { scope: TasksScope }) {
           className="max-lg:-mx-4 max-lg:px-4"
         />
 
-        {/* 웹 도구 줄 (보드 10). 1024 ~ 1279 목록 보기는 한 줄로, 프로젝트 칸이 줄어든다 (보드 10r) */}
-        <div
-          className={cn(
-            "flex flex-wrap items-center gap-2 max-lg:hidden",
-            view === "list" && "lg:max-xl:flex-nowrap",
-          )}
-        >
-          <Segmented
-            label="보기"
-            value={view}
-            onChange={setView}
-            disabled={isEmpty}
-            items={[
-              {
-                value: "board",
-                label: (
-                  <>
-                    <LayoutGrid size={16} aria-hidden />
-                    보드
-                  </>
-                ),
-              },
-              {
-                value: "list",
-                label: (
-                  <>
-                    <List size={16} aria-hidden />
-                    목록
-                  </>
-                ),
-              },
-              {
-                value: "calendar",
-                label: (
-                  <>
-                    <Calendar size={16} aria-hidden />
-                    캘린더
-                  </>
-                ),
-              },
-            ]}
-          />
-          {view === "calendar" ? (
-            <div className="ml-2 flex items-center gap-2">
+        {/* 빠른 추가 = 펼치는 카드 · 필터 · 보기 줄 위 (CHANGES-1201 L-2). 웹은 목록 보기에서만 */}
+        {hasNoProjects ? null : (
+          <div className={cn(shownView !== "list" && "hidden")}>
+            <TaskQuickAdd projects={projects} onAdd={quickAdd} />
+          </div>
+        )}
+
+        {/* 도구 줄 (CHANGES-1201 M-1): 왼쪽 비움(캘린더는 달 이동) · 오른쪽 [필터](배지) [보기]. 태블릿 · 모바일은 아이콘 36 */}
+        <div className="flex items-center gap-2">
+          {shownView === "calendar" ? (
+            <div className="flex items-center gap-2">
               <strong className="text-base">
                 {Number(month.slice(0, 4))}년 {Number(month.slice(5))}월
               </strong>
@@ -430,7 +436,7 @@ function TasksBody({ scope }: { scope: TasksScope }) {
                 aria-label="이전 달"
                 onClick={() => setMonth(shiftMonth(month, -1))}
               >
-                <ChevronLeft size={16} aria-hidden />
+                <BackIcon size={18} aria-hidden />
               </Button>
               <Button
                 variant="ghost"
@@ -439,7 +445,7 @@ function TasksBody({ scope }: { scope: TasksScope }) {
                 aria-label="다음 달"
                 onClick={() => setMonth(shiftMonth(month, 1))}
               >
-                <ChevronRight size={16} aria-hidden />
+                <ForwardIcon size={18} aria-hidden />
               </Button>
               <Button size="xs" onClick={() => setMonth(today.slice(0, 7))}>
                 오늘
@@ -447,225 +453,124 @@ function TasksBody({ scope }: { scope: TasksScope }) {
             </div>
           ) : null}
           <span className="flex-1" />
-          {/* [필터 n](프로젝트 · 상태 · 우선순위 · 마감 지남만) · [보기](묶기 · 목록 보기만) (보드 10 · 10c · 10e) */}
           <FilterButton
             ref={filterRef}
             count={applied.length}
-            isOpen={panel === "filter" || panel === "project"}
+            isOpen={panel === "filter"}
             disabled={isEmpty}
             onClick={() => setPanel(panel === "filter" ? null : "filter")}
           />
-          {view === "list" ? (
-            <ViewButton
-              ref={groupRef}
-              isOpen={panel === "group"}
-              disabled={isEmpty}
-              onClick={() => setPanel(panel === "group" ? null : "group")}
-            />
-          ) : null}
-        </div>
-        <AppliedFilters items={applied} onReset={resetFilters} className="max-lg:hidden" />
-
-        {/* 빠른 입력: 웹은 목록 보기에서만, 태블릿 · 모바일은 늘 (보드 10 · T · M 10) */}
-        <Card
-          data-tour="quick-add"
-          className={cn(
-            "flex items-center py-2 pr-2 pl-3.5 lg:pl-4",
-            view !== "list" && "lg:hidden",
-          )}
-        >
-          <QuickAddInput
-            variant="row"
-            size="sm"
-            placeholder={QUICK_ADD_PLACEHOLDER.task}
-            ariaLabel="태스크 빠르게 추가"
-            onSubmit={quickAdd}
-            // 프로젝트로 거른 채 빠른 입력하면 그 프로젝트에 넣는다 → 지연 · 보류면 막는다 (CHANGES-1130 B)
-            lockedTip={getProjectAddLockTip(currentProject)}
+          <ViewButton
+            ref={viewRef}
+            isOpen={panel === "view"}
+            disabled={isEmpty}
+            onClick={() => setPanel(panel === "view" ? null : "view")}
           />
-        </Card>
+        </div>
+        <AppliedFilters items={applied} onReset={resetFilters} />
 
         {hasNoProjects ? (
           <EmptyState
-            icon={<ListChecks size={24} />}
+            icon={<TaskIcon size={48} />}
             title="먼저 프로젝트를 추가해 주세요"
-            text="태스크는 프로젝트 안에 만들어요."
             actions={
               <Button href={getNewProjectPath()} variant="primary">
-                <Plus size={16} aria-hidden />
+                <PlusIcon size={16} aria-hidden />
                 프로젝트 추가
               </Button>
             }
           />
+        ) : isEmpty ? (
+          // 태스크 0개: 점선 빈 상태 · 버튼 없음 (빠른 입력 · 헤더 [+ 추가]가 살아 있음 · 보드 PR-L?-100)
+          <EmptyState icon={<TaskIcon size={48} />} title="아직 태스크가 없어요" />
+        ) : shownView === "list" ? (
+          <TaskListView
+            tasks={visible}
+            goals={goals}
+            today={today}
+            projects={projects}
+            showProject
+            groupBy={groupBy}
+            hideDone={hideDone}
+            isFiltered={isFiltered}
+            filterSummary={applied.map((item) => item.name).join(" · ")}
+            onResetFilters={resetFilters}
+            {...handlers}
+          />
+        ) : shownView === "board" ? (
+          <TaskBoardView
+            tasks={hideDone ? visible.filter((task) => task.status !== "DONE") : visible}
+            goals={goals}
+            today={today}
+            {...handlers}
+          />
         ) : (
-          /* 태블릿 · 모바일은 늘 목록 (보드 T · M 10) */
-          <div className={cn(view !== "list" && "lg:hidden")}>
-            <TaskListView
-              tasks={visible}
-              goals={goals}
-              today={today}
-              projects={projects}
-              showProject
-              groupBy={groupBy}
-              isFiltered={isFiltered}
-              {...handlers}
-            />
-          </div>
+          <TaskCalendarView
+            tasks={hideDone ? visible.filter((task) => task.status !== "DONE") : visible}
+            goals={goals}
+            today={today}
+            month={month}
+            {...handlers}
+          />
         )}
-        {hasNoProjects ? null : view === "board" ? (
-          <div className="max-lg:hidden">
-            <TaskBoardView tasks={visible} goals={goals} today={today} {...handlers} />
-          </div>
-        ) : null}
-        {!hasNoProjects && view === "calendar" ? (
-          <div className="max-lg:hidden">
-            <TaskCalendarView
-              tasks={visible}
-              goals={goals}
-              today={today}
-              month={month}
-              {...handlers}
-            />
-          </div>
-        ) : null}
 
-        <Popover
-          isOpen={panel === "project"}
-          onClose={() => setPanel(null)}
-          anchorRef={filterRef}
-          title="프로젝트"
-          width={300}
-          align="end"
-          role="listbox"
-        >
-          <div className="p-1">
-            <SearchField
-              value={projectQuery}
-              onChange={setProjectQuery}
-              placeholder="프로젝트 검색"
-              ariaLabel="프로젝트 검색"
-            />
-          </div>
-          <div className="flex max-h-80 flex-col overflow-y-auto [&>*]:shrink-0">
-            <PickRow
-              selected={projectFilter === "all"}
-              onSelect={() => {
-                setProjectFilter("all");
-                setPanel("filter");
-              }}
-            >
-              전체
-            </PickRow>
-            {projects
-              .filter((project) => project.name.includes(projectQuery.trim()))
-              .map((project) => (
-                <PickRow
-                  key={project.id}
-                  selected={projectFilter === project.id}
-                  onSelect={() => {
-                    setProjectFilter(project.id);
-                    setPanel("filter");
-                  }}
-                  leading={
-                    <span
-                      aria-hidden
-                      className="size-2.5 rounded-full"
-                      style={{ background: projectColorVar(project.color) }}
-                    />
-                  }
-                >
-                  {project.name}
-                </PickRow>
-              ))}
-          </div>
-        </Popover>
-
-        <Popover
-          isOpen={panel === "group"}
-          onClose={() => setPanel(null)}
-          anchorRef={groupRef}
-          title="보기"
-          width={200}
-          align="end"
-          role="listbox"
-        >
-          <MenuHeader>묶기</MenuHeader>
-          {(["due", "project"] as TaskGroupBy[]).map((key) => (
-            <PickRow
-              key={key}
-              selected={groupBy === key}
-              onSelect={() => {
-                setGroupBy(key);
-                setPanel(null);
-              }}
-            >
-              {GROUP_LABEL[key]}
-            </PickRow>
-          ))}
-        </Popover>
-
-        <Popover
+        <ToolLayer
           isOpen={panel === "filter"}
           onClose={() => setPanel(null)}
           anchorRef={filterRef}
           title="필터"
           width={280}
-          align="end"
+          resultCount={resultCount}
+          onReset={resetFilters}
+          isResetDisabled={!isFiltered}
         >
-          <MenuHeader>프로젝트</MenuHeader>
-          {/* 누르면 프로젝트 고르기(300 · 검색)로, 고르면 이 팝오버로 돌아온다 (보드 10c → 10d) */}
-          <button
-            type="button"
-            onClick={() => setPanel("project")}
-            className="kit-focus flex min-h-10 w-full cursor-pointer items-center gap-2 rounded-[var(--radius-sm)] px-2 text-left text-sm transition-colors duration-120 hover:bg-[var(--s3)] max-md:min-h-13"
-          >
-            <span className="min-w-0 flex-1 truncate">
-              {currentProject?.name ?? "전체 프로젝트"}
-            </span>
-            <ChevronRight size={16} aria-hidden className="shrink-0 text-[var(--t3)]" />
-          </button>
-          <MenuSeparator />
-          <MenuHeader>상태</MenuHeader>
-          {TASK_STATUS_ORDER.map((status) => (
-            <FilterRow
-              key={status}
-              label={TASK_STATUS_LABEL[status]}
-              count={tasks.filter((task) => task.status === status).length}
-              checked={statuses.includes(status)}
-              onToggle={() => setStatuses(toggle(statuses, status))}
-            />
-          ))}
-          <MenuSeparator />
-          <MenuHeader>우선순위</MenuHeader>
-          {TASK_PRIORITY_ORDER.map((priority) => (
-            <FilterRow
-              key={priority}
-              label={TASK_PRIORITY_LABEL[priority]}
-              count={tasks.filter((task) => task.priority === priority).length}
-              checked={priorities.includes(priority)}
-              onToggle={() => setPriorities(toggle(priorities, priority))}
-            />
-          ))}
-          <MenuSeparator />
-          <FilterSwitchRow
-            label="마감 지남만"
-            count={
-              tasks.filter(
-                (task) =>
-                  getTaskLateDays(
-                    task,
-                    today,
-                    statusOfProject(task.projectId),
-                    dueFallback.task(task),
-                  ) != null,
-              ).length
-            }
-            checked={lateOnly}
-            onChange={setLateOnly}
-          />
-          <MenuSeparator />
-          <FilterFooter resultCount={visible.length} onReset={resetFilters} />
-        </Popover>
+          <FilterPanel categories={categories} />
+        </ToolLayer>
+        <ToolLayer
+          isOpen={panel === "view"}
+          onClose={() => setPanel(null)}
+          anchorRef={viewRef}
+          title="보기"
+          width={300}
+          resultCount={resultCount}
+          onReset={resetView}
+          isResetDisabled={isViewDefault}
+        >
+          <ViewPanel onReset={resetView} isDefault={isViewDefault}>
+            <ViewRow label="보기 방식">
+              <Select
+                size="sm"
+                label="보기 방식"
+                value={shownView}
+                onChange={setView}
+                // 태블릿 · 모바일은 늘 목록
+                options={isCompact ? VIEW_OPTIONS.slice(0, 1) : VIEW_OPTIONS}
+              />
+            </ViewRow>
+            {/* 묶기는 목록일 때만 (M-2) */}
+            {shownView === "list" ? (
+              <ViewRow label="묶기">
+                <Select
+                  size="sm"
+                  label="묶기"
+                  value={groupBy}
+                  onChange={setGroupBy}
+                  options={GROUP_OPTIONS}
+                />
+              </ViewRow>
+            ) : null}
+            <ViewRow label="정렬">
+              <Select
+                size="sm"
+                label="정렬"
+                value="due"
+                onChange={() => undefined}
+                options={SORT_OPTIONS}
+              />
+            </ViewRow>
+            <ViewSwitchRow label="완료 항목 숨기기" checked={hideDone} onChange={setHideDone} />
+          </ViewPanel>
+        </ToolLayer>
 
         <TaskAddDrawer
           projectId={null}
@@ -687,30 +592,9 @@ function TasksBody({ scope }: { scope: TasksScope }) {
             setOpenTaskId(null);
             clearQuery();
           }}
-          onToggleDone={handlers.onToggleDone}
           onDelete={handlers.onDelete}
         />
       </div>
     </div>
-  );
-}
-
-function FilterRow({
-  label,
-  count,
-  checked,
-  onToggle,
-}: {
-  label: string;
-  count: number;
-  checked: boolean;
-  onToggle: () => void;
-}) {
-  return (
-    <label className="flex min-h-10 cursor-pointer items-center gap-2.5 rounded-[var(--radius-sm)] px-2 text-sm transition-colors duration-120 hover:bg-[var(--s3)] max-md:min-h-13">
-      <Checkbox checked={checked} onChange={onToggle} label={label} />
-      <span className="flex-1">{label}</span>
-      <span className="text-xs text-[var(--t3)] tabular-nums">{count}</span>
-    </label>
   );
 }

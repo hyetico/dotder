@@ -2,15 +2,21 @@
 
 import { useState, type CSSProperties, type ReactNode } from "react";
 
-import Badge, { badgeDotClassName } from "@/components/ui/Badge";
+import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
-import { ChevronDown, ChevronRight, Flag } from "@/components/ui/icon";
+import Checkbox from "@/components/ui/Checkbox";
+import GoalMosaic from "@/components/ui/GoalMosaic";
+import { ChevronDownIcon, DeadlineChangedIcon, ForwardIcon } from "@/components/ui/icon";
 import Segmented from "@/components/ui/Segmented";
 
 import GoalDetailDrawer from "@/features/goals/drawers/GoalDetailDrawer";
-import { getGoalStats } from "@/features/goals/list/goalListModel";
 import {
-  GOAL_STATUS_BADGE,
+  GOAL_MOSAIC_TONE,
+  getGoalStats,
+  goalMosaicCounts,
+} from "@/features/goals/list/goalListModel";
+import {
+  canShowDueMark,
   formatMonthDot,
   getTaskLateDays,
   makeDueFallbackLookup,
@@ -94,6 +100,9 @@ function ticksOf(view: View, range: Range) {
   return ticks;
 }
 
+// 일정 줄 태스크 상태 상자 14 (CHANGES-1201 M-21): 할 일 빈 상자 · 진행 중 왼쪽 반
+const TASK_BOX = { TODO: "todo", IN_PROGRESS: "doing", DONE: "done" } as const;
+
 const STATUS_FILL = {
   NOT_STARTED: "bg-[var(--badge-n-dot)]",
   IN_PROGRESS: "bg-[var(--badge-info-dot)]",
@@ -107,6 +116,8 @@ type ScheduleProps = {
   deadlineChanges: ProjectDeadlineChange[];
   /** 프로젝트 지연 일수. 지연이 아니면 null */
   lateDays: number | null;
+  /** 계획 · 보류 프로젝트가 마감을 넘긴 일수 (회색 「N일 지남」 · 마감 줄 회색 · M-23). 아니면 null */
+  pastDueDays?: number | null;
   today: string;
   /** 「마감 변경 N」 → 기록 탭 (태블릿 · 모바일) */
   historyHref: string;
@@ -126,6 +137,7 @@ export default function ProjectScheduleCard({
   tasks,
   deadlineChanges,
   lateDays,
+  pastDueDays = null,
   today,
   historyHref,
 }: ScheduleProps) {
@@ -149,6 +161,8 @@ export default function ProjectScheduleCard({
     .filter((goal) => goal.status !== "COMPLETED")
     .sort((a, b) => order(a) - order(b) || (a.endDate || "9").localeCompare(b.endDate || "9"));
   const doneGoals = goals.filter((goal) => goal.status === "COMPLETED");
+  // 완료 묶음 머리: 완료 목표 모자이크 S 18 (4칸 채움 · CHANGES-1201 M-22)
+  const doneMosaic = <GoalMosaic size="sm" counts={{ done: 4, doing: 0, todo: 0 }} tone="done" />;
   // 오늘 보기에서만: 지났거나 오늘 범위 안에 마감이 있는 미완료 태스크 · 지난 것 먼저
   const tasksOf = (goal: Goal) =>
     view === "today"
@@ -157,8 +171,11 @@ export default function ProjectScheduleCard({
           .filter((task) => task.dueDate <= range.to)
           .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
       : [];
+  // 완료 프로젝트는 「N일 남음」도 없다 (보드 03 완료 · M-23)
   const remainDays =
-    project.endDate && project.endDate >= today ? getDayDelta(today, project.endDate) : null;
+    project.status !== "DONE" && project.endDate && project.endDate >= today
+      ? getDayDelta(today, project.endDate)
+      : null;
 
   const bar = ({
     start,
@@ -167,6 +184,7 @@ export default function ProjectScheduleCard({
     fillClassName,
     fillStyle,
     late,
+    isLateMuted = false,
     tall,
   }: {
     start: string;
@@ -175,6 +193,8 @@ export default function ProjectScheduleCard({
     fillClassName?: string;
     fillStyle?: CSSProperties;
     late: boolean;
+    /** 마감 줄을 회색으로 (보류 · M-23) */
+    isLateMuted?: boolean;
     tall: boolean;
   }) => {
     const parts: ReactNode[] = [];
@@ -212,7 +232,11 @@ export default function ProjectScheduleCard({
       parts.push(
         <span
           key="late"
-          className={cn("absolute h-0.5 bg-[var(--late-line)]", tall ? "top-5.25" : "top-4.25")}
+          className={cn(
+            "absolute h-0.5",
+            isLateMuted ? "bg-[var(--t4)]" : "bg-[var(--late-line)]",
+            tall ? "top-5.25" : "top-4.25",
+          )}
           style={{ left: `${from}%`, width: `${Math.max(to - from, 0)}%` }}
         />,
       );
@@ -277,8 +301,6 @@ export default function ProjectScheduleCard({
   const gridLines = ticks.filter(
     (tick) => view !== "today" || parseDateKey(tick.key)?.getDay() === 1,
   );
-  const taskDot = (task: Task) =>
-    task.status === "IN_PROGRESS" ? "bg-[var(--badge-info-dot)]" : "bg-[var(--badge-n-dot)]";
 
   return (
     <section
@@ -304,13 +326,16 @@ export default function ProjectScheduleCard({
             <i className="size-2 rounded-full border-2 border-[var(--badge-info-dot)]" />
             태스크 마감
           </span>
+          {/* 계획 · 보류 · 완료 프로젝트는 빨간 지난 줄이 없어 범례도 뺀다 (CHANGES-1201 M-26) */}
+          {canShowDueMark(project.status) ? (
+            <span className="inline-flex items-center gap-1.5">
+              <i className="h-0.5 w-4.5 bg-[var(--late-line)]" />
+              마감 지나서 오늘까지
+            </span>
+          ) : null}
           <span className="inline-flex items-center gap-1.5">
-            <i className="h-0.5 w-4.5 bg-[var(--late-line)]" />
-            마감 지나서 오늘까지
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <i className="inline-flex size-3.5 items-center justify-center rounded-full bg-[var(--text)] text-[var(--surface)]">
-              <Flag size={8} aria-hidden />
+            <i className="inline-flex text-[var(--text)]">
+              <DeadlineChangedIcon size={12} aria-hidden />
             </i>
             마감 변경 (눌러서 보기)
           </span>
@@ -378,7 +403,8 @@ export default function ProjectScheduleCard({
                     end: project.endDate,
                     progress: project.progress,
                     fillStyle: { background: projectColorVar(project.color) },
-                    late: lateDays != null,
+                    late: lateDays != null || pastDueDays != null,
+                    isLateMuted: pastDueDays != null,
                     tall: true,
                   })}
                   {deadlineChanges
@@ -399,6 +425,10 @@ export default function ProjectScheduleCard({
                     <Badge tone="bad" small>
                       {lateDays}일 지연
                     </Badge>
+                  ) : pastDueDays != null ? (
+                    <span className="text-xs font-semibold text-[var(--t3)]">
+                      {pastDueDays}일 지남
+                    </span>
                   ) : remainDays != null ? (
                     <Badge small>{remainDays}일 남음</Badge>
                   ) : null}
@@ -408,7 +438,6 @@ export default function ProjectScheduleCard({
             <div className="mt-0.5 mb-1 h-px bg-[var(--divider)]" />
             {openGoals.map((goal) => {
               const stats = statsOf(goal);
-              const status = GOAL_STATUS_BADGE[goal.status];
               const children = tasksOf(goal);
               const isFolded = folded[`g${goal.id}`];
               return (
@@ -428,20 +457,18 @@ export default function ProjectScheduleCard({
                             className="kit-focus relative z-10 inline-flex size-3.5 shrink-0 cursor-pointer items-center justify-center text-[var(--t3)]"
                           >
                             {isFolded ? (
-                              <ChevronRight size={14} aria-hidden />
+                              <ForwardIcon size={14} aria-hidden />
                             ) : (
-                              <ChevronDown size={14} aria-hidden />
+                              <ChevronDownIcon size={14} aria-hidden />
                             )}
                           </button>
                         ) : (
                           <span className="w-3.5 shrink-0" />
                         )}
-                        <i
-                          aria-hidden
-                          className={cn(
-                            "size-2 shrink-0 rounded-full",
-                            badgeDotClassName[status.tone],
-                          )}
+                        <GoalMosaic
+                          size="sm"
+                          counts={goalMosaicCounts(stats)}
+                          tone={GOAL_MOSAIC_TONE[goal.status]}
                         />
                         <span className="truncate text-sm">{goal.title}</span>
                       </>
@@ -482,9 +509,12 @@ export default function ProjectScheduleCard({
                           label: (
                             <>
                               <span className="w-9 shrink-0" />
-                              <i
-                                aria-hidden
-                                className={cn("size-1.5 shrink-0 rounded-full", taskDot(task))}
+                              <Checkbox
+                                state={TASK_BOX[task.status]}
+                                size="sm"
+                                readOnly
+                                checked={task.status === "DONE"}
+                                onChange={() => undefined}
                               />
                               <span className="truncate text-sm text-[var(--t2)]">
                                 {task.title}
@@ -524,11 +554,11 @@ export default function ProjectScheduleCard({
                   className="kit-focus mt-2 flex h-9 w-full cursor-pointer items-center gap-2 border-t border-[var(--divider)] text-sm"
                 >
                   {folded.done ? (
-                    <ChevronRight size={14} aria-hidden />
+                    <ForwardIcon size={14} aria-hidden />
                   ) : (
-                    <ChevronDown size={14} aria-hidden />
+                    <ChevronDownIcon size={14} aria-hidden />
                   )}
-                  <i aria-hidden className="size-2 rounded-full bg-[var(--badge-ok-dot)]" />
+                  {doneMosaic}
                   완료 <span className="text-[var(--t3)]">{doneGoals.length}</span>
                 </button>
                 {folded.done
@@ -540,7 +570,7 @@ export default function ProjectScheduleCard({
                         onOpen: () => setOpenGoalId(goal.id),
                         label: (
                           <>
-                            <span className="w-7.5 shrink-0" />
+                            <span className="w-10 shrink-0" />
                             <span className="truncate text-sm text-[var(--t3)]">{goal.title}</span>
                           </>
                         ),
@@ -581,13 +611,15 @@ export default function ProjectScheduleCard({
               {formatMonthDot(project.startDate)} ~ {formatMonthDot(project.endDate)}
               {lateDays != null ? (
                 <b className="font-semibold text-[var(--late)]"> · {lateDays}일 지연</b>
+              ) : pastDueDays != null ? (
+                <b className="font-semibold text-[var(--t3)]"> · {pastDueDays}일 지남</b>
               ) : null}
             </>
           }
           aside={
             deadlineChanges.length ? (
               <Button variant="ghost" size="xs" href={historyHref}>
-                <Flag size={12} aria-hidden />
+                <DeadlineChangedIcon size={12} aria-hidden />
                 마감 변경 {deadlineChanges.length}
               </Button>
             ) : null
@@ -595,7 +627,6 @@ export default function ProjectScheduleCard({
         />
         {openGoals.map((goal) => {
           const stats = statsOf(goal);
-          const status = GOAL_STATUS_BADGE[goal.status];
           return (
             <div
               key={goal.id}
@@ -605,9 +636,10 @@ export default function ProjectScheduleCard({
                 onOpen={() => setOpenGoalId(goal.id)}
                 title={
                   <span className="flex min-w-0 items-center gap-2 text-sm">
-                    <i
-                      aria-hidden
-                      className={cn("size-2 shrink-0 rounded-full", badgeDotClassName[status.tone])}
+                    <GoalMosaic
+                      size="sm"
+                      counts={goalMosaicCounts(stats)}
+                      tone={GOAL_MOSAIC_TONE[goal.status]}
                     />
                     <span className="truncate">{goal.title}</span>
                   </span>
@@ -642,9 +674,12 @@ export default function ProjectScheduleCard({
                     onClick={() => setOpenTaskId(task.id)}
                     className="kit-focus flex h-7 cursor-pointer items-center gap-2 pl-4 text-left text-sm"
                   >
-                    <i
-                      aria-hidden
-                      className={cn("size-1.5 shrink-0 rounded-full", taskDot(task))}
+                    <Checkbox
+                      state={TASK_BOX[task.status]}
+                      size="sm"
+                      readOnly
+                      checked={task.status === "DONE"}
+                      onChange={() => undefined}
                     />
                     <span className="min-w-0 flex-1 truncate">{task.title}</span>
                     {late != null ? (
@@ -659,7 +694,7 @@ export default function ProjectScheduleCard({
         {doneGoals.length ? (
           <div className="flex flex-col gap-1 border-t border-[var(--divider)] pt-3">
             <span className="flex items-center gap-2 text-sm">
-              <i aria-hidden className="size-2 rounded-full bg-[var(--badge-ok-dot)]" />
+              {doneMosaic}
               완료 <span className="text-[var(--t3)]">{doneGoals.length}</span>
             </span>
             {doneGoals.map((goal) => (
@@ -667,7 +702,7 @@ export default function ProjectScheduleCard({
                 key={goal.id}
                 type="button"
                 onClick={() => setOpenGoalId(goal.id)}
-                className="kit-focus flex h-8 cursor-pointer items-center pl-4 text-left text-sm text-[var(--t3)]"
+                className="kit-focus flex h-8 cursor-pointer items-center pl-6.5 text-left text-sm text-[var(--t3)]"
               >
                 <span className="min-w-0 flex-1 truncate">{goal.title}</span>
                 {goal.endDate ? (
@@ -689,28 +724,30 @@ export default function ProjectScheduleCard({
         projectName={project.name}
         goals={goals}
         onClose={() => setOpenTaskId(null)}
-        onToggleDone={() => setOpenTaskId(null)}
         onDelete={() => setOpenTaskId(null)}
       />
     </section>
   );
 }
 
-/** 마감 변경 깃발 (DOC2 06): 막대보다 6 큰 원 · 올리거나 초점 · 누르면 아래 툴팁 */
+/**
+ * 마감 변경 깃발 (CMP-ScheduleCard · CMP-Icon): 원 없이 12 · 깃대(아이콘 x 5.5/24)를 바뀐 날짜에 맞추고
+ * 깃대 끝을 막대 윗선(top 18) 2 위에 둔다. 누르는 자리 24 × 24 · 올리거나 초점 · 누르면 아래 툴팁.
+ */
 function DeadlineFlag({ change, left }: { change: ProjectDeadlineChange; left: number }) {
   const [isOpen, setIsOpen] = useState(false);
   const days = getDayDelta(change.previousEndDate, change.nextEndDate);
   return (
-    <span className="group absolute top-3.5 z-20 -translate-x-1/2" style={{ left: `${left}%` }}>
+    <span className="group absolute -top-0.25 z-20 -ml-2.25" style={{ left: `${left}%` }}>
       <button
         type="button"
         aria-label={`마감 변경 ${formatMonthDot(change.changedAt.slice(0, 10))}`}
         aria-expanded={isOpen}
         onClick={() => setIsOpen((open) => !open)}
         onBlur={() => setIsOpen(false)}
-        className="kit-focus inline-flex size-3.5 cursor-pointer items-center justify-center rounded-full bg-[var(--text)] text-[var(--surface)]"
+        className="kit-focus inline-flex size-6 cursor-pointer items-center justify-center rounded-[var(--radius-xs)] text-[var(--text)]"
       >
-        <Flag size={8} aria-hidden />
+        <DeadlineChangedIcon size={12} aria-hidden />
       </button>
       <span
         role="tooltip"
@@ -753,7 +790,7 @@ function CompactItem({
       <span className="flex items-center gap-2">
         <span className="min-w-0 flex-1">{title}</span>
         <b className="text-sm">{percent}%</b>
-        {onOpen ? <ChevronRight size={14} aria-hidden className="text-[var(--t3)]" /> : null}
+        {onOpen ? <ForwardIcon size={14} aria-hidden className="text-[var(--t3)]" /> : null}
       </span>
       <span className="block h-2 overflow-hidden rounded-full bg-[var(--track)]">
         <i

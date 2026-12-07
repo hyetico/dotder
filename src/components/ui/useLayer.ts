@@ -33,6 +33,19 @@ export function useIsMobile() {
   );
 }
 
+/** 태블릿 · 모바일(1023 이하)인지. 좁은 화면 배치(목록만 · 아이콘 버튼 툴팁)를 고를 때 쓴다 */
+export function useIsCompact() {
+  return useSyncExternalStore(
+    (onChange) => {
+      const query = window.matchMedia("(max-width: 1023px)");
+      query.addEventListener("change", onChange);
+      return () => query.removeEventListener("change", onChange);
+    },
+    () => window.matchMedia("(max-width: 1023px)").matches,
+    () => false,
+  );
+}
+
 /**
  * 열고 닫을 때 움직임이 끝날 때까지 화면에 남겨 둔다.
  *

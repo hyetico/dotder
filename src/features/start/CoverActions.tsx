@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 import Button from "@/components/ui/Button";
-import { ChevronRight } from "@/components/ui/icon";
+import { ForwardIcon } from "@/components/ui/icon";
 
 import { cn } from "@/lib/cn";
 import { hasSavedData } from "@/lib/storage/dotderData";
@@ -63,7 +63,7 @@ export default function CoverActions({ layout }: CoverActionsProps) {
         className={cn(isMobile && "h-13", hasSaved == null && "invisible")}
       >
         {label}
-        {isMobile ? null : <ChevronRight size={18} aria-hidden />}
+        {isMobile ? null : <ForwardIcon size={18} aria-hidden />}
       </Button>
       <Button size="lg" href="/projects?demo=1" className={isMobile ? "h-13" : undefined}>
         예시로 둘러보기

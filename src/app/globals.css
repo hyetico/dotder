@@ -4,6 +4,12 @@
 @source not "../../docs";
 
 /*
+ * 화면 높이 680 이하(낮은 노트북) — 사이드바 메인 카드를 한 줄 44로 (CMP-MainCard 「한 줄 44」 · Layout ① 「메인 프로젝트」).
+ * 폭 기준점이 아니라 높이 조건이라 Tailwind 기본 이름이 없어 하나만 둔다.
+ */
+@custom-variant short (@media (max-height: 680px));
+
+/*
  * 반응형 기준점. 2xl만 Tailwind 기본(96rem = 1536px) 대신 1440px로 둔다.
  * layout-guide 2장: 1440 이상에서 본문을 가운데에 멈춘다.
  */
@@ -25,6 +31,16 @@
   --bad: #dc2626;
   --bad-bg: #fef2f2;
   --bg: #fff;
+  /* 떠 있는 패널 (웹 ≥1024 · CHANGES-2026-12-06-panel · Components ① 색): 바깥 바탕 · 본문 패널 · 다크 패널 선 · 사이드바 전용 호버 */
+  --canvas: #f7f7f5;
+  --panel: #fff;
+  /* 라이트는 그림자(--sh-panel) + 1px 선 (MSG-1207k A안 · 패널이 바깥과 섞여 보이지 않게) */
+  --panel-line: #e2e5e7;
+  --nav-hover: #e8e8e5;
+  /* 사이드바 · ☰ 드로어 메뉴 아이콘(선택 안 됨). 글자용 --t3와 따로 (MSG-1207c · Components ① 색) */
+  --nav-icon: #5e6670;
+  /* 패널 그림자 (사이드바 메인 카드도 같음 · Components ①-2) */
+  --sh-panel: 0 1px 2px rgb(0 0 0 / 0.06), 0 2px 8px rgb(0 0 0 / 0.04);
   --c-goal: var(--t2);
   --c-memo: var(--t2);
   --c-project: var(--t2);
@@ -163,7 +179,7 @@
   /* 설정 테마 미리보기 (보드 12): 지금 테마와 관계없이 늘 같은 색 */
   /* 예시로 둘러보기 (보드 E01): 위 띠 · 코치마크 */
   --tour-bar-h: 0px;
-  --tour-ring: #a78bfa;
+  --tour-ring: #8b55b2;
   --tip-muted: #a8b0b8;
   --tip-body: #d1d5db;
   /* 디테일 일정 v5 (보드 03 · DOC2 06) */
@@ -181,15 +197,45 @@
   /* 커버 · 404 (보드 00 · 13) */
   --cover-bg: #fbfaf8;
   --cover-line: #ece9e4;
-  --tile-muted: #e7ddd0;
-  --tile-ink: #2a2430;
   --tile-empty-line: #c8ccd0;
+  /* 메모 「추가한 것」 라벨 · 테두리 없는 카드 그림자 (CHANGES-1201 B) */
+  --label-task-bg: #e6efff;
+  --label-task-fg: #2f5fd0;
+  --label-goal-bg: #e3f5e8;
+  --label-goal-fg: #2f8a4c;
+  --shadow-soft: 0 1px 2px rgb(0 0 0 / 6%), 0 6px 16px rgb(0 0 0 / 6%);
+  /* 태스크 보드 열 그림자 — 종이 한 장 느낌 (CHANGES-1201 H-4) */
+  --shadow-col: 0 1px 2px rgb(0 0 0 / 5%), 0 8px 20px rgb(0 0 0 / 6%);
+  /* 태스크 보드 열 아래 「태스크 추가」 점선 (CHANGES-1201 C) */
+  --line-dashed-add: #d4d7db;
+  /* 상태 색 — 진한 색 · 파스텔 바탕 (목표 모자이크 · 태스크 보드 열 · CHANGES-1201 H). todo = 할 일 · 목표 계획 */
+  --state-todo: #6b7280;
+  --state-doing: #2f6fe4;
+  --state-done: #1f9d55;
+  --state-todo-bg: #e9eaee;
+  --state-doing-bg: #dde6f8;
+  --state-done-bg: #dcefe2;
+  /* 태스크 보드 열 머리 글자색 */
+  --state-todo-fg: #4b5563;
+  --state-doing-fg: #2552b8;
+  --state-done-fg: #1d6b3d;
+  /* 태스크 목록 묶음 「판」 바탕 (CHANGES-1201 L-1) · 2026-12-07 새 --panel(떠 있는 패널)과 이름이 겹쳐 이름만 바꿈 */
+  --task-panel: #eef0f3;
+  /* 메모지 바탕 (CHANGES-1201 K-8 이름 · L-3 값) */
+  --memo-bg: #f7f6f2;
 }
 
 :root[data-theme="dark"] {
   --bad: #ff8a8a;
   --bad-bg: #3d1c1e;
   --bg: #16181c;
+  --canvas: #111316;
+  --panel: #16181c;
+  --panel-line: #262a30;
+  --nav-hover: #1f2227;
+  --nav-icon: #9aa2ab;
+  /* 다크는 그림자가 안 보여서 가는 선으로 경계 */
+  --sh-panel: 0 0 0 1px var(--panel-line);
   --border: #30353b;
   --border-2: #3a4047;
   --divider: #2a2e34;
@@ -272,7 +318,7 @@
   --marker: #e7e9ec;
   --on-marker: #16181c;
   --on-marker-muted: #50555b;
-  --tour-ring: #a78bfa;
+  --tour-ring: #ae88c9;
   --tip-muted: #a8b0b8;
   --tip-body: #d1d5db;
   --tl-grid: #2a2e35;
@@ -281,9 +327,26 @@
   --late-chip-bg: #3d1c1e;
   --cover-bg: #16181c;
   --cover-line: #2a2e34;
-  --tile-muted: #585756;
-  --tile-ink: #515059;
   --tile-empty-line: #9aa2ab;
+  --label-task-bg: #1e2b45;
+  --label-task-fg: #8fb2ff;
+  --label-goal-bg: #1c3326;
+  --label-goal-fg: #6fd394;
+  /* 다크는 그림자 대신 1px 테두리 그림자 */
+  --shadow-soft: 0 0 0 1px #30353b;
+  --shadow-col: 0 1px 2px rgb(0 0 0 / 30%);
+  --line-dashed-add: #3a3f46;
+  --state-todo: #8b949e;
+  --state-doing: #5b8ff7;
+  --state-done: #34c76a;
+  --state-todo-bg: #2a2e35;
+  --state-doing-bg: #1e2a42;
+  --state-done-bg: #1b3326;
+  --state-todo-fg: #c3c8cf;
+  --state-doing-fg: #a9c1ff;
+  --state-done-fg: #9fe0b6;
+  --task-panel: #22262b;
+  --memo-bg: #262a30;
 }
 
 /*
@@ -1099,4 +1162,16 @@ textarea:-webkit-autofill:focus {
   .cover-float {
     animation: none;
   }
+}
+
+/*
+ * 사이드바 메인 프로젝트 카드 호버 (CMP-MainCard 「카드 호버」): 라이트는 카드 호버 그림자 한 단계,
+ * 다크는 가는 선 --panel-line → --border-2 (누를 수 있는 카드 호버와 같은 방식)
+ */
+.main-card:hover {
+  box-shadow: var(--shadow-card-hover);
+}
+
+:root[data-theme="dark"] .main-card:hover {
+  box-shadow: 0 0 0 1px var(--border-2);
 }

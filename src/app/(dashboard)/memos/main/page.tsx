@@ -1,5 +1,6 @@
-import MemosScreen from "@/features/memos/list/MemosScreen";
+import { redirect } from "next/navigation";
 
-export default function MainMemosPage() {
-  return <MemosScreen scope="main" />;
+// 메모 페이지 탭(메인 프로젝트 · 즐겨찾기)을 없앴다 — 옛 주소는 메모 페이지로 (CHANGES-1201 B)
+export default function MemosScopePage() {
+  redirect("/memos");
 }

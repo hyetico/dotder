@@ -1,122 +1,57 @@
-export {
-  // 동작
-  Check,
-  Equal,
-  GripVertical,
-  Info,
-  Menu,
-  SlidersHorizontal,
-  ArchiveRestore,
-  Archive,
-  Copy,
-  PanelLeft,
-  Minus,
-  MoreHorizontal,
-  MoreVertical,
-  Pencil,
-  Plus,
-  RefreshCw,
-  RotateCcw,
-  Search,
-  Settings,
-  Trash2,
-  X,
+import { createIcon } from "@/components/ui/icon/AppIcon";
 
-  // 방향
-  ArrowLeft,
-  ArrowRight,
-  ArrowRightLeft,
-  ChevronsUpDown,
-  ArrowUpRight,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  ChevronsDown,
-  ChevronsLeft,
-  ChevronsRight,
-  ChevronsUp,
-  Maximize2,
-  Minimize2,
-  PanelLeftClose,
-  PanelLeftOpen,
+/* 닷더 아이콘 53개 (CMP-Icon). 이름은 json `name` + Icon */
+export const BackIcon = createIcon("back");
+export const ForwardIcon = createIcon("forward");
+export const ChevronDownIcon = createIcon("chevronDown");
+export const ChevronUpIcon = createIcon("chevronUp");
+export const ChevronsUpDownIcon = createIcon("chevronsUpDown");
+export const ExternalIcon = createIcon("external");
+export const MenuIcon = createIcon("menu");
+export const SearchIcon = createIcon("search");
+export const PlusIcon = createIcon("plus");
+export const CloseIcon = createIcon("close");
+export const SidebarIcon = createIcon("sidebar");
+export const ExpandIcon = createIcon("expand");
+export const SettingsIcon = createIcon("settings");
+export const HomeIcon = createIcon("home");
+export const MoreHorizontalIcon = createIcon("moreHorizontal");
+export const MoreVerticalIcon = createIcon("moreVertical");
+export const GripIcon = createIcon("grip");
+export const FilterIcon = createIcon("filter");
+export const ViewIcon = createIcon("view");
+export const ViewChangedIcon = createIcon("viewChanged");
+export const OverviewIcon = createIcon("overview");
+export const ProjectIcon = createIcon("project");
+export const GoalIcon = createIcon("goal");
+export const TaskIcon = createIcon("task");
+export const MemoIcon = createIcon("memo");
+export const HistoryIcon = createIcon("history");
+export const StarIcon = createIcon("star");
+export const StarFilledIcon = createIcon("starFilled");
+export const CrownIcon = createIcon("crown");
+export const CrownFilledIcon = createIcon("crownFilled");
+export const CalendarIcon = createIcon("calendar");
+export const ColorIcon = createIcon("color");
+export const PriorityIcon = createIcon("priority");
+export const PriorityHighIcon = createIcon("priorityHigh");
+export const PriorityMediumIcon = createIcon("priorityMedium");
+export const PriorityLowIcon = createIcon("priorityLow");
+export const DeadlineChangedIcon = createIcon("deadlineChanged");
+export const CheckIcon = createIcon("check");
+export const DoneIcon = createIcon("done");
+export const WarningIcon = createIcon("warning");
+export const InfoIcon = createIcon("info");
+export const MinusIcon = createIcon("minus");
+export const EditIcon = createIcon("edit");
+export const DuplicateIcon = createIcon("duplicate");
+export const ArchiveIcon = createIcon("archive");
+export const TrashIcon = createIcon("trash");
 
-  // 상태
-  Ban,
-  CheckCircle2,
-  Circle,
-  CircleAlert,
-  CirclePause,
-  CircleCheck,
-  Flag,
-  Hourglass,
-  LoaderCircle,
-  Lock,
-  CirclePlay,
-  PauseCircle,
-  Play,
-  SquareCheck,
-  TriangleAlert,
-
-  // 일정
-  Calendar,
-  CalendarDays,
-  CalendarRange,
-  CalendarSync,
-  Clock,
-  Clock3,
-  History,
-  House as Home,
-
-  // 프로젝트
-  ClipboardList,
-  Inbox,
-  Folder,
-  FolderOpen,
-  Layers,
-  LayoutDashboard,
-  LayoutGrid,
-  Funnel,
-  List,
-  ListChecks,
-  ListFilter,
-  ListTodo,
-  Target,
-
-  // 사람
-  Crown,
-  Shield,
-  Star,
-  User,
-  UserMinus,
-  UserRound,
-  UserRoundPen,
-  Users,
-  UsersRound,
-
-  // 그 외
-  Activity,
-  BarChart3,
-  Bell,
-  Download,
-  FileText,
-  ChartNoAxesColumnIncreasing,
-  Code2,
-  Compass,
-  FlaskConical,
-  Gauge,
-  KeyRound,
-  Link,
-  Link2,
-  LogOut,
-  MessageSquare,
-  Moon,
-  Palette,
-  PieChart,
-  Smartphone,
-  Sparkles,
-  Tag,
-  TagPlus,
-  Tags,
-  TrendingUp,
-  type LucideIcon,
-} from "lucide-react";
+export const PauseIcon = createIcon("pause");
+export const LockIcon = createIcon("lock");
+export const DeadlineEditIcon = createIcon("deadlineEdit");
+export const CollapseIcon = createIcon("collapse");
+export const TagIcon = createIcon("tag");
+export const DeadlineLinkedIcon = createIcon("deadlineLinked");
+export const CalendarSetIcon = createIcon("calendarSet");

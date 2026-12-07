@@ -119,7 +119,7 @@ export function getProjectMeta(project: ProjectListItem) {
 type ProjectCardProps = {
   project: ProjectListItem;
   activity: readonly ActivityDay[];
-  /** 이름 줄 오른쪽 (기본 ⋯ 메뉴, 선택 모드에서는 비움) */
+  /** 이름 줄 오른쪽 (기본 ⋮ 메뉴, 선택 모드에서는 비움) */
   titleAction?: ReactNode;
   /** 이름 앞 (선택 모드 체크박스) */
   leading?: ReactNode;

@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
-import { Archive } from "@/components/ui/icon";
+import { ArchiveIcon } from "@/components/ui/icon";
 import Modal from "@/components/ui/Modal";
 import ProjectMarker from "@/components/ui/ProjectMarker";
 
@@ -22,7 +22,7 @@ export function useArchivedProjects() {
 
 /**
  * 보관함 (보드 01-h). 모달 480(Components 11.23 바로잡음) · 헤더 아래 선 · 줄 최소 60:
- * 색 점 · 이름 500 · 「2025.12.20 보관 · 태스크 12/12」 · [되돌리기] · ⋯(삭제).
+ * 색 점 · 이름 500 · 「2025.12.20 보관 · 태스크 12/12」 · [되돌리기] · ⋮(삭제).
  * 아래 안내 「보관한 프로젝트는 목록 · 검색 · 사이드바에 안 보여요. 되돌리면 그대로 돌아와요.」
  */
 export default function ArchiveModal({
@@ -48,9 +48,9 @@ export default function ArchiveModal({
       {projects.length === 0 ? (
         <EmptyState
           className="my-2"
-          icon={<Archive size={24} />}
+          icon={<ArchiveIcon size={48} />}
           title="보관한 프로젝트가 없어요"
-          text="⋯ 메뉴의 ‘보관’으로 목록에서 숨길 수 있어요."
+          text="⋮ 메뉴의 ‘보관’으로 목록에서 숨길 수 있어요."
         />
       ) : (
         <ul className="flex flex-col">

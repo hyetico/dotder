@@ -12,10 +12,19 @@ import ConfirmDialog, {
 import DateField from "@/components/ui/DateField";
 import Drawer from "@/components/ui/Drawer";
 import Field from "@/components/ui/Field";
-import { CircleAlert, Crown, Trash2 } from "@/components/ui/icon";
+import {
+  CollapseIcon,
+  CrownFilledIcon,
+  DuplicateIcon,
+  ExpandIcon,
+  TrashIcon,
+  WarningIcon,
+} from "@/components/ui/icon";
+import { MenuItem, MenuSeparator, MoreMenu } from "@/components/ui/Menu";
+import PeriodFields from "@/components/ui/PeriodFields";
 import Segmented from "@/components/ui/Segmented";
 import TagField from "@/components/ui/TagField";
-import { GrowingInput, TextArea } from "@/components/ui/TextInput";
+import { TextArea } from "@/components/ui/TextInput";
 import { useToast } from "@/components/ui/Toast";
 
 import { BUTTON_LABEL, TOAST_TEXT } from "@/content/ui";
@@ -33,6 +42,7 @@ import {
   canChangeProjectStatus,
   getProjectStatusLabel,
   getProjectStatusLockTip,
+  isShownAsMain,
 } from "@/features/projects/utils/projectUtils";
 import { useTaskMutations } from "@/features/tasks/hooks/useTaskMutations";
 
@@ -77,7 +87,7 @@ type ProjectEditDrawerProps = {
 /**
  * 프로젝트 수정 드로어 (보드 03-a ~ 03-d · 프로토타입 projectForm · REBUILD 5-3).
  * 머리는 「프로젝트 수정」만(REBUILD 6) → 이름 *(넘치면 높이가 늘어남 · 50자) · 색상 · 상태(4칸 + 안내) · 시작일 | 마감일(지났으면 「N일 지났어요」) ·
- * 설명 · 태그 → 구분선 + 삭제. [취소][저장], 바꾼 것이 없으면 [저장]은 못 누른다. ⌘/Ctrl+Enter로도 저장.
+ * 설명 · 태그. 머리 ⋯(복제 · 삭제) · ⤢ · ✕ (CHANGES-1201 D). [취소][저장], 바꾼 것이 없으면 [저장]은 못 누른다. ⌘/Ctrl+Enter로도 저장.
  * 바꾼 채로 닫으면 「저장하지 않고 닫을까요?」. 상태를 고르면 그 상태로 고정(`isStatusManual`).
  */
 export default function ProjectEditDrawer({
@@ -89,14 +99,13 @@ export default function ProjectEditDrawer({
   onDelete,
 }: ProjectEditDrawerProps) {
   const toast = useToast();
-  const nameId = useId();
   const descriptionId = useId();
   const colorLabelId = useId();
   const panelRef = useRef<HTMLElement>(null);
   const [initial, setInitial] = useState<FormState>(() => toForm(project));
   const [form, setForm] = useState<FormState>(initial);
   const [statusTouched, setStatusTouched] = useState(false);
-  const [showNameError, setShowNameError] = useState(false);
+  const [isWide, setIsWide] = useState(false);
   const [confirm, setConfirm] = useState<"discard" | "delete" | "complete" | null>(null);
   const [openedFor, setOpenedFor] = useState(isOpen);
   const { updateProjectAsync, isUpdating } = useProjectMutations();
@@ -125,11 +134,12 @@ export default function ProjectEditDrawer({
       setInitial(next);
       setForm(next);
       setStatusTouched(false);
-      setShowNameError(false);
       setMoveAlong(true);
     }
   }
 
+  // 메인 막힘 · 도움말 · 「메인 프로젝트」 줄은 진행 중(지연 포함)인 메인에만 (CHANGES-1201 M-25)
+  const isMain = isShownAsMain(project);
   const update = (next: Partial<FormState>) => setForm((current) => ({ ...current, ...next }));
   const requestClose = () => (isDirty ? setConfirm("discard") : onClose());
   const lateDays =
@@ -152,8 +162,8 @@ export default function ProjectEditDrawer({
     event?.preventDefault();
     const name = form.name.trim();
 
+    // 이름은 머리에서 고치고, 빈 이름은 넘어오지 않는다
     if (!name) {
-      setShowNameError(true);
       return;
     }
 
@@ -231,8 +241,59 @@ export default function ProjectEditDrawer({
       <Drawer
         isOpen={isOpen}
         onClose={requestClose}
-        title="프로젝트 수정"
+        // 머리 위치 「프로젝트」 + 큰 이름(눌러서 고침) · 이름 칸 없음 (CHANGES-1201 D · 보드 03-a)
+        title={form.name}
+        onTitleChange={(name) => update({ name })}
+        titleMaxLength={NAME_MAX}
+        kicker="프로젝트"
         panelRef={panelRef}
+        wide={isWide}
+        // 머리 ⋯(복제 · 삭제) · ⤢ · ✕ (CHANGES-1201 D · 보드 03-a)
+        headerActions={
+          <>
+            <MoreMenu label="프로젝트 메뉴" title="프로젝트" size="sm">
+              {(close) => (
+                <>
+                  <MenuItem
+                    icon={<DuplicateIcon />}
+                    onSelect={() => {
+                      close();
+                      void actions.duplicate(project);
+                    }}
+                  >
+                    복제
+                  </MenuItem>
+                  <MenuSeparator />
+                  <MenuItem
+                    danger
+                    icon={<TrashIcon />}
+                    onSelect={() => {
+                      close();
+                      setConfirm("delete");
+                    }}
+                  >
+                    {BUTTON_LABEL.delete}
+                  </MenuItem>
+                </>
+              )}
+            </MoreMenu>
+            <Button
+              variant="ghost"
+              size="sm"
+              iconOnly
+              aria-label={isWide ? "좁게 보기" : "넓게 보기"}
+              aria-pressed={isWide}
+              onClick={() => setIsWide((wide) => !wide)}
+              className="max-md:hidden"
+            >
+              {isWide ? (
+                <CollapseIcon size={18} aria-hidden />
+              ) : (
+                <ExpandIcon size={18} aria-hidden />
+              )}
+            </Button>
+          </>
+        }
         wrap={wrap}
         footer={
           <>
@@ -249,25 +310,6 @@ export default function ProjectEditDrawer({
           </>
         }
       >
-        <Field
-          label="이름"
-          htmlFor={nameId}
-          required
-          error={showNameError ? "이름을 입력해 주세요." : undefined}
-        >
-          <GrowingInput
-            id={nameId}
-            value={form.name}
-            maxLength={NAME_MAX}
-            placeholder="프로젝트 이름 입력"
-            invalid={showNameError}
-            aria-required="true"
-            onChange={(event) => {
-              update({ name: event.target.value });
-              setShowNameError(false);
-            }}
-          />
-        </Field>
         <Field label="색상" labelId={colorLabelId}>
           <ColorSwatches
             value={form.color}
@@ -279,7 +321,7 @@ export default function ProjectEditDrawer({
           label="상태"
           help={
             // 메인은 진행 중으로만 (CHANGES-1130 E · 보드 ST-W-08)
-            project.isMain
+            isMain
               ? "메인 프로젝트는 진행 중으로만 둘 수 있어요. 계획 · 보류로 바꾸려면 먼저 메인을 해제해 주세요."
               : project.status === "ON_HOLD"
                 ? // 보류는 계획으로 못 돌아간다 (보드 EX-W-05 · CHANGES-1130 J)
@@ -299,10 +341,10 @@ export default function ProjectEditDrawer({
               value: status,
               // 상태 바꾸기 표 (CHANGES-1130 H) + 메인은 계획 · 보류 ✕ (E)
               disabled:
-                !canChangeProjectStatus(project.status, status, project.isMain) ||
-                (project.isMain && status === "PLANNED"),
+                !canChangeProjectStatus(project.status, status, isMain) ||
+                (isMain && status === "PLANNED"),
               // 막힌 칸은 마우스 · 초점에 까닭 툴팁 (CHANGES-1130 M)
-              disabledTip: getProjectStatusLockTip(project.status, status, project.isMain),
+              disabledTip: getProjectStatusLockTip(project.status, status, isMain),
               label: (
                 <>
                   <span
@@ -319,13 +361,13 @@ export default function ProjectEditDrawer({
           />
         </Field>
         {/* 메인일 때 상태 칸 아래 「메인 프로젝트」 줄 + [메인 해제] (보드 MM-W-01 · CHANGES-1130 K) */}
-        {project.isMain ? (
+        {isMain ? (
           <Field label="메인 프로젝트">
             <div className="flex min-h-10 items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--border)] pr-1 pl-3 text-sm">
-              <Crown
+              <CrownFilledIcon
                 size={16}
                 aria-hidden
-                className="shrink-0 fill-current"
+                className="shrink-0"
                 style={{ color: projectColorVar(project.color) }}
               />
               <span className="min-w-0 flex-1">이 프로젝트가 메인이에요</span>
@@ -339,8 +381,10 @@ export default function ProjectEditDrawer({
             </div>
           </Field>
         ) : null}
-        <div className="grid grid-cols-2 items-start gap-3">
-          <Field label="시작일">
+        <PeriodFields
+          startValue={form.startDate}
+          endValue={form.endDate}
+          start={
             <DateField
               label="시작일"
               value={form.startDate}
@@ -354,28 +398,30 @@ export default function ProjectEditDrawer({
                 })
               }
             />
-          </Field>
-          <Field label="마감일">
+          }
+          end={
             <DateField
               label="마감일"
               value={form.endDate}
               min={form.startDate || undefined}
               onChange={(endDate) => update({ endDate })}
             />
-            {lateDays != null ? (
+          }
+          endHelp={
+            lateDays != null ? (
               <span
                 className={cn(
-                  "mt-1.5 inline-flex items-center gap-1 text-xs",
+                  "inline-flex items-center gap-1",
                   // 빨강은 진행 중(지연)만, 계획 · 보류는 회색 (CHANGES-1130 J · docs/03 DelayBadge)
                   form.status === "IN_PROGRESS" ? "text-[var(--bad)]" : "text-[var(--t2)]",
                 )}
               >
-                <CircleAlert size={12} aria-hidden />
+                <WarningIcon size={12} aria-hidden />
                 {lateDays}일 지났어요
               </span>
-            ) : null}
-          </Field>
-        </div>
+            ) : null
+          }
+        />
         <ShiftNotice
           items={shiftItems}
           reason={shiftReason}
@@ -392,16 +438,6 @@ export default function ProjectEditDrawer({
           />
         </Field>
         <TagField tags={form.tags} onChange={(tags) => update({ tags })} />
-        <div className="border-t border-[var(--divider)] pt-2">
-          <button
-            type="button"
-            onClick={() => setConfirm("delete")}
-            className="kit-focus inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-[var(--radius-xs)] text-sm text-[var(--bad)]"
-          >
-            <Trash2 size={16} aria-hidden />
-            {BUTTON_LABEL.delete}
-          </button>
-        </div>
       </Drawer>
       <DiscardConfirmDialog
         isOpen={confirm === "discard"}
