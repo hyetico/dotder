@@ -7,12 +7,13 @@ import { useQueryClient } from "@tanstack/react-query";
 import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
 import {
-  FilterPanel,
+  FilterLayer,
   ToolLayer,
   ViewPanel,
   ViewRow,
   ViewSwitchRow,
   type FilterCategory,
+  type FilterDraft,
 } from "@/components/ui/FilterPanel";
 import {
   BackIcon,
@@ -133,11 +134,21 @@ export default function ProjectTasksTab({ project, goals, tasks, today }: Projec
   const bucketOf = (task: Task) =>
     getTaskBucket(task, today, project.status, dueFallback.task(task));
 
-  const visible = tasks
-    .filter((task) => goalIds.length === 0 || goalIds.includes(String(task.goalId ?? "")))
-    .filter((task) => priorities.length === 0 || priorities.includes(task.priority))
-    .filter((task) => dues.length === 0 || dues.includes(bucketOf(task)))
-    .sort(byDue);
+  // 필터 조건으로 거르기 — 지금 목록과 모바일 시트의 [결과 n개 보기](적용 전 값)가 같이 쓴다
+  const pick = (filter: { goalIds: string[]; priorities: string[]; dues: string[] }) =>
+    tasks
+      .filter(
+        (task) => filter.goalIds.length === 0 || filter.goalIds.includes(String(task.goalId ?? "")),
+      )
+      .filter((task) => filter.priorities.length === 0 || filter.priorities.includes(task.priority))
+      .filter((task) => filter.dues.length === 0 || filter.dues.includes(bucketOf(task)));
+  const countWith = (draft: FilterDraft) =>
+    pick({
+      goalIds: draft.goal ?? [],
+      priorities: draft.priority ?? [],
+      dues: draft.due ?? [],
+    }).filter((task) => !hideDone || task.status !== "DONE").length;
+  const visible = pick({ goalIds, priorities, dues }).sort(byDue);
   const shownTasks = hideDone ? visible.filter((task) => task.status !== "DONE") : visible;
   const openTask = tasks.find((task) => task.id === openTaskId) ?? null;
 
@@ -370,18 +381,13 @@ export default function ProjectTasksTab({ project, goals, tasks, today }: Projec
         )}
       </div>
 
-      <ToolLayer
+      <FilterLayer
         isOpen={panel === "filter"}
         onClose={() => setPanel(null)}
         anchorRef={filterRef}
-        title="필터"
-        width={280}
-        resultCount={shownTasks.length}
-        onReset={resetFilters}
-        isResetDisabled={!isFiltered}
-      >
-        <FilterPanel categories={categories} />
-      </ToolLayer>
+        categories={categories}
+        countWith={countWith}
+      />
       <ToolLayer
         isOpen={panel === "view"}
         onClose={() => setPanel(null)}

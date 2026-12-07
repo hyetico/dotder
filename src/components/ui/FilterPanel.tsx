@@ -7,6 +7,7 @@ import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
 import { BackIcon, CloseIcon, ForwardIcon, SearchIcon } from "@/components/ui/icon";
 import Popover from "@/components/ui/Popover";
+import SearchField from "@/components/ui/SearchField";
 import Switch from "@/components/ui/Switch";
 import { useIsMobile } from "@/components/ui/useLayer";
 
@@ -33,17 +34,45 @@ export type FilterCategory = {
 };
 
 const rowClassName =
-  "kit-focus flex min-h-9 w-full cursor-pointer items-center gap-2 rounded-[var(--radius-xs)] px-3 text-left text-sm transition-colors duration-120 hover:bg-[var(--s3)] max-md:min-h-11";
+  "kit-focus flex min-h-9 w-full cursor-pointer items-center gap-2 rounded-[var(--radius-xs)] px-3 text-left text-sm transition-colors duration-120 hover:bg-[var(--s3)]";
+// 모바일 시트: 줄 52 · 글자 16 (Layout ② 「바텀시트」 필터 · 보기 시트)
+const sheetRowClassName =
+  "kit-focus flex min-h-13 w-full cursor-pointer items-center gap-3 px-2 text-left text-base";
+// 7줄이 넘을 때 아래 24 흐림 (끝까지 내리면 지움)
+const fadeClassName =
+  "[mask-image:linear-gradient(to_bottom,black_calc(100%-var(--spacing)*6),transparent)]";
+
+/** 시트에서 고른 값 · 고르기 전 값 묶음. 분류 key → 고른 값 */
+export type FilterDraft = Record<string, string[]>;
 
 function SearchRow({
   value,
   onChange,
   placeholder,
+  isSheet,
 }: {
   value: string;
   onChange: (value: string) => void;
   placeholder: string;
+  isSheet: boolean;
 }) {
+  // 시트는 테두리 있는 검색 칸 40 · 글자 16 (CMP-Search · FX-M-04 · 05)
+  if (isSheet) {
+    return (
+      <div className="shrink-0 px-2 pb-2">
+        <SearchField
+          value={value}
+          onChange={onChange}
+          placeholder={placeholder}
+          ariaLabel={placeholder}
+          size="md"
+          isClearable
+          className="[&_input]:text-base"
+        />
+      </div>
+    );
+  }
+
   return (
     <label className="flex h-10 shrink-0 items-center gap-2 border-b border-[var(--divider)] pr-2 pl-4 text-sm">
       <SearchIcon size={16} aria-hidden className="shrink-0 text-[var(--t3)]" />
@@ -103,21 +132,30 @@ function OptionRow({
   checked,
   onToggle,
   words,
+  isSheet,
 }: {
   option: FilterOption;
   checked: boolean;
   onToggle: () => void;
   words: string;
+  isSheet: boolean;
 }) {
   return (
-    <label className={rowClassName}>
-      <Checkbox checked={checked} onChange={onToggle} label={option.label} />
+    <label className={isSheet ? sheetRowClassName : rowClassName}>
+      <Checkbox
+        checked={checked}
+        onChange={onToggle}
+        label={option.label}
+        size={isSheet ? "lg" : "md"}
+      />
       {option.leading}
       <span className="min-w-0 flex-1 truncate">
         <Highlight text={option.label} words={words} />
       </span>
       {option.count != null ? (
-        <span className="text-xs text-[var(--t3)] tabular-nums">{option.count}</span>
+        <span className={cn("text-[var(--t3)] tabular-nums", isSheet ? "text-sm" : "text-xs")}>
+          {option.count}
+        </span>
       ) : null}
     </label>
   );
@@ -130,24 +168,50 @@ const toggleValue = (category: FilterCategory, value: string) =>
       : [...category.selected, value],
   );
 
+type FilterPanelProps = {
+  categories: FilterCategory[];
+  /** 지금 연 분류. 넘기면 바깥(시트 머리 ‹)이 단계를 맡는다 */
+  activeKey?: string | null;
+  onActiveKeyChange?: (key: string | null) => void;
+  /** 모바일 시트 안 (머리 · 바닥은 시트가 그린다) */
+  isSheet?: boolean;
+};
+
 /**
  * 필터 2단계 안쪽 (보드 PR-LW-10c · 10d · CHANGES-1201 M-2).
  * 틀은 보기 창과 같다: 너비 280 · 머리 48(제목 16) · 검색 40 · 줄 36 · 시작선 16 · 바닥 40 (Guide ④ · CMP-Popover · M-012).
  * ① 머리 「필터」(초기화 없음) · 「필터…」 검색 + 분류 줄(아이콘 16 · 이름 · 고른 개수 배지 · ›).
  *    「필터…」에 쓰면 분류를 건너뛰고 모든 분류의 값에서 찾는다 — 분류 이름(12 회색)으로 묶고 맞는 글자 굵게 · 바로 체크.
  * ② ‹ 분류 이름 / 그 분류 안 검색 / 고른 것 위 · 체크 · 7줄 보이고 아래 흐림 + 스크롤 / 바닥 「n / 전체 · 지우기」(그 분류만 비움).
- * 맞는 게 없으면 「‘○○’에 맞는 항목이 없어요 · 다른 말로 찾아 보세요」. 고르면 바로 적용한다. 팝오버 · 바텀시트는 `ToolLayer`가 맡는다.
+ * 맞는 게 없으면 「‘○○’에 맞는 항목이 없어요 · 다른 말로 찾아 보세요」.
+ * `isSheet`(모바일)는 줄 52 · 글자 16 · 줄 사이 선 · 체크 20 · 테두리 검색 칸 40 · 분류 목록 맨 아래 「n / 전체 선택」 40.
+ * 열고 닫기 · 적용은 `FilterLayer`가 맡는다.
  *
  * @example
  * <FilterPanel categories={[{ key: "priority", label: "우선순위", icon: <PriorityIcon size={16} />, options, selected, onChange }]} />
  */
-export function FilterPanel({ categories }: { categories: FilterCategory[] }) {
-  const [activeKey, setActiveKey] = useState<string | null>(null);
+export function FilterPanel({
+  categories,
+  activeKey: controlledKey,
+  onActiveKeyChange,
+  isSheet = false,
+}: FilterPanelProps) {
+  const [ownKey, setOwnKey] = useState<string | null>(null);
+  const activeKey = controlledKey !== undefined ? controlledKey : ownKey;
+  const setActiveKey = onActiveKeyChange ?? setOwnKey;
   const [query, setQuery] = useState("");
   const [innerQuery, setInnerQuery] = useState("");
   // 7줄 아래가 더 있으면 끝을 흐리게 (끝까지 내리면 지움)
   const [isListEnd, setIsListEnd] = useState(false);
+  // 분류를 바꾸면(‹ 포함) 안쪽 검색 · 흐림을 처음으로
+  const [shownKey, setShownKey] = useState(activeKey);
+  if (shownKey !== activeKey) {
+    setShownKey(activeKey);
+    setInnerQuery("");
+    setIsListEnd(false);
+  }
   const active = categories.find((category) => category.key === activeKey);
+  const row = isSheet ? sheetRowClassName : rowClassName;
 
   if (active) {
     const words = innerQuery.trim().toLowerCase();
@@ -159,77 +223,83 @@ export function FilterPanel({ categories }: { categories: FilterCategory[] }) {
       (option) => !active.selected.includes(option.value) && match(option),
     );
     const isLong = picked.length + rest.length > 7;
-    const row = (option: FilterOption) => (
+    const optionRow = (option: FilterOption) => (
       <OptionRow
         key={option.value}
         option={option}
         checked={active.selected.includes(option.value)}
         onToggle={() => toggleValue(active, option.value)}
         words={words}
+        isSheet={isSheet}
       />
     );
 
     return (
       <div className="flex flex-col">
-        <div className="flex h-12 shrink-0 items-center gap-1 pr-2 pl-2">
-          <Button
-            variant="ghost"
-            size="xs"
-            iconOnly
-            aria-label="뒤로"
-            onClick={() => {
-              setActiveKey(null);
-              setInnerQuery("");
-              setIsListEnd(false);
-            }}
-          >
-            <BackIcon size={16} aria-hidden />
-          </Button>
-          <strong className="min-w-0 flex-1 truncate text-base font-semibold">
-            {active.label}
-          </strong>
-        </div>
+        {isSheet ? null : (
+          <div className="flex h-12 shrink-0 items-center gap-1 pr-2 pl-2">
+            <Button
+              variant="ghost"
+              size="xs"
+              iconOnly
+              aria-label="뒤로"
+              onClick={() => setActiveKey(null)}
+            >
+              <BackIcon size={16} aria-hidden />
+            </Button>
+            <strong className="min-w-0 flex-1 truncate text-base font-semibold">
+              {active.label}
+            </strong>
+          </div>
+        )}
         <SearchRow
           value={innerQuery}
           onChange={setInnerQuery}
           placeholder={`${active.label} 검색`}
+          isSheet={isSheet}
         />
         {picked.length + rest.length === 0 ? (
           <NoMatch query={innerQuery.trim()} />
         ) : (
-          // 7줄(36)이 보이고 아래 흐림 24 + 스크롤
+          // 7줄이 보이고 아래 흐림 24 + 스크롤 (웹 36 · 시트 52)
           <div
             onScroll={(event) => {
               const list = event.currentTarget;
               setIsListEnd(list.scrollTop + list.clientHeight >= list.scrollHeight - 1);
             }}
             className={cn(
-              "flex max-h-63 flex-col overflow-y-auto p-1 max-md:max-h-none [&>*]:shrink-0",
-              isLong &&
-                !isListEnd &&
-                "md:[mask-image:linear-gradient(to_bottom,black_calc(100%-var(--spacing)*6),transparent)]",
+              "flex flex-col overflow-y-auto [&>*]:shrink-0",
+              isSheet ? "max-h-91 divide-y divide-[var(--divider)]" : "max-h-63 p-1",
+              isLong && !isListEnd && fadeClassName,
             )}
           >
-            {picked.map(row)}
-            {picked.length > 0 && rest.length > 0 ? (
+            {picked.map(optionRow)}
+            {!isSheet && picked.length > 0 && rest.length > 0 ? (
               <span aria-hidden className="my-1 h-px bg-[var(--divider)]" />
             ) : null}
-            {rest.map(row)}
+            {rest.map(optionRow)}
           </div>
         )}
-        <div className="flex h-10 shrink-0 items-center gap-2 border-t border-[var(--divider)] pr-2 pl-4">
-          <span className="flex-1 text-xs text-[var(--t3)] tabular-nums">
-            {active.selected.length} / {active.options.length}
-          </span>
-          <Button
-            variant="ghost"
-            size="xs"
-            disabled={active.selected.length === 0}
-            onClick={() => active.onChange([])}
-          >
-            지우기
-          </Button>
-        </div>
+        {isSheet ? (
+          // 목록 맨 아래 「n / 전체 선택」 40 (웹 바닥 「n / 전체」와 같은 수 · 비우기는 시트 바닥 [지우기])
+          <div className="flex h-10 shrink-0 items-center border-t border-[var(--divider)] px-2 text-sm text-[var(--t3)] tabular-nums">
+            {active.selected.length} / {active.options.length} 선택
+          </div>
+        ) : (
+          <div className="flex h-10 shrink-0 items-center gap-2 border-t border-[var(--divider)] pr-2 pl-4">
+            <span className="flex-1 text-xs text-[var(--t3)] tabular-nums">
+              {active.selected.length} / {active.options.length}
+            </span>
+            <Button
+              variant="ghost"
+              size="xs"
+              disabled={active.selected.length === 0}
+              onClick={() => active.onChange([])}
+            >
+              지우기
+            </Button>
+          </div>
+        )}
       </div>
     );
   }
@@ -247,18 +317,38 @@ export function FilterPanel({ categories }: { categories: FilterCategory[] }) {
 
   return (
     <div className="flex flex-col">
-      <div className="flex h-12 shrink-0 items-center px-4 max-md:hidden">
-        <strong className="text-base font-semibold">필터</strong>
-      </div>
-      <SearchRow value={query} onChange={setQuery} placeholder="필터…" />
+      {isSheet ? null : (
+        <div className="flex h-12 shrink-0 items-center px-4">
+          <strong className="text-base font-semibold">필터</strong>
+        </div>
+      )}
+      <SearchRow value={query} onChange={setQuery} placeholder="필터…" isSheet={isSheet} />
       {words && groups.length === 0 ? (
         <NoMatch query={query.trim()} />
       ) : (
-        <div className="flex flex-col p-1">
+        <div
+          className={cn(
+            "flex flex-col",
+            isSheet ? "[&>*+*]:border-t [&>*+*]:border-[var(--divider)]" : "p-1",
+          )}
+        >
           {words
             ? groups.map(({ category, options }) => (
-                <div key={category.key} className="flex flex-col">
-                  <span className="px-3 pt-2 pb-1 text-xs text-[var(--t3)]">{category.label}</span>
+                <div
+                  key={category.key}
+                  className={cn(
+                    "flex flex-col",
+                    isSheet && "[&>label+label]:border-t [&>label+label]:border-[var(--divider)]",
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "text-xs text-[var(--t3)]",
+                      isSheet ? "px-2 pt-3 pb-1" : "px-3 pt-2 pb-1",
+                    )}
+                  >
+                    {category.label}
+                  </span>
                   {options.map((option) => (
                     <OptionRow
                       key={option.value}
@@ -266,6 +356,7 @@ export function FilterPanel({ categories }: { categories: FilterCategory[] }) {
                       checked={category.selected.includes(option.value)}
                       onToggle={() => toggleValue(category, option.value)}
                       words={words}
+                      isSheet={isSheet}
                     />
                   ))}
                 </div>
@@ -274,11 +365,8 @@ export function FilterPanel({ categories }: { categories: FilterCategory[] }) {
                 <button
                   key={category.key}
                   type="button"
-                  onClick={() => {
-                    setActiveKey(category.key);
-                    setIsListEnd(false);
-                  }}
-                  className={rowClassName}
+                  onClick={() => setActiveKey(category.key)}
+                  className={row}
                 >
                   <span className="flex shrink-0 text-[var(--t2)]">{category.icon}</span>
                   <span className="min-w-0 flex-1 truncate">{category.label}</span>
@@ -293,6 +381,126 @@ export function FilterPanel({ categories }: { categories: FilterCategory[] }) {
         </div>
       )}
     </div>
+  );
+}
+
+const draftOf = (categories: FilterCategory[]): FilterDraft =>
+  Object.fromEntries(categories.map((category) => [category.key, category.selected]));
+
+/**
+ * 필터를 여는 자리 (Guide ④ 「필터 · 보기 공통 규칙」 기기별 · FX-M-04 · 05).
+ * 웹 · 태블릿: 버튼 아래 8 팝오버 280 · 고르면 바로 적용.
+ * 모바일(767 이하): 바텀시트 — 고른 값은 시트 안에만 두고 [결과 n개 보기]를 눌러야 적용, ✕ · 바깥 · Esc는 버림.
+ * 머리 「필터」 → 분류를 열면 「‹ 분류」 · 바닥 [지우기](첫 시트 = 모두 비우기 · 분류 시트 = 그 분류만) [결과 n개 보기].
+ *
+ * @example
+ * <FilterLayer isOpen={open} onClose={close} anchorRef={filterRef} categories={categories} countWith={(draft) => pick(draft).length} />
+ */
+export function FilterLayer({
+  isOpen,
+  onClose,
+  anchorRef,
+  categories,
+  countWith,
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+  anchorRef: RefObject<HTMLElement | null>;
+  categories: FilterCategory[];
+  /** 시트에서 고른 값(아직 적용 전)으로 걸렀을 때의 결과 수 — 바닥 [결과 n개 보기] */
+  countWith: (draft: FilterDraft) => number;
+}) {
+  const isMobile = useIsMobile();
+
+  if (isMobile) {
+    return (
+      <FilterSheet
+        isOpen={isOpen}
+        onClose={onClose}
+        categories={categories}
+        countWith={countWith}
+      />
+    );
+  }
+
+  return (
+    <Popover
+      isOpen={isOpen}
+      onClose={onClose}
+      anchorRef={anchorRef}
+      title="필터"
+      width={280}
+      align="end"
+      gap={8}
+    >
+      <div className="-m-1">
+        <FilterPanel categories={categories} />
+      </div>
+    </Popover>
+  );
+}
+
+function FilterSheet({
+  isOpen,
+  onClose,
+  categories,
+  countWith,
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+  categories: FilterCategory[];
+  countWith: (draft: FilterDraft) => number;
+}) {
+  const [draft, setDraft] = useState<FilterDraft>({});
+  const [activeKey, setActiveKey] = useState<string | null>(null);
+  // 열 때마다 지금 적용된 값에서 다시 시작 (닫을 때 고른 것은 버림)
+  const [wasOpen, setWasOpen] = useState(false);
+  if (isOpen !== wasOpen) {
+    setWasOpen(isOpen);
+    if (isOpen) {
+      setDraft(draftOf(categories));
+      setActiveKey(null);
+    }
+  }
+  const drafted: FilterCategory[] = categories.map((category) => ({
+    ...category,
+    selected: draft[category.key] ?? category.selected,
+    onChange: (values) => setDraft((current) => ({ ...current, [category.key]: values })),
+  }));
+  const active = drafted.find((category) => category.key === activeKey);
+  const clearTargets = active ? [active] : drafted;
+
+  return (
+    <BottomSheet
+      isOpen={isOpen}
+      onClose={onClose}
+      title={active?.label ?? "필터"}
+      onBack={active ? () => setActiveKey(null) : undefined}
+      resetLabel="지우기"
+      onReset={() =>
+        setDraft((current) => ({
+          ...current,
+          ...Object.fromEntries(clearTargets.map((category) => [category.key, []])),
+        }))
+      }
+      isResetDisabled={clearTargets.every((category) => category.selected.length === 0)}
+      submitLabel={`결과 ${countWith(draftOf(drafted))}개 보기`}
+      onSubmit={() => {
+        drafted.forEach((category, index) => {
+          if (category.selected.join() !== categories[index].selected.join()) {
+            categories[index].onChange(category.selected);
+          }
+        });
+        onClose();
+      }}
+    >
+      <FilterPanel
+        categories={drafted}
+        activeKey={activeKey}
+        onActiveKeyChange={setActiveKey}
+        isSheet
+      />
+    </BottomSheet>
   );
 }
 
@@ -402,7 +610,7 @@ export function ToolLayer({
         title={title}
         onReset={onReset}
         isResetDisabled={isResetDisabled}
-        isResetInFooter={kind === "view"}
+        resetLabel={kind === "view" ? "초기화" : "지우기"}
         submitLabel={kind === "view" ? "완료" : `결과 ${resultCount}개 보기`}
       >
         {children}

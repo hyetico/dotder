@@ -6,12 +6,13 @@ import Button from "@/components/ui/Button";
 import { DeleteConfirmDialog } from "@/components/ui/ConfirmDialog";
 import EmptyState from "@/components/ui/EmptyState";
 import {
-  FilterPanel,
+  FilterLayer,
   ToolLayer,
   ViewPanel,
   ViewRow,
   ViewSwitchRow,
   type FilterCategory,
+  type FilterDraft,
 } from "@/components/ui/FilterPanel";
 import { CalendarIcon, GoalIcon, PlusIcon, TagIcon } from "@/components/ui/icon";
 import {
@@ -80,9 +81,14 @@ export default function ProjectGoalsTab({ project, goals, tasks, today }: Projec
   const count = (key: GoalStatusFilter) =>
     goals.filter((goal) => key === "all" || goal.status === key).length;
   const lateCount = goals.filter((goal) => statsOf(goal).lateDays != null).length;
-  const visible = selectGoals(goals, { status, tags, sort })
-    .filter((goal) => !lateOnly || statsOf(goal).lateDays != null)
-    .filter((goal) => !hideDone || goal.status !== "COMPLETED");
+  // 필터 조건으로 거르기 — 지금 목록과 모바일 시트의 [결과 n개 보기](적용 전 값)가 같이 쓴다
+  const pick = (filter: { tags: string[]; lateOnly: boolean }) =>
+    selectGoals(goals, { status, tags: filter.tags, sort })
+      .filter((goal) => !filter.lateOnly || statsOf(goal).lateDays != null)
+      .filter((goal) => !hideDone || goal.status !== "COMPLETED");
+  const countWith = (draft: FilterDraft) =>
+    pick({ tags: draft.tag ?? [], lateOnly: (draft.due ?? []).includes("late") }).length;
+  const visible = pick({ tags, lateOnly });
   const openGoal = goals.find((goal) => goal.id === openGoalId) ?? null;
   const isFiltered = status !== "all" || tags.length > 0 || lateOnly;
   const isViewDefault = sort === "due" && !hideDone;
@@ -237,18 +243,13 @@ export default function ProjectGoalsTab({ project, goals, tasks, today }: Projec
         </ul>
       )}
 
-      <ToolLayer
+      <FilterLayer
         isOpen={panel === "filter"}
         onClose={() => setPanel(null)}
         anchorRef={filterRef}
-        title="필터"
-        width={280}
-        resultCount={visible.length}
-        onReset={resetCondition}
-        isResetDisabled={applied.length === 0}
-      >
-        <FilterPanel categories={categories} />
-      </ToolLayer>
+        categories={categories}
+        countWith={countWith}
+      />
       <ToolLayer
         isOpen={panel === "view"}
         onClose={() => setPanel(null)}

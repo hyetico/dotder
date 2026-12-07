@@ -3,12 +3,13 @@
 import { useRef, useState } from "react";
 
 import {
-  FilterPanel,
+  FilterLayer,
   ToolLayer,
   ViewPanel,
   ViewRow,
   ViewSwitchRow,
   type FilterCategory,
+  type FilterDraft,
 } from "@/components/ui/FilterPanel";
 import { CalendarIcon, ColorIcon, TagIcon } from "@/components/ui/icon";
 import {
@@ -26,6 +27,7 @@ import Select from "@/components/ui/Select";
 import {
   PROJECT_SORT_LABEL,
   PROJECT_STATUS_OPTIONS,
+  selectProjects,
   type ProjectListQuery,
   type ProjectSort,
 } from "@/features/projects/list/projectListModel";
@@ -127,6 +129,14 @@ export default function ProjectToolbar({
       onChange: (colors) => onChange({ colors }),
     },
   ];
+  // 모바일 시트의 [결과 n개 보기] — 적용 전 값으로 걸렀을 때의 수
+  const countWith = (draft: FilterDraft) =>
+    selectProjects(projects, {
+      ...query,
+      tags: draft.tag ?? [],
+      lateOnly: (draft.due ?? []).includes("late"),
+      colors: draft.color ?? [],
+    }).length;
   const applied: AppliedFilter[] = categories.flatMap((category) =>
     category.selected.map((value) => {
       const option = category.options.find((item) => item.value === value);
@@ -216,18 +226,13 @@ export default function ProjectToolbar({
       </div>
       <AppliedFilters items={applied} onReset={resetFilter} />
 
-      <ToolLayer
+      <FilterLayer
         isOpen={panel === "filter"}
         onClose={() => setPanel(null)}
         anchorRef={filterRef}
-        title="필터"
-        width={280}
-        resultCount={resultCount}
-        onReset={resetFilter}
-        isResetDisabled={applied.length === 0}
-      >
-        <FilterPanel categories={categories} />
-      </ToolLayer>
+        categories={categories}
+        countWith={countWith}
+      />
       <ToolLayer
         isOpen={panel === "view"}
         onClose={() => setPanel(null)}

@@ -4,7 +4,7 @@ import { useRef, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 
 import Button from "@/components/ui/Button";
-import { CloseIcon } from "@/components/ui/icon";
+import { BackIcon, CloseIcon } from "@/components/ui/icon";
 import { useLayer, usePresence } from "@/components/ui/useLayer";
 
 import { cn } from "@/lib/cn";
@@ -14,33 +14,39 @@ type BottomSheetProps = {
   onClose: () => void;
   /** 머리 제목 18 · 읽는 이름 */
   title: string;
-  /** 머리 [초기화]. 넘기지 않으면 버튼이 없다 */
+  /** 넘기면 제목 왼쪽에 ‹ (필터 시트 목록 단계) */
+  onBack?: () => void;
+  /** 바닥 왼쪽 보조 버튼 (`submitLabel`이 있을 때만). 넘기지 않으면 버튼이 없다 */
   onReset?: () => void;
-  /** 바꾼 값이 없어 [초기화]를 흐리게 */
+  /** 보조 버튼 글. 보기 시트 「초기화」(기본) · 필터 시트 「지우기」 */
+  resetLabel?: string;
+  /** 비울 것 · 바꾼 게 없어 보조 버튼을 흐리게 */
   isResetDisabled?: boolean;
-  /** [초기화]를 머리 대신 바닥 주 버튼 왼쪽에 둔다 (보기 시트 · Guide ④ 「기기별」 · FX-M-04 ②) */
-  isResetInFooter?: boolean;
-  /** 맨 아래 주 버튼 글. 예: 「결과 9개 보기」. 누르면 닫힌다 */
+  /** 맨 아래 주 버튼 글. 예: 「결과 9개 보기」 */
   submitLabel?: string;
+  /** 주 버튼을 누르면. 넘기지 않으면 닫기만 한다 */
+  onSubmit?: () => void;
   children: ReactNode;
 };
 
 /**
- * 바텀시트 (태블릿 · 모바일 필터 · 보기 · CHANGES-1201 M-2). 화면 아래에 붙어 폭 가득 · 위 모서리 20.
- * 손잡이 36 × 4 · 머리(제목 18 · [초기화] · ✕) · 안은 웹 팝오버와 같은 내용 · 맨 아래 주 버튼 폭 가득.
- * 바깥은 --overlay로 어둡게, 바깥 누르기 · Esc로 닫는다.
+ * 바텀시트 (모바일 필터 · 보기 · Layout ② 「바텀시트」). 화면 아래에 붙어 폭 가득 · 위 모서리 20.
+ * 손잡이 36 × 4 · 머리 48(목록 단계 ‹ · 제목 18 · ✕ — [지우기] · [초기화]는 머리에 두지 않음) ·
+ * 바닥 고정 [보조] + 주 버튼(남은 폭) · 사이 8 · 높이 48. 바깥은 --overlay로 어둡게, 바깥 누르기 · Esc로 닫는다.
  *
  * @example
- * <BottomSheet isOpen={open} onClose={close} title="필터" onReset={reset} submitLabel="결과 9개 보기">…</BottomSheet>
+ * <BottomSheet isOpen={open} onClose={close} title="보기" onReset={reset} submitLabel="완료">…</BottomSheet>
  */
 export default function BottomSheet({
   isOpen,
   onClose,
   title,
+  onBack,
   onReset,
+  resetLabel = "초기화",
   isResetDisabled = false,
-  isResetInFooter = false,
   submitLabel,
+  onSubmit,
   children,
 }: BottomSheetProps) {
   const panelRef = useRef<HTMLElement>(null);
@@ -77,13 +83,15 @@ export default function BottomSheet({
           aria-hidden
           className="mx-auto mt-2 h-1 w-9 shrink-0 rounded-[var(--radius-full)] bg-[var(--border-2)]"
         />
-        <header className="flex h-13 shrink-0 items-center gap-1 pr-2 pl-4">
-          <h2 className="min-w-0 flex-1 truncate text-lg font-semibold">{title}</h2>
-          {onReset && !isResetInFooter ? (
-            <Button variant="ghost" size="xs" disabled={isResetDisabled} onClick={onReset}>
-              초기화
+        <header
+          className={cn("flex h-12 shrink-0 items-center gap-1 pr-2", onBack ? "pl-2" : "pl-4")}
+        >
+          {onBack ? (
+            <Button variant="ghost" size="sm" iconOnly aria-label="뒤로" onClick={onBack}>
+              <BackIcon size={18} aria-hidden />
             </Button>
           ) : null}
+          <h2 className="min-w-0 flex-1 truncate text-lg font-semibold">{title}</h2>
           <Button variant="ghost" size="sm" iconOnly aria-label="닫기" onClick={onClose}>
             <CloseIcon size={18} aria-hidden />
           </Button>
@@ -93,16 +101,20 @@ export default function BottomSheet({
         </div>
         {submitLabel ? (
           <div className="flex shrink-0 gap-2 px-4 pt-2 pb-4">
-            {onReset && isResetInFooter ? (
+            {onReset ? (
               <Button
                 className="h-[var(--btn-h-sheet)]"
                 disabled={isResetDisabled}
                 onClick={onReset}
               >
-                초기화
+                {resetLabel}
               </Button>
             ) : null}
-            <Button variant="primary" className="h-[var(--btn-h-sheet)] flex-1" onClick={onClose}>
+            <Button
+              variant="primary"
+              className="h-[var(--btn-h-sheet)] flex-1"
+              onClick={onSubmit ?? onClose}
+            >
               {submitLabel}
             </Button>
           </div>

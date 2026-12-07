@@ -11,12 +11,13 @@ import { useFavoriteProjectIds } from "@/components/shell/useFavoriteProjects";
 import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
 import {
-  FilterPanel,
+  FilterLayer,
   ToolLayer,
   ViewPanel,
   ViewRow,
   ViewSwitchRow,
   type FilterCategory,
+  type FilterDraft,
 } from "@/components/ui/FilterPanel";
 import {
   BackIcon,
@@ -208,12 +209,31 @@ function TasksBody({ scope }: { scope: TasksScope }) {
   const bucketOf = (task: Task) =>
     getTaskBucket(task, today, statusOfProject(task.projectId), dueFallback.task(task));
 
-  const visible = tasks
-    .filter((task) => projectIds.length === 0 || projectIds.includes(String(task.projectId)))
-    .filter((task) => goalIds.length === 0 || goalIds.includes(String(task.goalId ?? "")))
-    .filter((task) => priorities.length === 0 || priorities.includes(task.priority))
-    .filter((task) => dues.length === 0 || dues.includes(bucketOf(task)))
-    .sort(byDue);
+  // 필터 조건으로 거르기 — 지금 목록과 모바일 시트의 [결과 n개 보기](적용 전 값)가 같이 쓴다
+  const pick = (filter: {
+    projectIds: string[];
+    goalIds: string[];
+    priorities: string[];
+    dues: string[];
+  }) =>
+    tasks
+      .filter(
+        (task) =>
+          filter.projectIds.length === 0 || filter.projectIds.includes(String(task.projectId)),
+      )
+      .filter(
+        (task) => filter.goalIds.length === 0 || filter.goalIds.includes(String(task.goalId ?? "")),
+      )
+      .filter((task) => filter.priorities.length === 0 || filter.priorities.includes(task.priority))
+      .filter((task) => filter.dues.length === 0 || filter.dues.includes(bucketOf(task)));
+  const countWith = (draft: FilterDraft) =>
+    pick({
+      projectIds: draft.project ?? [],
+      goalIds: draft.goal ?? [],
+      priorities: draft.priority ?? [],
+      dues: draft.due ?? [],
+    }).filter((task) => !hideDone || task.status !== "DONE").length;
+  const visible = pick({ projectIds, goalIds, priorities, dues }).sort(byDue);
   const openTask = allTasks.find((task) => task.id === openTaskId) ?? null;
   const resultCount = hideDone
     ? visible.filter((task) => task.status !== "DONE").length
@@ -514,18 +534,13 @@ function TasksBody({ scope }: { scope: TasksScope }) {
           />
         )}
 
-        <ToolLayer
+        <FilterLayer
           isOpen={panel === "filter"}
           onClose={() => setPanel(null)}
           anchorRef={filterRef}
-          title="필터"
-          width={280}
-          resultCount={resultCount}
-          onReset={resetFilters}
-          isResetDisabled={!isFiltered}
-        >
-          <FilterPanel categories={categories} />
-        </ToolLayer>
+          categories={categories}
+          countWith={countWith}
+        />
         <ToolLayer
           isOpen={panel === "view"}
           onClose={() => setPanel(null)}

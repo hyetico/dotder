@@ -17,7 +17,13 @@ import DateField from "@/components/ui/DateField";
 import Drawer from "@/components/ui/Drawer";
 import EmptyState from "@/components/ui/EmptyState";
 import Field from "@/components/ui/Field";
-import { FilterPanel, ViewPanel, ViewRow, ViewSwitchRow } from "@/components/ui/FilterPanel";
+import {
+  FilterLayer,
+  FilterPanel,
+  ViewPanel,
+  ViewRow,
+  ViewSwitchRow,
+} from "@/components/ui/FilterPanel";
 import FolderCard, { FolderAddCard } from "@/components/ui/FolderCard";
 import GoalMosaic from "@/components/ui/GoalMosaic";
 import {
@@ -111,6 +117,8 @@ function Gallery() {
   const [view, setView] = useState("card");
   const [late, setLate] = useState(false);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
+  const [isFilterLayerOpen, setIsFilterLayerOpen] = useState(false);
+  const filterLayerRef = useRef<HTMLButtonElement>(null);
   const [color, setColor] = useState<ProjectColorKey>(DEFAULT_PROJECT_COLOR);
   const [tags, setTags] = useState(["기획", "개발", "디자인"]);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
@@ -410,6 +418,29 @@ function Gallery() {
             </ViewPanel>
           </div>
           <Button onClick={() => setIsSheetOpen(true)}>바텀시트 열기</Button>
+          {/* 필터 창: 웹 · 태블릿 팝오버(바로 적용) · 모바일 시트([결과 n개 보기]를 눌러야 적용) */}
+          <Button ref={filterLayerRef} onClick={() => setIsFilterLayerOpen(true)}>
+            필터 창 열기
+          </Button>
+          <FilterLayer
+            isOpen={isFilterLayerOpen}
+            onClose={() => setIsFilterLayerOpen(false)}
+            anchorRef={filterLayerRef}
+            countWith={(draft) => ((draft.priority ?? []).length > 0 ? 2 : 3)}
+            categories={[
+              {
+                key: "priority",
+                label: "우선순위",
+                icon: <DeadlineChangedIcon size={16} aria-hidden />,
+                options: [
+                  { value: "HIGH", label: "높음", count: 2 },
+                  { value: "LOW", label: "낮음", count: 1 },
+                ],
+                selected: late ? ["HIGH"] : [],
+                onChange: (values) => setLate(values.length > 0),
+              },
+            ]}
+          />
           <BottomSheet
             isOpen={isSheetOpen}
             onClose={() => setIsSheetOpen(false)}
