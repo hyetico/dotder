@@ -7,7 +7,15 @@ import { useQuery } from "@tanstack/react-query";
 
 import Badge, { type BadgeTone } from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
-import { Folder, Inbox, ListChecks, Plus, Search, Target, X } from "@/components/ui/icon";
+import {
+  CloseIcon,
+  GoalIcon,
+  MemoIcon,
+  PlusIcon,
+  ProjectIcon,
+  SearchIcon,
+  TaskIcon,
+} from "@/components/ui/icon";
 import Kbd from "@/components/ui/Kbd";
 import { MenuHeader } from "@/components/ui/Menu";
 import Modal from "@/components/ui/Modal";
@@ -60,10 +68,10 @@ const KIND_LABEL: Record<Exclude<Kind, "all">, string> = {
 };
 
 const KIND_ICON: Record<Exclude<Kind, "all">, ReactNode> = {
-  project: <Folder size={16} aria-hidden />,
-  goal: <Target size={16} aria-hidden />,
-  task: <ListChecks size={16} aria-hidden />,
-  memo: <Inbox size={16} aria-hidden />,
+  project: <ProjectIcon size={16} aria-hidden />,
+  goal: <GoalIcon size={16} aria-hidden />,
+  task: <TaskIcon size={16} aria-hidden />,
+  memo: <MemoIcon size={16} aria-hidden />,
 };
 
 // 「전체」에서 묶음마다 먼저 보이는 수. 넘치면 머리에 「· 전체 보기」 (보드 01-f)
@@ -283,7 +291,7 @@ export default function SearchDialog({
       )}
     >
       <span className="shrink-0 text-[var(--t3)]">
-        {short ? <Plus size={16} aria-hidden /> : KIND_ICON[row.kind]}
+        {short ? <PlusIcon size={16} aria-hidden /> : KIND_ICON[row.kind]}
       </span>
       {short ? (
         <span className="flex-1">{row.title}</span>
@@ -316,7 +324,7 @@ export default function SearchDialog({
       initialFocusRef={inputRef}
       header={
         <div className="flex h-14 shrink-0 items-center gap-3 border-b border-[var(--divider)] pr-3 pl-4">
-          <Search size={18} aria-hidden className="shrink-0 text-[var(--t3)]" />
+          <SearchIcon size={18} aria-hidden className="shrink-0 text-[var(--t3)]" />
           <input
             ref={inputRef}
             // 브라우저 기본 지우기 X가 생기지 않게 text로 둔다 (닫기 X만 보드에 있음)
@@ -340,7 +348,7 @@ export default function SearchDialog({
             tip="닫기 · Esc"
             onClick={onClose}
           >
-            <X size={18} aria-hidden />
+            <CloseIcon size={18} aria-hidden />
           </Button>
         </div>
       }

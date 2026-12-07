@@ -16,7 +16,14 @@ import { useQuery } from "@tanstack/react-query";
 
 import { useFavoriteProjectIds } from "@/components/shell/useFavoriteProjects";
 import Button from "@/components/ui/Button";
-import { Crown, Folder, Plus, Star } from "@/components/ui/icon";
+import {
+  CrownIcon,
+  PlusIcon,
+  ProjectIcon,
+  StarIcon,
+  CrownFilledIcon,
+  StarFilledIcon,
+} from "@/components/ui/icon";
 import { MenuHeader, MenuSeparator } from "@/components/ui/Menu";
 import Popover from "@/components/ui/Popover";
 import SearchField from "@/components/ui/SearchField";
@@ -183,16 +190,15 @@ export default function ProjectSwitcher({ isOpen, onClose, anchorRef }: ProjectS
           onClick={() => toggleMain(project)}
           className={cn("group -ml-1.5 shrink-0", wrap && "-my-1")}
         >
-          <Crown
-            size={16}
-            aria-hidden
-            style={{ color: projectColorVar(project.color) }}
-            className={
-              project.isMain
-                ? "fill-current"
-                : "fill-transparent group-hover:fill-[color-mix(in_srgb,currentColor_30%,transparent)] group-focus-visible:fill-[color-mix(in_srgb,currentColor_30%,transparent)]"
-            }
-          />
+          {project.isMain ? (
+            <CrownFilledIcon
+              size={16}
+              aria-hidden
+              style={{ color: projectColorVar(project.color) }}
+            />
+          ) : (
+            <CrownIcon size={16} aria-hidden style={{ color: projectColorVar(project.color) }} />
+          )}
         </Button>
         <button
           type="button"
@@ -226,11 +232,11 @@ export default function ProjectSwitcher({ isOpen, onClose, anchorRef }: ProjectS
             aria-pressed={isFavorite}
             onClick={() => toggleFavoriteProjectId(project.id)}
           >
-            <Star
-              size={16}
-              aria-hidden
-              className={isFavorite ? "fill-current text-[var(--star)]" : "text-[var(--t4)]"}
-            />
+            {isFavorite ? (
+              <StarFilledIcon size={16} aria-hidden className="text-[var(--star)]" />
+            ) : (
+              <StarIcon size={16} aria-hidden className="text-[var(--t4)]" />
+            )}
           </Button>
         )}
       </div>
@@ -256,7 +262,7 @@ export default function ProjectSwitcher({ isOpen, onClose, anchorRef }: ProjectS
       }
     >
       <span aria-hidden className="-ml-1.5 inline-flex size-7 shrink-0 items-center justify-center">
-        <Crown size={16} className="text-[var(--t4)]" />
+        <CrownIcon size={16} className="text-[var(--t4)]" />
       </span>
       <button
         type="button"
@@ -386,7 +392,7 @@ export default function ProjectSwitcher({ isOpen, onClose, anchorRef }: ProjectS
             onMouseEnter={(event) => followPointer(event.currentTarget)}
             className={rowClassName}
           >
-            <Plus size={16} aria-hidden className="shrink-0 text-[var(--t2)]" />새 프로젝트
+            <PlusIcon size={16} aria-hidden className="shrink-0 text-[var(--t2)]" />새 프로젝트
           </button>
         ) : null}
         {showAll ? (
@@ -397,7 +403,7 @@ export default function ProjectSwitcher({ isOpen, onClose, anchorRef }: ProjectS
             onMouseEnter={(event) => followPointer(event.currentTarget)}
             className={rowClassName}
           >
-            <Folder size={16} aria-hidden className="shrink-0 text-[var(--t2)]" />
+            <ProjectIcon size={16} aria-hidden className="shrink-0 text-[var(--t2)]" />
             모든 프로젝트 보기
           </Link>
         ) : null}

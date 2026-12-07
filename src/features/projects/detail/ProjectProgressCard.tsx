@@ -1,4 +1,6 @@
-import { Calendar, Target } from "@/components/ui/icon";
+import { CalendarIcon, GoalIcon } from "@/components/ui/icon";
+
+import { canShowDueMark } from "@/features/projects/detail/projectOverviewModel";
 
 import { cn } from "@/lib/cn";
 import { formatDate } from "@/lib/date";
@@ -14,6 +16,8 @@ type ProjectProgressCardProps = {
   lateTaskIds: Set<number>;
   /** 프로젝트 지연 일수. 지연이 아니면 null */
   lateDays: number | null;
+  /** 계획 · 보류 프로젝트가 마감을 넘긴 일수 (회색 「N일 지남」 · M-23). 아니면 null */
+  pastDueDays?: number | null;
 };
 
 const cardClassName =
@@ -29,6 +33,7 @@ export default function ProjectProgressCard({
   tasks,
   lateTaskIds,
   lateDays,
+  pastDueDays = null,
 }: ProjectProgressCardProps) {
   const done = tasks.filter((task) => task.status === "DONE").length;
   const late = tasks.filter((task) => lateTaskIds.has(task.id)).length;
@@ -89,14 +94,17 @@ export default function ProjectProgressCard({
             >
               {done}
             </LegendItem>
-            <LegendItem
-              swatch={
-                <span className="size-2 rounded-[var(--radius-tile)] bg-[var(--surface)] shadow-[inset_0_0_0_2px_var(--late-line)]" />
-              }
-              label="마감 지남"
-            >
-              <span className={cn(late > 0 && "font-semibold text-[var(--bad)]")}>{late}</span>
-            </LegendItem>
+            {/* 계획 · 보류 · 완료 프로젝트는 「마감 지남」 범례 없음 (CHANGES-1201 M-26) */}
+            {canShowDueMark(project.status) ? (
+              <LegendItem
+                swatch={
+                  <span className="size-2 rounded-[var(--radius-tile)] bg-[var(--surface)] shadow-[inset_0_0_0_2px_var(--late-line)]" />
+                }
+                label="마감 지남"
+              >
+                <span className={cn(late > 0 && "font-semibold text-[var(--bad)]")}>{late}</span>
+              </LegendItem>
+            ) : null}
             <LegendItem
               swatch={<span className="size-2 rounded-[var(--radius-tile)] bg-[var(--track)]" />}
               label="남음"
@@ -105,17 +113,19 @@ export default function ProjectProgressCard({
             </LegendItem>
             <span aria-hidden className="h-3.5 w-px bg-[var(--border)]" />
             <LegendItem
-              swatch={<Target size={12} aria-hidden className="text-[var(--t3)]" />}
+              swatch={<GoalIcon size={12} aria-hidden className="text-[var(--t3)]" />}
               label="목표"
             >
               {project.completedGoals} / {project.totalGoals}
             </LegendItem>
             <LegendItem
-              swatch={<Calendar size={12} aria-hidden className="text-[var(--t3)]" />}
+              swatch={<CalendarIcon size={12} aria-hidden className="text-[var(--t3)]" />}
               label="마감"
             >
               {lateDays != null ? (
-                <span className="text-[var(--bad)]">{lateDays}일 지남</span>
+                <span className="text-[var(--bad)]">{lateDays}일 지연</span>
+              ) : pastDueDays != null ? (
+                <span className="font-semibold text-[var(--t3)]">{pastDueDays}일 지남</span>
               ) : project.endDate ? (
                 formatDate(project.endDate)
               ) : (

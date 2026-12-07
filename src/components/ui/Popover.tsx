@@ -62,9 +62,14 @@ type PopoverProps = {
   /** 역할. 메뉴면 "menu" */
   role?: "menu" | "dialog" | "listbox";
   /** 기준 요소와 띄우는 거리. 기본 6, 사이드바 메인 칸에 붙는 프로젝트 전환은 4 (보드 CC-W-01) */
-  gap?: 4 | 6;
+  gap?: 4 | 6 | 8;
   /** 모바일 시트에서 줄을 좌우 8씩 넓힌다 (보드 M 01-j). ⋯ 메뉴 시트는 넓히지 않는다 (보드 M 03-e) */
   sheetBleed?: boolean;
+  /**
+   * 모바일에서도 바텀시트 대신 칸 아래 팝오버로 띄운다. 폼 안 고르기 칸(프로젝트 등)은 칸 바로 아래에 연다
+   * (CHANGES-1201 M-17 · Components 「검색이 있는 목록은 태블릿 · 모바일도 같은 팝오버」)
+   */
+  isInlineOnMobile?: boolean;
   children: ReactNode;
 };
 
@@ -99,11 +104,12 @@ export default function Popover({
   role = "dialog",
   gap = GAP,
   sheetBleed = true,
+  isInlineOnMobile = false,
   children,
 }: PopoverProps) {
   const isMobile = useIsMobile();
 
-  if (isMobile) {
+  if (isMobile && !isInlineOnMobile) {
     return (
       <Drawer isOpen={isOpen} onClose={onClose} title={title}>
         <div role={role} aria-label={title} className={cn("flex flex-col", sheetBleed && "-mx-2")}>
@@ -263,6 +269,8 @@ function FloatingPanel({
       ref={panelRef}
       role={role}
       aria-label={title}
+      // 바깥 누르기를 보는 쪽(빠른 추가 카드 등)이 「떠 있는 층 안」인지 알 수 있게
+      data-layer
       className={cn(
         "fixed z-[var(--z-popover)] flex flex-col rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-1 text-[var(--text)] shadow-[var(--shadow-pop)]",
         width !== "anchor" && widthClassName[width],

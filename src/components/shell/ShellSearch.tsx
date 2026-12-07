@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 
 import SearchDialog from "@/components/shell/SearchDialog";
 import Button from "@/components/ui/Button";
-import { Search } from "@/components/ui/icon";
+import { SearchIcon } from "@/components/ui/icon";
 
 /**
  * 헤더 검색 (보드 01 헤더 · 11.29). 웹: 테두리 아이콘 버튼(secondary sm 36 · 돋보기 18 · 툴팁 「검색」),
@@ -59,7 +59,7 @@ export default function ShellSearch() {
         onClick={() => setIsOpen(true)}
         className="max-lg:hidden"
       >
-        <Search size={18} aria-hidden />
+        <SearchIcon size={18} aria-hidden />
       </Button>
       <Button
         ref={compactRef}
@@ -70,7 +70,7 @@ export default function ShellSearch() {
         onClick={() => setIsOpen(true)}
         className="lg:hidden"
       >
-        <Search size={18} aria-hidden />
+        <SearchIcon size={18} aria-hidden />
       </Button>
       <SearchDialog isOpen={isOpen || fromQuery} onClose={close} />
     </>

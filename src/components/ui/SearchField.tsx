@@ -1,4 +1,4 @@
-import { Search } from "@/components/ui/icon";
+import { SearchIcon } from "@/components/ui/icon";
 
 import { cn } from "@/lib/cn";
 
@@ -49,7 +49,7 @@ export default function SearchField({
         className,
       )}
     >
-      <Search size={16} aria-hidden className="shrink-0 text-[var(--t3)]" />
+      <SearchIcon size={16} aria-hidden className="shrink-0 text-[var(--t3)]" />
       <input
         ref={inputRef}
         type="search"

@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from "react";
 
 import Button from "@/components/ui/Button";
-import { CircleAlert, Check } from "@/components/ui/icon";
+import { CheckIcon, WarningIcon } from "@/components/ui/icon";
 
 import { BUTTON_LABEL, TOAST_TEXT } from "@/content/ui";
 
@@ -17,6 +17,8 @@ type ToastOptions = {
   retry?: () => void;
   /** 「열기」를 붙인다 (복제 토스트 · 보드 03-h, 6초) */
   open?: () => void;
+  /** 「보기」를 붙인다 (메모에서 추가한 태스크 · 목표 상세로 · CHANGES-1201 A, 6초) */
+  view?: () => void;
 };
 type ToastItem = ToastOptions & { id: number; text: string; kind: ToastKind };
 type ShowToast = (text: string, options?: ToastOptions) => void;
@@ -36,6 +38,7 @@ const UNDO_DURATION_MS = 6000;
  * toast(TOAST_TEXT.deleted, { undo: restore });
  * toast(TOAST_TEXT.saveFailed, { retry: save });
  * toast(duplicatedToast(copy.name), { open: () => router.push(path) });
+ * toast(TOAST_TEXT.memoToTask, { view: () => router.push(`/tasks?task=${id}`) });
  */
 export function useToast(): ShowToast {
   const show = useContext(ToastContext);
@@ -48,7 +51,8 @@ export function useToast(): ShowToast {
 }
 
 /**
- * 토스트 자리 (프로토타입 toast). 아래 가운데 24 · 높이 48 · 폭 280–420 · 모서리 12 ·
+ * 토스트 자리 (프로토타입 toast · CMP-Notice 기기별). 웹 · 태블릿: 아래 가운데 24 · 폭 280–420,
+ * 모바일(767 이하): 아래 24 · 좌우 16 꽉 채움 (보드 PR-LM-01t). 높이 48 · 모서리 12 ·
  * 두 모드 모두 어두운 바탕 --toast-bg. 읽는 기기에는 role="status"로 알린다.
  */
 export function ToastProvider({ children }: { children: ReactNode }) {
@@ -70,7 +74,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={show}>
       {children}
-      <div className="pointer-events-none fixed bottom-6 left-1/2 z-[var(--z-toast)] flex -translate-x-1/2 flex-col items-center gap-2">
+      <div className="pointer-events-none fixed bottom-6 left-1/2 z-[var(--z-toast)] flex -translate-x-1/2 flex-col items-center gap-2 max-md:inset-x-4 max-md:translate-x-0 max-md:items-stretch">
         {items.map((item) => (
           <ToastRow
             key={item.id}
@@ -84,6 +88,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 show(TOAST_TEXT.undone);
               } else if (item.open) {
                 item.open();
+              } else if (item.view) {
+                item.view();
               } else {
                 item.retry?.();
               }
@@ -105,7 +111,7 @@ function ToastRow({
   onAction: () => void;
 }) {
   const timer = useRef<number | null>(null);
-  const hasAction = Boolean(item.undo || item.retry || item.open);
+  const hasAction = Boolean(item.undo || item.retry || item.open || item.view);
   const left = useRef(hasAction ? UNDO_DURATION_MS : DURATION_MS);
   const startedAt = useRef(0);
 
@@ -133,17 +139,23 @@ function ToastRow({
       onMouseLeave={start}
       onFocus={pause}
       onBlur={start}
-      className="pointer-events-auto flex h-12 max-w-105 min-w-70 items-center gap-2.5 rounded-[var(--radius-md)] bg-[var(--toast-bg)] pr-2 pl-4 text-sm text-[var(--toast-fg)] shadow-[0_8px_24px_rgb(0_0_0/25%)]"
+      className="pointer-events-auto flex h-12 max-w-105 min-w-70 items-center gap-2.5 rounded-[var(--radius-md)] bg-[var(--toast-bg)] pr-2 pl-4 text-sm text-[var(--toast-fg)] shadow-[0_8px_24px_rgb(0_0_0/25%)] max-md:max-w-none max-md:min-w-0"
     >
       {item.kind === "ok" ? (
-        <Check size={16} aria-hidden className="shrink-0 text-[var(--toast-ok)]" />
+        <CheckIcon size={16} aria-hidden className="shrink-0 text-[var(--toast-ok)]" />
       ) : (
-        <CircleAlert size={16} aria-hidden className="shrink-0 text-[var(--toast-bad)]" />
+        <WarningIcon size={16} aria-hidden className="shrink-0 text-[var(--toast-bad)]" />
       )}
       <span className="min-w-0 flex-1 truncate">{item.text}</span>
       {hasAction ? (
         <Button variant="onToast" size="xs" onClick={onAction}>
-          {item.undo ? BUTTON_LABEL.undo : item.open ? BUTTON_LABEL.open : BUTTON_LABEL.retry}
+          {item.undo
+            ? BUTTON_LABEL.undo
+            : item.open
+              ? BUTTON_LABEL.open
+              : item.view
+                ? BUTTON_LABEL.view
+                : BUTTON_LABEL.retry}
         </Button>
       ) : null}
     </div>

@@ -31,4 +31,6 @@ export type Goal = {
   /** 예전 팀 협업 때 담당자. 새로 채우지 않고, 이미 저장된 값은 그대로 둔다 */
   assigneeIds?: number[];
   updatedAt: string;
+  /** 이 목표를 추가한 메모 id (CHANGES-1201 A) */
+  fromMemoId?: number;
 };

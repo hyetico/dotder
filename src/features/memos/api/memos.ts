@@ -22,6 +22,8 @@ function copyMemo(memo: Memo): Memo {
   return {
     ...memo,
     registration: memo.registration ? { ...memo.registration } : null,
+    addedTaskIds: memo.addedTaskIds ? [...memo.addedTaskIds] : undefined,
+    addedGoalIds: memo.addedGoalIds ? [...memo.addedGoalIds] : undefined,
   };
 }
 
@@ -145,7 +147,34 @@ export async function registerMemo(id: number, registration: MemoRegistration): 
 }
 
 /**
- * 메모 글 · 연결 프로젝트를 바꾼다 (보드 07-a 바로 고치기 · 07-b 연결 바꾸기).
+ * 메모로 추가한 태스크 · 목표 id를 메모에 적는다 (CHANGES-1201 A · 같은 메모에서 몇 번이든).
+ *
+ * @param kind - task · goal
+ * @param targetId - 추가한 태스크 · 목표 id
+ * @throws 메모가 없으면
+ */
+export async function recordMemoAdded(id: number, kind: "task" | "goal", targetId: number) {
+  await ensureDataLoaded();
+  const memo = mockMemos.find((item) => item.id === id);
+
+  if (!memo) {
+    throw new Error("메모를 찾을 수 없습니다.");
+  }
+
+  if (kind === "task") {
+    memo.addedTaskIds = [...(memo.addedTaskIds ?? []), targetId];
+  } else {
+    memo.addedGoalIds = [...(memo.addedGoalIds ?? []), targetId];
+  }
+  recordActivity({ projectId: memo.projectId, target: "memo", id, action: "edit" });
+
+  await saveData();
+
+  return copyMemo(memo);
+}
+
+/**
+ * 메모 글을 바꾼다 (보드 07-a · 11-a 바로 고치기). 글을 바꾸면 `updatedAt`을 적는다.
  *
  * @throws 메모가 없으면
  */
@@ -161,6 +190,10 @@ export async function updateMemo(
   }
 
   Object.assign(memo, patch);
+  // 글을 고치면 카드 날짜가 「수정」으로 바뀐다 (CHANGES-1201 B)
+  if (patch.title !== undefined) {
+    memo.updatedAt = stampMemoCreatedAt();
+  }
   // 연결을 바꾸면 새 프로젝트에 남는다 (연결을 풀면 남지 않음)
   recordActivity({ projectId: memo.projectId, target: "memo", id, action: "edit" });
 

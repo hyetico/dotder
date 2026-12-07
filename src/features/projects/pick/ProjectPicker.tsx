@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 
 import { useQuery } from "@tanstack/react-query";
 
-import { ChevronDown } from "@/components/ui/icon";
+import { ChevronDownIcon } from "@/components/ui/icon";
 import { MenuSeparator, PickRow } from "@/components/ui/Menu";
 import Popover from "@/components/ui/Popover";
 
@@ -70,7 +70,7 @@ export default function ProjectPicker({
         className={cn(
           "kit-focus flex w-full min-w-0 cursor-pointer items-center gap-2 text-left text-sm",
           variant === "field"
-            ? "h-10 rounded-[var(--radius-sm)] border border-[var(--input-line)] bg-[var(--surface)] px-3 hover:border-[var(--input-line-h)] max-md:h-12"
+            ? "h-10 rounded-[var(--radius-sm)] border border-[var(--input-line)] bg-[var(--surface)] px-3 hover:border-[var(--input-line-h)] max-lg:h-12"
             : "-ml-2.5 min-h-9 rounded-[var(--radius-sm)] pl-2.5 hover:bg-[var(--s3)]",
         )}
       >
@@ -82,7 +82,7 @@ export default function ProjectPicker({
         ) : (
           <span className="min-w-0 flex-1 truncate text-[var(--t3)]">프로젝트 없음</span>
         )}
-        <ChevronDown size={16} aria-hidden className="shrink-0 text-[var(--t3)]" />
+        <ChevronDownIcon size={16} aria-hidden className="shrink-0 text-[var(--t3)]" />
       </button>
       <Popover
         isOpen={isOpen}
@@ -91,6 +91,9 @@ export default function ProjectPicker({
         title="프로젝트"
         width="anchor"
         role="listbox"
+        // 칸 바로 아래 4 · 칸 폭 · 태블릿 · 모바일도 같은 팝오버 (CHANGES-1201 M-17 · 보드 09-c)
+        gap={4}
+        isInlineOnMobile
       >
         <div className="flex max-h-80 flex-col overflow-y-auto [&>*]:shrink-0">
           {projects.map((project) => (

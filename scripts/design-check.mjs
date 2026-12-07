@@ -3,6 +3,7 @@
  *
  * 색 · 간격 · 글자 크기 토큰은 디자인 기준(design/boards/ · design/boards/docs/)에서만 정한다 (CLAUDE.md
  * 「디자인 기준 밖 구현 금지」). 하나라도 생기거나 바뀌면 목록을 보여 주고 1로 끝난다.
+ * 디자인 문서가 새로 만들어도 된다고 한 토큰은 `ALLOWED_NEW`에 이름을 적어 통과시킨다.
  * 지워진 변수는 알려 주기만 한다.
  *
  * 비교 기준은 `DESIGN_CHECK_BASE`(기본 develop, 없으면 origin/develop).
@@ -14,6 +15,33 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 
 const FILE = "src/app/globals.css";
+
+// 디자인 문서가 새로 만들어도 된다고 한 토큰만 (이름 기준 · 라이트 · 다크 모두). 그 밖의 새 토큰은 실패.
+const ALLOWED_NEW = new Set([
+  // CHANGES-1201 B · 메모 「추가한 것」 라벨 · 테두리 없는 카드 그림자
+  "--label-task-bg",
+  "--label-task-fg",
+  "--label-goal-bg",
+  "--label-goal-fg",
+  "--shadow-soft",
+  // CHANGES-1201 C · 태스크 보드 「태스크 추가」 점선
+  "--line-dashed-add",
+  // CHANGES-1201 H · 상태 진한 색 · 파스텔 바탕 · 머리 글자색 (목표 모자이크 · 태스크 보드 열)
+  "--state-todo",
+  "--state-doing",
+  "--state-done",
+  "--state-todo-bg",
+  "--state-doing-bg",
+  "--state-done-bg",
+  "--state-todo-fg",
+  "--state-doing-fg",
+  "--state-done-fg",
+  // CHANGES-1201 H-4 · 태스크 보드 열 그림자
+  "--shadow-col",
+  // CHANGES-1201 L-1 · 태스크 목록 묶음 판 / K-8 · L-3 · 메모지 바탕
+  "--panel",
+  "--memo-bg",
+]);
 
 function git(args) {
   return execFileSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
@@ -75,13 +103,24 @@ try {
 const prev = collectVars(before);
 const next = collectVars(readFileSync(FILE, "utf8"));
 
-const added = [...next].filter(([key]) => !prev.has(key));
+const varName = (key) =>
+  key
+    .split(" › ")
+    .at(-1)
+    .replace(/ #\d+$/, "");
+const allowed = [...next].filter(([key]) => !prev.has(key) && ALLOWED_NEW.has(varName(key)));
+const added = [...next].filter(([key]) => !prev.has(key) && !ALLOWED_NEW.has(varName(key)));
 const changed = [...next].filter(([key, value]) => prev.has(key) && prev.get(key) !== value);
 const removed = [...prev].filter(([key]) => !next.has(key));
 
 if (removed.length) {
   console.log(`지워진 변수 ${removed.length}개 (실패 아님):`);
   for (const [key] of removed) console.log(`  - ${key}`);
+}
+
+if (allowed.length) {
+  console.log(`허용 목록에 있는 새 변수 ${allowed.length}개 (통과):`);
+  for (const [key, value] of allowed) console.log(`  + ${key}: ${value}`);
 }
 
 if (!added.length && !changed.length) {

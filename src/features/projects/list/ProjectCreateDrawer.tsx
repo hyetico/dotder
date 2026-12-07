@@ -9,7 +9,8 @@ import { DiscardConfirmDialog } from "@/components/ui/ConfirmDialog";
 import DateField from "@/components/ui/DateField";
 import Drawer from "@/components/ui/Drawer";
 import Field from "@/components/ui/Field";
-import { ChevronDown } from "@/components/ui/icon";
+import { ChevronDownIcon } from "@/components/ui/icon";
+import PeriodFields from "@/components/ui/PeriodFields";
 import TagField from "@/components/ui/TagField";
 import { GrowingInput, TextArea } from "@/components/ui/TextInput";
 import { useToast } from "@/components/ui/Toast";
@@ -184,7 +185,7 @@ function ProjectCreateDrawer({ isOpen, onClose }: { isOpen: boolean; onClose: ()
           className="-ml-2 self-start"
         >
           {/* 펼쳐도 버튼은 남고 화살표만 위로 (REBUILD 6) */}
-          <ChevronDown
+          <ChevronDownIcon
             size={16}
             aria-hidden
             className={cn("transition-transform duration-150", isMoreOpen && "rotate-180")}
@@ -194,8 +195,11 @@ function ProjectCreateDrawer({ isOpen, onClose }: { isOpen: boolean; onClose: ()
         </Button>
         {isMoreOpen ? (
           <>
-            <div className="grid grid-cols-2 gap-3">
-              <Field label="시작일">
+            {/* 「기간」 묶음 (CHANGES-1201 D · 보드 01-a2) */}
+            <PeriodFields
+              startValue={form.startDate}
+              endValue={form.endDate}
+              start={
                 <DateField
                   label="시작일"
                   value={form.startDate}
@@ -209,16 +213,16 @@ function ProjectCreateDrawer({ isOpen, onClose }: { isOpen: boolean; onClose: ()
                     })
                   }
                 />
-              </Field>
-              <Field label="마감일">
+              }
+              end={
                 <DateField
                   label="마감일"
                   value={form.endDate}
                   min={form.startDate || today}
                   onChange={(endDate) => update({ endDate })}
                 />
-              </Field>
-            </div>
+              }
+            />
             <Field label="설명" htmlFor={descriptionId}>
               <TextArea
                 id={descriptionId}

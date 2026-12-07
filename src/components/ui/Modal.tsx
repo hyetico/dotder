@@ -4,7 +4,7 @@ import { useRef, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 
 import Button from "@/components/ui/Button";
-import { X } from "@/components/ui/icon";
+import { CloseIcon } from "@/components/ui/icon";
 import { useLayer, usePresence } from "@/components/ui/useLayer";
 
 import { cn } from "@/lib/cn";
@@ -119,7 +119,7 @@ export default function Modal({
               tip="닫기 · Esc"
               onClick={onClose}
             >
-              <X size={18} aria-hidden />
+              <CloseIcon size={18} aria-hidden />
             </Button>
           </header>
         )}

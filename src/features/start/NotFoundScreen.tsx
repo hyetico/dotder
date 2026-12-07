@@ -1,5 +1,5 @@
 import Button from "@/components/ui/Button";
-import { Home, Search } from "@/components/ui/icon";
+import { HomeIcon, SearchIcon } from "@/components/ui/icon";
 import PageTitle from "@/components/ui/PageTitle";
 
 import BrandLogo from "@/features/start/BrandLogo";
@@ -34,11 +34,11 @@ export default function NotFoundScreen() {
   const buttons = (className: string) => (
     <div className={className}>
       <Button variant="primary" href="/projects">
-        <Home size={16} aria-hidden />
+        <HomeIcon size={16} aria-hidden />
         프로젝트로 가기
       </Button>
       <Button href="/projects?search=1">
-        <Search size={16} aria-hidden />
+        <SearchIcon size={16} aria-hidden />
         검색하기
       </Button>
     </div>

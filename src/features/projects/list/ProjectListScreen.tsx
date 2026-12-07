@@ -9,7 +9,7 @@ import { HeaderActions } from "@/components/shell/HeaderActions";
 import { usePageMeta } from "@/components/shell/PageMeta";
 import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
-import { Archive, CheckCircle2, Folder, Plus, Search } from "@/components/ui/icon";
+import { ArchiveIcon, DoneIcon, PlusIcon, ProjectIcon, SearchIcon } from "@/components/ui/icon";
 import PageTitle from "@/components/ui/PageTitle";
 import Tabs from "@/components/ui/Tabs";
 
@@ -43,6 +43,8 @@ const DEFAULT_QUERY: ProjectListQuery = {
   keyword: "",
   sort: "updated",
   tags: [],
+  colors: [],
+  hideDone: false,
 };
 const NO_ACTIVITY_MAP: Record<number, ActivityDay[]> = {};
 
@@ -110,10 +112,6 @@ export default function ProjectListScreen({ scope }: { scope: ProjectListScope }
     const row = listRef.current?.querySelectorAll<HTMLElement>("[data-list-row]")[index];
     row?.querySelector<HTMLElement>("a, button")?.focus();
   }, [limit]);
-  const allTags = useMemo(
-    () => [...new Set(projects.flatMap((project) => project.tags))],
-    [projects],
-  );
   const subtitle = `${counts.all}개 중 ${counts.IN_PROGRESS}개 진행 중`;
   // 「15개 중 2개 진행 중 · 3개 지연」 — 지연 0이면 뒤 없음. 웹 제목 · 태블릿 · 모바일 헤더가 같은 문구 (보드 PR-LW-01 · PR-LT-01 · PR-LM-01)
   const summary = useMemo(
@@ -139,7 +137,7 @@ export default function ProjectListScreen({ scope }: { scope: ProjectListScope }
       <div className="mx-auto w-full max-w-320 px-4 pt-6 pb-8 md:px-6 md:pt-8 lg:px-10 lg:pt-10 lg:pb-16">
         <HeaderActions>
           <Button href={getNewProjectPath()} variant="primary" size="sm" className="max-lg:hidden">
-            <Plus size={16} aria-hidden />
+            <PlusIcon size={16} aria-hidden />
             추가
           </Button>
           <Button
@@ -150,7 +148,7 @@ export default function ProjectListScreen({ scope }: { scope: ProjectListScope }
             aria-label="새로 만들기"
             className="lg:hidden"
           >
-            <Plus size={18} aria-hidden />
+            <PlusIcon size={18} aria-hidden />
           </Button>
         </HeaderActions>
 
@@ -160,7 +158,7 @@ export default function ProjectListScreen({ scope }: { scope: ProjectListScope }
           aside={
             archived.length > 0 ? (
               <Button variant="ghost" size="sm" onClick={() => setIsArchiveOpen(true)}>
-                <Archive size={16} aria-hidden />
+                <ArchiveIcon size={16} aria-hidden />
                 보관함 {archived.length}
               </Button>
             ) : undefined
@@ -192,18 +190,17 @@ export default function ProjectListScreen({ scope }: { scope: ProjectListScope }
                 counts={counts}
                 view={view}
                 onViewChange={setView}
-                allTags={allTags}
+                projects={scoped}
                 resultCount={visible.length}
                 disabled={isEmpty}
               />
               {!isLoading && projects.length === 0 ? (
                 <EmptyState
-                  icon={<Folder size={24} />}
+                  icon={<ProjectIcon size={48} />}
                   title="아직 프로젝트가 없어요"
-                  text="프로젝트를 추가하면 메인 프로젝트로 정할 수 있어요."
                   actions={
                     <Button href={getNewProjectPath()} variant="primary">
-                      <Plus size={16} aria-hidden />
+                      <PlusIcon size={16} aria-hidden />
                       프로젝트 추가
                     </Button>
                   }
@@ -211,13 +208,13 @@ export default function ProjectListScreen({ scope }: { scope: ProjectListScope }
               ) : !isLoading && visible.length === 0 && query.status === "DELAYED" ? (
                 // 「지연」 칸이 비었을 때 (보드 ST-W-00)
                 <EmptyState
-                  icon={<CheckCircle2 size={24} />}
+                  icon={<DoneIcon size={48} />}
                   title="지연된 프로젝트가 없어요"
                   text="마감일이 지난 프로젝트가 생기면 여기에 모여요"
                 />
               ) : !isLoading && visible.length === 0 ? (
                 <EmptyState
-                  icon={<Search size={24} />}
+                  icon={<SearchIcon size={48} />}
                   title="조건에 맞는 프로젝트가 없어요"
                   text="필터를 바꾸거나 새 프로젝트를 추가해 보세요."
                 />
@@ -244,17 +241,11 @@ export default function ProjectListScreen({ scope }: { scope: ProjectListScope }
                   ))}
                 </ul>
               )}
-              {/* 더 보기 (보드 01-m): 목록 아래 40 · 「N개 중 M개」 12 --t3 · 보조 버튼 웹 · 태블릿 최소 200 · 모바일 가득 찬 폭 48 */}
+              {/* 더 보기 1종 (CHANGES-1201 M-12 · 보드 01-m): secondary sm 「프로젝트 n개 더 보기」(남은 개수) · 가운데 · 아이콘 없음 */}
               {shown.length < visible.length ? (
-                <div className="mt-4 flex flex-col items-center gap-3">
-                  <span className="text-xs text-[var(--t3)] tabular-nums">
-                    {visible.length}개 중 {shown.length}개
-                  </span>
-                  <Button className="min-w-50 max-md:hidden" onClick={showMore}>
-                    더 보기
-                  </Button>
-                  <Button size="lg" className="w-full md:hidden" onClick={showMore}>
-                    더 보기
+                <div className="mt-4 flex flex-col items-center py-2">
+                  <Button size="sm" onClick={showMore}>
+                    프로젝트 {visible.length - shown.length}개 더 보기
                   </Button>
                 </div>
               ) : null}

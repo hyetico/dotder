@@ -16,7 +16,7 @@ import type { ProjectListItem } from "@/features/projects/types/project";
 
 /**
  * 목록 보기 한 줄 (프로토타입 projRow · .lrow). 안쪽 14/16 · 사이 16 · 테두리 --border · 모서리 12.
- * 색 점(메인은 왕관) · 이름 500 · 마감 110 · 태스크 110 · 상태 배지 96 · 지연 배지 88 · ⋯.
+ * 색 점(메인은 왕관) · 이름 500 · 마감 110 · 태스크 110 · 상태 배지 96 · 지연 배지 88 · ⋮.
  * 모바일은 마감 · 태스크를 뺀다.
  */
 export default function ProjectListRow({ project }: { project: ProjectListItem }) {

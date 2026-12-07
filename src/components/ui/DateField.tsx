@@ -3,7 +3,8 @@
 import { useMemo, useRef, useState, type ReactNode } from "react";
 
 import Button from "@/components/ui/Button";
-import { Calendar, ChevronLeft, ChevronRight, Link } from "@/components/ui/icon";
+import { PickChip } from "@/components/ui/Chip";
+import { BackIcon, CalendarIcon, ForwardIcon, Link } from "@/components/ui/icon";
 import Popover from "@/components/ui/Popover";
 
 import { cn } from "@/lib/cn";
@@ -22,10 +23,15 @@ type DateFieldProps = {
   invalid?: boolean;
   /** 바꿀 수 없는 칸 (보드 03-g 「지금 마감일」) */
   disabled?: boolean;
+  /** 비었을 때 글 (기본 「날짜 선택」 · CHANGES-1201 M-7). 예: 태스크 시작일 「시작 전」 (CHANGES-1201 D) */
+  placeholder?: string;
   /** 마감일 연동으로 잠긴 칸 (보드 DL-W-02 · 08): 비활성 + 달력 대신 연결 아이콘 14 */
   linked?: boolean;
-  /** field: 입력칸 · row: 상세 드로어 속성 줄(테두리 없음 · 요일 붙임 · 보드 05-b) */
-  variant?: "field" | "row";
+  /**
+   * field: 입력칸 · row: 상세 드로어 속성 줄(테두리 없음 · 요일 붙임 · 보드 05-b) ·
+   * chip: 빠른 추가 칸 칩 28 → 고르면 「12.05 (금) ×」 값 칩 (CHANGES-1201 L-2)
+   */
+  variant?: "field" | "row" | "chip";
   /** row 오른쪽 끝 작은 글 (「87일 지남」) */
   trailing?: ReactNode;
   id?: string;
@@ -51,6 +57,7 @@ export default function DateField({
   invalid = false,
   disabled = false,
   linked = false,
+  placeholder = "날짜 선택",
   variant = "field",
   trailing,
   id,
@@ -86,51 +93,67 @@ export default function DateField({
 
   return (
     <>
-      <button
-        ref={buttonRef}
-        id={id}
-        type="button"
-        aria-haspopup="dialog"
-        aria-expanded={isOpen}
-        disabled={disabled || linked}
-        aria-label={`${label} ${value ? formatDate(value) : "날짜 선택"}`}
-        onClick={() => setIsOpen((open) => !open)}
-        className={cn(
-          "kit-focus flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-[var(--radius-sm)] text-left text-sm",
-          variant === "row"
-            ? "-ml-2.5 min-h-9 px-2.5 hover:bg-[var(--s3)]"
-            : cn(
-                "h-10 border bg-[var(--surface)] px-3 transition-[border-color] max-md:h-12",
-                invalid
-                  ? "border-[var(--bad)]"
-                  : "border-[var(--input-line)] hover:border-[var(--input-line-h)]",
-                "disabled:cursor-not-allowed disabled:bg-[var(--s2)] disabled:text-[var(--t4)] disabled:hover:border-[var(--input-line)]",
-                isOpen && "border-[var(--primary)] shadow-[0_0_0_3px_var(--input-ring)]",
-              ),
-        )}
-      >
-        {linked ? (
-          <Link size={14} aria-hidden className="shrink-0 text-[var(--t3)]" />
-        ) : (
-          <Calendar size={16} aria-hidden className="shrink-0 text-[var(--t3)]" />
-        )}
-        <span
+      {variant === "chip" ? (
+        <PickChip
+          ref={buttonRef}
+          label={label}
+          icon={<CalendarIcon size={14} aria-hidden />}
+          valueLabel={
+            value && selected
+              ? `${value.slice(5, 7)}.${value.slice(8, 10)} (${WEEKDAYS[selected.getDay()]})`
+              : undefined
+          }
+          isOpen={isOpen}
+          onClick={() => setIsOpen((open) => !open)}
+          onClear={() => onChange("")}
+        />
+      ) : (
+        <button
+          ref={buttonRef}
+          id={id}
+          type="button"
+          aria-haspopup="dialog"
+          aria-expanded={isOpen}
+          disabled={disabled || linked}
+          aria-label={`${label} ${value ? formatDate(value) : "날짜 선택"}`}
+          onClick={() => setIsOpen((open) => !open)}
           className={cn(
-            "min-w-0 truncate",
-            variant === "field" && "flex-1",
-            value ? "text-[var(--text)]" : "text-[var(--t3)]",
+            "kit-focus flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-[var(--radius-sm)] text-left text-sm",
+            variant === "row"
+              ? "-ml-2.5 min-h-9 px-2.5 hover:bg-[var(--s3)]"
+              : cn(
+                  "h-10 border bg-[var(--surface)] px-3 transition-[border-color] max-lg:h-12",
+                  invalid
+                    ? "border-[var(--bad)]"
+                    : "border-[var(--input-line)] hover:border-[var(--input-line-h)]",
+                  "disabled:cursor-not-allowed disabled:bg-[var(--s2)] disabled:text-[var(--t4)] disabled:hover:border-[var(--input-line)]",
+                  isOpen && "border-[var(--primary)] shadow-[0_0_0_3px_var(--input-ring)]",
+                ),
           )}
         >
-          {value
-            ? variant === "row"
-              ? `${formatDate(value)} (${WEEKDAYS[selected?.getDay() ?? 0]})`
-              : formatDate(value)
-            : "YYYY.MM.DD"}
-        </span>
-        {variant === "row" && trailing ? (
-          <span className="ml-auto text-xs whitespace-nowrap">{trailing}</span>
-        ) : null}
-      </button>
+          {linked ? (
+            <Link size={14} aria-hidden className="shrink-0 text-[var(--t3)]" />
+          ) : (
+            <CalendarIcon size={16} aria-hidden className="shrink-0 text-[var(--t3)]" />
+          )}
+          <span
+            className={cn(
+              "min-w-0 truncate",
+              variant === "field" && "flex-1",
+              value ? "text-[var(--text)]" : "text-[var(--t3)]",
+            )}
+          >
+            {value
+              ? variant === "row"
+                ? `${formatDate(value)} (${WEEKDAYS[selected?.getDay() ?? 0]})`
+                : formatDate(value)
+              : placeholder}
+          </span>
+          {variant === "row" && trailing ? (
+            <span className="ml-auto text-xs whitespace-nowrap">{trailing}</span>
+          ) : null}
+        </button>
+      )}
       <Popover
         isOpen={isOpen}
         onClose={() => setIsOpen(false)}
@@ -151,7 +174,7 @@ export default function DateField({
                 aria-label="이전 달"
                 onClick={() => moveMonth(-1)}
               >
-                <ChevronLeft size={16} aria-hidden />
+                <BackIcon size={16} aria-hidden />
               </Button>
               <Button
                 variant="ghost"
@@ -160,7 +183,7 @@ export default function DateField({
                 aria-label="다음 달"
                 onClick={() => moveMonth(1)}
               >
-                <ChevronRight size={16} aria-hidden />
+                <ForwardIcon size={16} aria-hidden />
               </Button>
             </span>
           </div>

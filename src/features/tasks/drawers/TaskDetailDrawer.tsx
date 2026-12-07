@@ -1,23 +1,32 @@
 "use client";
 
-import { useId, useRef, useState, type ReactNode } from "react";
+import { useId, useRef, useState } from "react";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
-import Badge from "@/components/ui/Badge";
+import { badgeDotClassName } from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
-import { DiscardConfirmDialog } from "@/components/ui/ConfirmDialog";
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import DateField from "@/components/ui/DateField";
 import Drawer from "@/components/ui/Drawer";
 import Field from "@/components/ui/Field";
-import { Check, ChevronDown, Lock, Maximize2, Minimize2, Trash2 } from "@/components/ui/icon";
+import {
+  ChevronDownIcon,
+  DuplicateIcon,
+  ExpandIcon,
+  Lock,
+  Minimize2,
+  TrashIcon,
+  WarningIcon,
+} from "@/components/ui/icon";
 import { MenuItem, MenuSeparator, MoreMenu, PickRow } from "@/components/ui/Menu";
+import PeriodFields from "@/components/ui/PeriodFields";
 import Popover from "@/components/ui/Popover";
 import Segmented from "@/components/ui/Segmented";
 import { TextArea } from "@/components/ui/TextInput";
 import { useToast } from "@/components/ui/Toast";
 
-import { BUTTON_LABEL, TOAST_TEXT } from "@/content/ui";
+import { BUTTON_LABEL, DISCARD_CONFIRM, duplicatedToast, TOAST_TEXT } from "@/content/ui";
 import GoalPicker from "@/features/goals/pick/GoalPicker";
 import { getProjects } from "@/features/projects/api/projects";
 import {
@@ -31,48 +40,57 @@ import {
 } from "@/features/projects/utils/projectUtils";
 import { useTaskMutations } from "@/features/tasks/hooks/useTaskMutations";
 import {
+  TASK_PRIORITY_DOT,
   TASK_PRIORITY_LABEL,
   TASK_PRIORITY_ORDER,
   TASK_STATUS_LABEL,
   TASK_STATUS_ORDER,
+  TASK_STATUS_TONE,
 } from "@/features/tasks/taskModel";
 
+import { cn } from "@/lib/cn";
 import { toDateKey } from "@/lib/date";
 import { projectQueryKeys } from "@/lib/queryKeys";
 
 import type { Goal } from "@/features/goals/types/goal";
 import type { Task } from "@/features/tasks/types/task";
 
-type Draft = Pick<Task, "status" | "goalId" | "dueDate" | "priority" | "description">;
+type Draft = Pick<
+  Task,
+  "title" | "status" | "goalId" | "startedAt" | "dueDate" | "priority" | "description"
+>;
 
 const toDraft = (task: Task): Draft => ({
+  title: task.title,
   status: task.status,
+  startedAt: task.startedAt,
   goalId: task.goalId,
   dueDate: task.dueDate,
   priority: task.priority,
   description: task.description,
 });
 
+// 새 태스크 id (목업 저장: 만든 시각을 id로)
+const createTaskId = () => Date.now();
+
 type TaskDetailDrawerProps = {
   task: Task | null;
   projectName: string;
   goals: Goal[];
   onClose: () => void;
-  onToggleDone: (task: Task) => void;
   onDelete: (task: Task) => void;
 };
 
 /**
- * 태스크 상세 드로어 (보드 05-b · 프로토타입 taskDetail). 위 작은 글 「태스크 · 프로젝트」 + 이름 20,
- * 머리 ⋯ · 넓게 보기 · 닫기. 상태 3칸 + 지연 배지 → 목표 · 마감일(요일 · 「N일 지남」) · 우선순위 속성 줄(라벨 88) → 설명.
- * [저장]은 바꾼 것이 있을 때만.
+ * 태스크 상세 드로어 (보드 05-b · 05-b2 · CHANGES-1201 D). 머리: 위치 「태스크 · 프로젝트 · 목표」 + 큰 이름(눌러서 고침) ·
+ * ⋯(복제 · 삭제) · ⤢ · ✕. 본문: 상태(색 점) → 목표 → 기간(시작일 = 진행 중으로 바꾼 날 · 마감일 · 「총 n일」, 「지남」은 마감 아래만)
+ * → 우선순위 → 설명. 아래 [취소] [저장], 저장은 바꾼 것이 있을 때만.
  */
 export default function TaskDetailDrawer({
   task,
   projectName,
   goals,
   onClose,
-  onToggleDone,
   onDelete,
 }: TaskDetailDrawerProps) {
   const toast = useToast();
@@ -85,7 +103,7 @@ export default function TaskDetailDrawer({
   const [isWide, setIsWide] = useState(false);
   const [isPriorityOpen, setIsPriorityOpen] = useState(false);
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
-  const { updateTaskMutation } = useTaskMutations(task?.projectId ?? "all");
+  const { updateTaskMutation, createTaskMutation } = useTaskMutations(task?.projectId ?? "all");
 
   if ((task?.id ?? null) !== openedFor) {
     setOpenedFor(task?.id ?? null);
@@ -139,14 +157,39 @@ export default function TaskDetailDrawer({
     }
   };
 
+  const duplicate = async () => {
+    if (!task) {
+      return;
+    }
+    try {
+      const copy = {
+        ...task,
+        id: createTaskId(),
+        title: `${task.title.slice(0, 20)} (사본)`,
+        fromMemoId: undefined,
+      };
+      await createTaskMutation.mutateAsync(copy);
+      await queryClient.invalidateQueries({ queryKey: projectQueryKeys.all });
+      toast(duplicatedToast(copy.title));
+    } catch (error) {
+      toast(error instanceof Error && error.message ? error.message : TOAST_TEXT.saveFailed, {
+        kind: "bad",
+      });
+    }
+  };
+
+  const goalName = goals.find((goal) => goal.id === task?.goalId)?.title;
+  // 시작일은 진행 중으로 바꾼 날 (고칠 수 있음) · 시작 전이면 「시작 전」 (CHANGES-1201 D)
+  const isNotStarted = draft?.status === "TODO" && !draft.startedAt;
+
   return (
     <>
       <Drawer
         isOpen={Boolean(task)}
         onClose={requestClose}
-        title={task?.title ?? ""}
-        titleSize="xl"
-        kicker={`태스크 · ${projectName}`}
+        title={draft?.title ?? task?.title ?? ""}
+        onTitleChange={isLocked ? undefined : (title) => update({ title })}
+        kicker={["태스크", projectName, goalName].filter(Boolean).join(" · ")}
         panelRef={panelRef}
         initialFocusRef={panelRef}
         wide={isWide}
@@ -157,20 +200,19 @@ export default function TaskDetailDrawer({
                 {(close) => (
                   <>
                     <MenuItem
-                      icon={<Check />}
+                      icon={<DuplicateIcon />}
                       disabled={isLocked}
                       onSelect={() => {
                         close();
-                        onToggleDone(task);
-                        onClose();
+                        void duplicate();
                       }}
                     >
-                      {task.status === "DONE" ? "완료 취소" : "완료"}
+                      복제
                     </MenuItem>
                     <MenuSeparator />
                     <MenuItem
                       danger
-                      icon={<Trash2 />}
+                      icon={<TrashIcon />}
                       disabled={isLocked}
                       onSelect={() => {
                         close();
@@ -191,20 +233,27 @@ export default function TaskDetailDrawer({
                 onClick={() => setIsWide((wide) => !wide)}
                 className="max-md:hidden"
               >
-                {isWide ? <Minimize2 size={16} aria-hidden /> : <Maximize2 size={16} aria-hidden />}
+                {isWide ? (
+                  <Minimize2 size={18} aria-hidden />
+                ) : (
+                  <ExpandIcon size={18} aria-hidden />
+                )}
               </Button>
             </>
           ) : null
         }
         footer={
-          <Button
-            variant="primary"
-            disabled={isLocked || !isDirty || updateTaskMutation.isPending}
-            lockedTip={lockTip}
-            onClick={() => void save()}
-          >
-            {BUTTON_LABEL.save}
-          </Button>
+          <>
+            <Button onClick={requestClose}>{BUTTON_LABEL.cancel}</Button>
+            <Button
+              variant="primary"
+              disabled={isLocked || !isDirty || updateTaskMutation.isPending}
+              lockedTip={lockTip}
+              onClick={() => void save()}
+            >
+              {BUTTON_LABEL.save}
+            </Button>
+          </>
         }
       >
         {draft ? (
@@ -219,60 +268,95 @@ export default function TaskDetailDrawer({
                 {lockTip}
               </p>
             ) : null}
-            <div className="flex flex-wrap items-center gap-2">
-              <span data-tip={lockTip} className="inline-flex">
+            <Field label="상태">
+              <span data-tip={lockTip} className="flex">
                 <Segmented
                   label="태스크 상태"
+                  fill
                   value={draft.status}
                   onChange={(status) => update({ status })}
                   items={TASK_STATUS_ORDER.map((status) => ({
                     value: status,
-                    label: TASK_STATUS_LABEL[status],
+                    // 상태 칸 색 점 (CHANGES-1201 D · 보드 05-b)
+                    label: (
+                      <>
+                        <span
+                          aria-hidden
+                          className={cn(
+                            "mr-0.5 size-1.5 rounded-full",
+                            badgeDotClassName[TASK_STATUS_TONE[status]],
+                          )}
+                        />
+                        {TASK_STATUS_LABEL[status]}
+                      </>
+                    ),
                     disabled: isLocked,
                   }))}
                 />
               </span>
-              {late != null ? <Badge tone="bad">{late}일 지남</Badge> : null}
-            </div>
-            <PropertyRow label="목표">
+            </Field>
+            <Field label="목표">
               <GoalPicker
-                variant="row"
                 goals={goals}
                 value={draft.goalId ?? null}
                 onChange={(goalId) => update({ goalId: goalId ?? undefined })}
               />
-            </PropertyRow>
-            <PropertyRow label="마감일">
-              <DateField
-                variant="row"
-                label="마감일"
-                value={draft.dueDate}
-                // 태스크 마감 ≤ 목표 마감 ≤ 프로젝트 마감 (REBUILD 6 날짜 범위)
-                max={dueLimit}
-                onChange={(dueDate) => update({ dueDate })}
-                trailing={
-                  late != null ? <span className="text-[var(--bad)]">{late}일 지남</span> : null
-                }
-              />
-            </PropertyRow>
-            <PropertyRow label="우선순위">
+            </Field>
+            <PeriodFields
+              startValue={draft.startedAt ?? ""}
+              endValue={draft.dueDate}
+              start={
+                <DateField
+                  label="시작일"
+                  value={draft.startedAt ?? ""}
+                  placeholder={isNotStarted ? "시작 전" : undefined}
+                  max={draft.dueDate || undefined}
+                  onChange={(startedAt) => update({ startedAt: startedAt || undefined })}
+                />
+              }
+              startHelp={isNotStarted ? "진행 중이 되면 자동으로" : "진행 중으로 바꾼 날 (자동)"}
+              end={
+                <DateField
+                  label="마감일"
+                  value={draft.dueDate}
+                  // 태스크 마감 ≤ 목표 마감 ≤ 프로젝트 마감 (REBUILD 6 날짜 범위)
+                  min={draft.startedAt || undefined}
+                  max={dueLimit}
+                  onChange={(dueDate) => update({ dueDate })}
+                />
+              }
+              // 「지남」은 마감 아래만 (CHANGES-1201 D)
+              endHelp={
+                late != null ? (
+                  <span className="inline-flex items-center gap-1 text-[var(--bad)]">
+                    <WarningIcon size={12} aria-hidden />
+                    {late}일 지났어요
+                  </span>
+                ) : null
+              }
+            />
+            <Field label="우선순위">
               <button
                 ref={priorityRef}
                 type="button"
                 aria-haspopup="listbox"
                 aria-expanded={isPriorityOpen}
                 onClick={() => setIsPriorityOpen((open) => !open)}
-                className="kit-focus -ml-2.5 flex min-h-9 cursor-pointer items-center gap-2 rounded-[var(--radius-sm)] px-2.5 text-sm hover:bg-[var(--s3)]"
+                className="kit-focus flex h-10 w-full cursor-pointer items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--input-line)] bg-[var(--surface)] px-3 text-left text-sm hover:border-[var(--input-line-h)] disabled:cursor-not-allowed disabled:bg-[var(--s2)] max-lg:h-12"
               >
-                {TASK_PRIORITY_LABEL[draft.priority]}
-                <ChevronDown size={16} aria-hidden className="text-[var(--t3)]" />
+                {/* 앞자리 16 슬롯: 우선순위는 색 점 (CHANGES-1201 M-9) */}
+                <span aria-hidden className="flex size-4 shrink-0 items-center justify-center">
+                  <span className={cn("size-2 rounded-full", TASK_PRIORITY_DOT[draft.priority])} />
+                </span>
+                <span className="flex-1">{TASK_PRIORITY_LABEL[draft.priority]}</span>
+                <ChevronDownIcon size={16} aria-hidden className="shrink-0 text-[var(--t3)]" />
               </button>
               <Popover
                 isOpen={isPriorityOpen}
                 onClose={() => setIsPriorityOpen(false)}
                 anchorRef={priorityRef}
                 title="우선순위"
-                width={200}
+                width="anchor"
                 role="listbox"
               >
                 {TASK_PRIORITY_ORDER.map((priority) => (
@@ -288,7 +372,7 @@ export default function TaskDetailDrawer({
                   </PickRow>
                 ))}
               </Popover>
-            </PropertyRow>
+            </Field>
             <Field label="설명" htmlFor={descriptionId}>
               <TextArea
                 id={descriptionId}
@@ -302,9 +386,13 @@ export default function TaskDetailDrawer({
           </fieldset>
         ) : null}
       </Drawer>
-      <DiscardConfirmDialog
+      <ConfirmDialog
         isOpen={isConfirmOpen}
         withinRef={panelRef}
+        title={DISCARD_CONFIRM.title}
+        text={DISCARD_CONFIRM.text}
+        cancelLabel={BUTTON_LABEL.keepEditing}
+        confirmLabel={BUTTON_LABEL.close}
         onClose={() => setIsConfirmOpen(false)}
         onConfirm={() => {
           setIsConfirmOpen(false);
@@ -312,15 +400,5 @@ export default function TaskDetailDrawer({
         }}
       />
     </>
-  );
-}
-
-/** 상세 드로어 속성 줄 (보드 05-b): 라벨 88 · 14 --t2 | 값 */
-function PropertyRow({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="flex min-h-10 items-center gap-3">
-      <span className="w-22 shrink-0 text-sm text-[var(--t2)]">{label}</span>
-      <div className="min-w-0 flex-1">{children}</div>
-    </div>
   );
 }

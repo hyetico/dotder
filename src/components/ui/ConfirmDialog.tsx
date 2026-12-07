@@ -4,7 +4,7 @@ import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
 
 import Button from "@/components/ui/Button";
-import { Trash2 } from "@/components/ui/icon";
+import { TrashIcon } from "@/components/ui/icon";
 import { useLayer, usePresence } from "@/components/ui/useLayer";
 
 import {
@@ -99,7 +99,7 @@ export default function ConfirmDialog({
             aria-hidden
             className="mb-2 inline-flex size-10 items-center justify-center rounded-[var(--radius-md)] bg-[var(--badge-bad-bg)] text-[var(--bad)]"
           >
-            <Trash2 size={20} />
+            <TrashIcon size={20} />
           </span>
         ) : null}
         <h2 className="text-lg font-semibold">{title}</h2>

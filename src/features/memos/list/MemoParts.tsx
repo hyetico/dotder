@@ -2,53 +2,46 @@
 
 import { useRef, useState } from "react";
 
-import { useQuery } from "@tanstack/react-query";
-
+import AddedLabel from "@/components/ui/AddedLabel";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
-import { Folder, ListChecks, Target, Trash2 } from "@/components/ui/icon";
-import { MenuItem, MenuSeparator, MoreMenu, PickRow } from "@/components/ui/Menu";
-import Popover from "@/components/ui/Popover";
-import SearchField from "@/components/ui/SearchField";
-import { useToast } from "@/components/ui/Toast";
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
+import { ForwardIcon, GoalIcon, TaskIcon, TrashIcon } from "@/components/ui/icon";
+import { MenuItem, MenuSeparator, MoreMenu } from "@/components/ui/Menu";
+import Pin from "@/components/ui/Pin";
 
-import { BUTTON_LABEL, INLINE_SAVE_TEXT, TOAST_TEXT } from "@/content/ui";
-import { useGoalMutations } from "@/features/goals/hooks/useGoalMutations";
-import { deleteMemo, registerMemo, restoreMemo, updateMemo } from "@/features/memos/api/memos";
-import { getProjects } from "@/features/projects/api/projects";
+import { BUTTON_LABEL, INLINE_SAVE_TEXT } from "@/content/ui";
+import { updateMemo } from "@/features/memos/api/memos";
+import MemoDetailDrawer from "@/features/memos/detail/MemoDetailDrawer";
+import { useMemoActions } from "@/features/memos/list/useMemoActions";
 import { formatMonthDot } from "@/features/projects/detail/projectOverviewModel";
-import { getProjectAddLockTip } from "@/features/projects/utils/projectUtils";
-import { useTaskMutations } from "@/features/tasks/hooks/useTaskMutations";
 
 import { cn } from "@/lib/cn";
-import { formatDate, formatRelativeTime } from "@/lib/date";
-import { projectColorVar } from "@/lib/projectPalette";
-import { projectQueryKeys } from "@/lib/queryKeys";
 
-import type { Goal } from "@/features/goals/types/goal";
 import type { Memo } from "@/features/memos/types/memo";
 
-// 이틀 안이면 「n시간 전 · 어제」, 그 뒤는 MM.DD (보드 T 07 「어제」 · 「11.18」)
-/** 이틀 안이면 「n시간 전 · 어제」, 그 뒤는 MM.DD */
-export const memoWhen = (createdAt: string) => {
-  const text = formatRelativeTime(createdAt);
-  return /^\d{4}\./.test(text) ? formatMonthDot(createdAt.slice(0, 10)) : text;
-};
-
 /**
- * 메모 쓰는 칸 (보드 T · M 07 · T · M 11). 카드 안 글 칸 + 오른쪽 [저장] xs, ⌘/Ctrl+Enter로도 저장.
+ * 메모 쓰는 카드 (보드 07 · 11 · T · M 07 · T · M 11 · CHANGES-1201 M-13). 쓰기 칸 + 오른쪽 아래 [저장], ⌘/Ctrl+Enter로도 저장.
+ * wide = 웹(16 · 쓰기 칸 64 · [저장] sm) · compact = 태블릿 · 모바일(12 / 14 · 한 줄 · [저장] xs). 막히면 흐림 + 툴팁.
+ *
+ * @example
+ * <MemoComposer size="wide" placeholder="메모 입력" onSave={save} />
  */
 export function MemoComposer({
   onSave,
   placeholder,
   lockedTip,
+  size = "compact",
 }: {
   onSave: (title: string) => Promise<unknown>;
   placeholder: string;
-  /** 메모를 더할 수 없는 까닭 (완료 프로젝트). 넘기면 쓰는 칸 · [저장]이 막힌다 */
+  /** 메모를 더할 수 없는 까닭 (지연 · 보류 · 완료 프로젝트). 넘기면 쓰는 칸 · [저장]이 막힌다 */
   lockedTip?: string;
+  /** wide는 웹에서만 · compact는 태블릿 · 모바일에서만 보인다 */
+  size?: "wide" | "compact";
 }) {
   const [text, setText] = useState("");
+  const isWide = size === "wide";
   const save = () => {
     const title = text.trim();
     if (!title) {
@@ -58,12 +51,22 @@ export function MemoComposer({
   };
 
   return (
-    <Card className="flex flex-col gap-2 px-3.5 py-3 lg:hidden">
+    <Card
+      field
+      data-tip={lockedTip}
+      aria-disabled={lockedTip ? true : undefined}
+      className={cn(
+        "flex flex-col",
+        isWide ? "gap-3 p-4 max-lg:hidden" : "gap-2 px-3.5 py-3 lg:hidden",
+        // 막힌 쓰기 카드는 흐림 .55 (CHANGES-1201 M-15 · 보드 07)
+        lockedTip && "opacity-55",
+      )}
+    >
       <textarea
         data-quick-input="memo"
         value={text}
         rows={1}
-        aria-label="메모 적기"
+        aria-label="메모 입력"
         placeholder={placeholder}
         disabled={Boolean(lockedTip)}
         onChange={(event) => setText(event.target.value)}
@@ -73,12 +76,15 @@ export function MemoComposer({
             save();
           }
         }}
-        className="kit-input min-h-5.5 resize-none bg-transparent text-sm leading-5.5 outline-none placeholder:text-[var(--t3)]"
+        className={cn(
+          "kit-input resize-none bg-transparent text-sm leading-5.5 outline-none placeholder:text-[var(--t3)] disabled:cursor-not-allowed",
+          isWide ? "min-h-16" : "min-h-5.5",
+        )}
       />
       <div className="flex justify-end">
         <Button
           variant="primary"
-          size="xs"
+          size={isWide ? "sm" : "xs"}
           disabled={!text.trim()}
           lockedTip={lockedTip}
           onClick={save}
@@ -90,49 +96,39 @@ export function MemoComposer({
   );
 }
 
-// 새 태스크 id (목업 저장: 만든 시각을 id로)
-const createTaskId = () => Date.now();
+/** 카드 날짜 (세 기기 같음): 「11.09 작성」 · 고쳤으면 「11.10 수정」 (CHANGES-1201 B). 옛 데이터에 updatedAt이 없으면 작성 */
+const memoStamp = (memo: Memo) =>
+  memo.updatedAt
+    ? `${formatMonthDot(memo.updatedAt.slice(0, 10))} 수정`
+    : `${formatMonthDot(memo.createdAt.slice(0, 10))} 작성`;
 
 /**
- * 메모 카드 (보드 07 · 11 · 07-a · 11-a · 07-b · 11-b). 웹은 3열 카드(16/48/16/16 · 최소 128), 태블릿 · 모바일은 한 열 14.
- * 누르면 그 자리에서 고치고(테두리 --primary) 칸을 벗어나면 바로 저장 · 「저장됨」 (REBUILD 4-3).
- * ⋯: 태스크로 만들기 · 목표로 만들기 · 연결 바꾸기(11-c) · 삭제.
- *
- * @param link - 아래 줄에 보일 연결. goal: 연결 목표(상세 메모 탭) · project: 연결 프로젝트(전체 메모)
+ * 메모 카드 = 핀 메모 (보드 MU-W-P1 · PN-W-01 ① · 11 · 07 · CHANGES-1201 L-3).
+ * 겉 카드(--surface · 그림자 · 안쪽 좌우 · 아래 8 · 웹 높이 280) → 위 흰 칸 40(가운데 압정 · 오른쪽 ⋮ xs) →
+ * 메모지(--memo-bg · 안쪽 16 / 16 / 14 · 줄 사이 10): 내용(제목 없음 · 14/22 · 웹 7줄 · 태블릿 · 모바일 3줄) → 맨 아래 라벨 · 날짜.
+ * 누르면 그 자리에서 고치고(메모지 테두리 2 --primary) 칸을 벗어나면 바로 저장 · 「저장됨」 (REBUILD 4-3 · M-3).
+ * ⋮: 상세 보기 · ─ · 태스크 추가 · 목표 추가 · ─ · 삭제(확인창) (CHANGES-1201 A · 아이콘 16).
  */
-export function MemoCard({
-  memo,
-  goals,
-  link,
-  onChanged,
-}: {
-  memo: Memo;
-  goals: Goal[];
-  link: "goal" | "project";
-  onChanged: () => Promise<unknown>;
-}) {
-  const toast = useToast();
+export function MemoCard({ memo, onChanged }: { memo: Memo; onChanged: () => Promise<unknown> }) {
   const cardRef = useRef<HTMLElement>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [text, setText] = useState(memo.title);
   const [saveState, setSaveState] = useState<"idle" | "saved" | "failed">("idle");
-  const [isLinkOpen, setIsLinkOpen] = useState(false);
-  const { addGoalAsync } = useGoalMutations();
-  const { data: projects = [] } = useQuery({
-    queryKey: projectQueryKeys.all,
-    queryFn: getProjects,
-  });
-  const project = projects.find((item) => item.id === memo.projectId) ?? null;
-  // 완료 프로젝트의 메모는 고칠 수 없고, 추가가 막힌 프로젝트(지연 · 보류 · 완료 · 마감 지난 계획)에서는
-  // 태스크 · 목표로 바꾸기도 막는다 (상태표 ST-T-01 · CHANGES-1130 G)
-  const isReadOnly = project?.status === "DONE";
-  const isConvertLocked = Boolean(getProjectAddLockTip(project));
-  const { createTaskMutation } = useTaskMutations(project?.id ?? "all");
-  const [linkQuery, setLinkQuery] = useState("");
-  const linkedGoal =
-    memo.registration?.kind === "goal"
-      ? goals.find((goal) => goal.id === memo.registration?.targetId)
-      : undefined;
+  const [isDetailOpen, setIsDetailOpen] = useState(false);
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const { project, addLockTip, canAdd, addTask, addGoal, remove } = useMemoActions(memo, onChanged);
+  // 완료 프로젝트의 메모는 고칠 수 없다 (상태표 ST-T-01). 추가가 막힌 프로젝트(지연 · 보류 · 완료 · 마감 지난 계획)는
+  // 「태스크 추가」 · 「목표 추가」를 흐리게 + 까닭 툴팁 (CHANGES-1201 정할 것 4)
+  // 보류 프로젝트의 메모도 잠근다 (CHANGES-1201 D)
+  const isReadOnly = project?.status === "DONE" || project?.status === "ON_HOLD";
+  // 추가한 개수: 새 목록 + 예전 한 번 등록(registration)
+  const legacy = memo.registration;
+  const addedTaskCount =
+    (memo.addedTaskIds?.length ?? 0) +
+    (legacy?.kind === "task" && !memo.addedTaskIds?.includes(legacy.targetId) ? 1 : 0);
+  const addedGoalCount =
+    (memo.addedGoalIds?.length ?? 0) +
+    (legacy?.kind === "goal" && !memo.addedGoalIds?.includes(legacy.targetId) ? 1 : 0);
 
   const save = async () => {
     setIsEditing(false);
@@ -152,78 +148,14 @@ export function MemoCard({
     }
   };
 
-  const toTask = async () => {
-    try {
-      const id = createTaskId();
-      await createTaskMutation.mutateAsync({
-        id,
-        // 연결 없는 메모에서 만든 태스크는 프로젝트 없음(0 · 목업 저장)
-        projectId: project?.id ?? 0,
-        title: memo.title.split("\n")[0].slice(0, 40),
-        description: "",
-        status: "TODO",
-        priority: "MEDIUM",
-        dueDate: "",
-        createdBy: 0,
-        order: 0,
-      });
-      await registerMemo(memo.id, { kind: "task", targetId: id, projectId: project?.id ?? null });
-      await onChanged();
-      toast(TOAST_TEXT.memoToTask);
-    } catch (error) {
-      toast(error instanceof Error && error.message ? error.message : TOAST_TEXT.saveFailed);
-    }
-  };
-
-  const toGoal = async () => {
-    try {
-      const goal = await addGoalAsync({
-        projectId: project?.id ?? null,
-        teamId: project?.teamId ?? null,
-        title: memo.title.split("\n")[0].slice(0, 40),
-        description: "",
-        status: "NOT_STARTED",
-        color: project?.color ?? null,
-        icon: "layout",
-        tags: [],
-        startDate: "",
-        endDate: "",
-      });
-      await registerMemo(memo.id, {
-        kind: "goal",
-        targetId: goal.id,
-        projectId: project?.id ?? null,
-      });
-      await onChanged();
-      toast(TOAST_TEXT.memoToGoal);
-    } catch (error) {
-      toast(error instanceof Error && error.message ? error.message : TOAST_TEXT.saveFailed);
-    }
-  };
-
-  const relink = async (projectId: number | null) => {
-    setIsLinkOpen(false);
-    await updateMemo(memo.id, { projectId });
-    await onChanged();
-    toast(TOAST_TEXT.memoRelinked);
-  };
-
-  const remove = async () => {
-    await deleteMemo(memo.id);
-    await onChanged();
-    toast(TOAST_TEXT.deleted, {
-      undo: () => void restoreMemo(memo).then(onChanged),
-    });
-  };
-
   return (
     <Card
       as="li"
       ref={cardRef}
+      elevated
       interactive
-      selected={isEditing}
-      // 웹 16/48/16/16 · 최소 128 · 사이 12, 태블릿 · 모바일 14 · 사이 6 (보드 07 · T 07)
-      className="flex min-w-0 flex-col gap-1.5 py-3.5 pr-10 pl-3.5 lg:min-h-32 lg:gap-3 lg:py-4 lg:pr-12 lg:pl-4"
+      // 웹 높이 280 고정 · 4열 (L-3) · 호버 그림자 한 단계 (K-1)
+      className="flex min-w-0 flex-col px-2 pb-2 lg:h-70"
     >
       {isEditing || isReadOnly ? null : (
         <button
@@ -233,10 +165,72 @@ export function MemoCard({
           className="kit-focus absolute inset-0 cursor-text rounded-[inherit]"
         />
       )}
-      <div className="flex flex-1 flex-col gap-1">
+      {/* 위 흰 칸 40: 가운데 압정 · 오른쪽 ⋮ */}
+      <div className="relative h-10 shrink-0">
+        <Pin className="absolute top-2 left-1/2 -translate-x-1/2" />
+        <span className="absolute top-1.5 right-0.5 z-10">
+          <MoreMenu label="메모 메뉴" title="메모" size="xs" orientation="vertical">
+            {(close) => (
+              <>
+                <MenuItem
+                  icon={<ForwardIcon />}
+                  onSelect={() => {
+                    close();
+                    setIsDetailOpen(true);
+                  }}
+                >
+                  상세 보기
+                </MenuItem>
+                <MenuSeparator />
+                {/* 누르면 바로 추가 · 몇 번이든 (CHANGES-1201 A). 프로젝트 없는 메모는 프로젝트 없는 태스크 · 목표로 (K-3) */}
+                <MenuItem
+                  icon={<TaskIcon />}
+                  disabled={!canAdd}
+                  disabledTip={addLockTip}
+                  onSelect={() => {
+                    close();
+                    void addTask();
+                  }}
+                >
+                  태스크 추가
+                </MenuItem>
+                <MenuItem
+                  icon={<GoalIcon />}
+                  disabled={!canAdd}
+                  disabledTip={addLockTip}
+                  onSelect={() => {
+                    close();
+                    void addGoal();
+                  }}
+                >
+                  목표 추가
+                </MenuItem>
+                <MenuSeparator />
+                <MenuItem
+                  danger
+                  icon={<TrashIcon />}
+                  onSelect={() => {
+                    close();
+                    setIsDeleteOpen(true);
+                  }}
+                >
+                  삭제
+                </MenuItem>
+              </>
+            )}
+          </MoreMenu>
+        </span>
+      </div>
+      {/* 메모지. 고치는 중이거나 상세를 연 메모는 테두리 2 --primary (M-3 · CHANGES-1201 D) */}
+      <div
+        className={cn(
+          "flex min-h-0 flex-1 flex-col gap-2.5 rounded-[var(--radius-sm)] bg-[var(--memo-bg)] px-4 pt-4 pb-3.5",
+          (isEditing || isDetailOpen) && "shadow-[inset_0_0_0_2px_var(--primary)]",
+        )}
+      >
         {isEditing ? (
           <textarea
-            // 카드를 누르면 바로 쓸 수 있게 초점을 준다 (보드 07-a)
+            // 카드를 누르면 바로 쓸 수 있게 초점을 준다 (보드 07-a · 11-a)
             autoFocus
             value={text}
             aria-label="메모"
@@ -249,56 +243,25 @@ export function MemoCard({
                 setIsEditing(false);
               }
             }}
-            className="kit-input min-h-16.5 w-full flex-1 resize-none bg-transparent text-sm leading-5.5 outline-none"
+            className="kit-input relative z-10 min-h-16.5 w-full flex-1 resize-none bg-transparent text-sm leading-5.5 outline-none"
           />
         ) : (
-          <span
-            className={cn(
-              "text-sm [overflow-wrap:anywhere] max-lg:line-clamp-1",
-              // 보드 07: 3줄 · 22 / 보드 11: 4줄 · 20
-              link === "goal" ? "leading-5.5 lg:line-clamp-3" : "leading-5 lg:line-clamp-4",
-            )}
-          >
+          // 내용 14/22 · 줄바꿈은 그대로 · 한글 단어 안 끊김 · 웹 7줄 · 태블릿 · 모바일 3줄 (L-3)
+          <span className="line-clamp-3 text-sm leading-5.5 break-keep whitespace-pre-line lg:line-clamp-7">
             {memo.title}
           </span>
         )}
-        {link === "project" ? <span className="flex-1 max-lg:hidden" /> : null}
-        <span className="flex items-center gap-2 text-xs text-[var(--t3)]">
-          <span className="truncate lg:hidden">
-            {(link === "goal" ? linkedGoal?.title : project?.name) ?? "연결 없음"} ·{" "}
-            {memoWhen(memo.createdAt)}
+        <span className="flex-1 max-lg:hidden" />
+        {/* 맨 아래 줄: 왼쪽 「추가한 것」 라벨 · 오른쪽 끝 날짜 */}
+        <div className="flex min-h-6 items-center gap-1.5 text-xs text-[var(--t3)]">
+          <AddedLabel kind="task" count={addedTaskCount} />
+          <AddedLabel kind="goal" count={addedGoalCount} />
+          <span className="ml-auto shrink-0 whitespace-nowrap">
+            {memoStamp(memo)}
+            {saveState === "saved" ? <> · {INLINE_SAVE_TEXT.saved}</> : null}
           </span>
-          {link === "goal" ? (
-            <>
-              <span className="max-lg:hidden">{formatDate(memo.createdAt.slice(0, 10))}</span>
-              {linkedGoal ? (
-                <span className="inline-flex h-5 min-w-0 items-center gap-1 truncate rounded-full border border-[var(--border)] px-2 text-[var(--t2)] max-lg:hidden">
-                  <Target size={12} aria-hidden />
-                  {linkedGoal.title}
-                </span>
-              ) : null}
-            </>
-          ) : (
-            // 보드 11: 점 8 + 연결 프로젝트(없으면 회색 「연결 없음」) · 오른쪽 MM.DD
-            <span className="flex min-w-0 flex-1 items-center gap-1.5 max-lg:hidden">
-              <span
-                aria-hidden
-                className={cn(
-                  "size-2 shrink-0 rounded-full",
-                  !project && "bg-[var(--badge-n-dot)]",
-                )}
-                style={project ? { background: projectColorVar(project.color) } : undefined}
-              />
-              <span className="min-w-0 truncate">{project?.name ?? "연결 없음"}</span>
-              <span className="ml-auto shrink-0">
-                {formatMonthDot(memo.createdAt.slice(0, 10))}
-              </span>
-            </span>
-          )}
-          {saveState === "saved" ? (
-            <span className="ml-auto">{INLINE_SAVE_TEXT.saved}</span>
-          ) : saveState === "failed" ? (
-            <span className="relative z-10 ml-auto text-[var(--bad)]">
+          {saveState === "failed" ? (
+            <span className="relative z-10 text-[var(--bad)]">
               {INLINE_SAVE_TEXT.failed} ·{" "}
               <button
                 type="button"
@@ -309,98 +272,32 @@ export function MemoCard({
               </button>
             </span>
           ) : null}
-        </span>
+        </div>
       </div>
-      <span className="absolute top-2.5 right-2.5 z-10">
-        <MoreMenu label="메모 메뉴" title="메모" size="xs">
-          {(close) => (
-            <>
-              <MenuItem
-                icon={<ListChecks />}
-                disabled={isConvertLocked || memo.registration != null}
-                onSelect={() => {
-                  close();
-                  void toTask();
-                }}
-              >
-                태스크로 만들기
-              </MenuItem>
-              <MenuItem
-                icon={<Target />}
-                disabled={isConvertLocked || memo.registration != null}
-                onSelect={() => {
-                  close();
-                  void toGoal();
-                }}
-              >
-                목표로 만들기
-              </MenuItem>
-              <MenuItem
-                icon={<Folder />}
-                onSelect={() => {
-                  close();
-                  setIsLinkOpen(true);
-                }}
-              >
-                연결 바꾸기
-              </MenuItem>
-              <MenuSeparator />
-              <MenuItem
-                danger
-                icon={<Trash2 />}
-                onSelect={() => {
-                  close();
-                  void remove();
-                }}
-              >
-                삭제
-              </MenuItem>
-            </>
-          )}
-        </MoreMenu>
-      </span>
-      <Popover
-        isOpen={isLinkOpen}
-        onClose={() => setIsLinkOpen(false)}
-        anchorRef={cardRef}
-        title="연결 바꾸기"
-        width={300}
-        align="end"
-        role="listbox"
-      >
-        <div className="p-1">
-          <SearchField
-            value={linkQuery}
-            onChange={setLinkQuery}
-            placeholder="프로젝트 검색"
-            ariaLabel="프로젝트 검색"
-          />
-        </div>
-        <div className="flex max-h-80 flex-col overflow-y-auto [&>*]:shrink-0">
-          {projects
-            .filter((item) => item.name.includes(linkQuery.trim()))
-            .map((item) => (
-              <PickRow
-                key={item.id}
-                selected={item.id === memo.projectId}
-                onSelect={() => void relink(item.id)}
-                leading={
-                  <span
-                    aria-hidden
-                    className="size-2.5 rounded-full"
-                    style={{ background: projectColorVar(item.color) }}
-                  />
-                }
-              >
-                {item.name}
-              </PickRow>
-            ))}
-          <MenuSeparator />
-          <PickRow selected={memo.projectId == null} onSelect={() => void relink(null)}>
-            프로젝트 없음
-          </PickRow>
-        </div>
-      </Popover>
+      <MemoDetailDrawer
+        memo={memo}
+        isOpen={isDetailOpen}
+        onClose={() => setIsDetailOpen(false)}
+        onChanged={onChanged}
+        onRequestDelete={() => setIsDeleteOpen(true)}
+      />
+      <ConfirmDialog
+        isOpen={isDeleteOpen}
+        title="메모를 지울까요?"
+        text={
+          addedTaskCount || addedGoalCount
+            ? `추가한 태스크 ${addedTaskCount}개 · 목표 ${addedGoalCount}개는 그대로 남아요.`
+            : undefined
+        }
+        confirmLabel={BUTTON_LABEL.delete}
+        tone="danger"
+        onClose={() => setIsDeleteOpen(false)}
+        onConfirm={() => {
+          setIsDeleteOpen(false);
+          setIsDetailOpen(false);
+          void remove();
+        }}
+      />
     </Card>
   );
 }

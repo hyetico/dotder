@@ -73,6 +73,10 @@ const variantClassName: Record<ButtonVariant, string> = {
     "border-[var(--bad)] bg-[var(--bad)] text-[var(--btn-danger-fg)] hover:border-[var(--btn-danger-h)] hover:bg-[var(--btn-danger-h)] disabled:opacity-40 aria-disabled:opacity-40",
 };
 
+// 잠긴 주 버튼(lockedTip)은 회색으로 바꾸지 않고 같은 검정 + 흐리게 (F-7 · 프로젝트 상세 도구 줄 [＋ 추가])
+const lockedPrimaryClassName =
+  "border-[var(--btn-primary)] bg-[var(--btn-primary)] text-[var(--btn-primary-fg)] opacity-40";
+
 /** 버튼 공통 모양. 링크처럼 버튼이 아닌 요소에 같은 모양을 줄 때도 쓴다. */
 export function buttonClassName({
   variant = "secondary",
@@ -120,6 +124,16 @@ export default function Button({
   ...props
 }: ButtonProps) {
   const classes = cn(buttonClassName({ variant, size, iconOnly, grow }), className);
+  const lockedClasses =
+    lockedTip && variant === "primary"
+      ? cn(
+          buttonClassName({ variant: "secondary", size, iconOnly, grow }).replace(
+            variantClassName.secondary,
+            lockedPrimaryClassName,
+          ),
+          className,
+        )
+      : classes;
   // aria-disabled 버튼은 Tab으로 들어오지 않고 눌러도 아무 일 없다 (40%는 모양 클래스가 맡음)
   const isAriaDisabled = props["aria-disabled"] === true || props["aria-disabled"] === "true";
 
@@ -135,7 +149,7 @@ export default function Button({
           ref={ref}
           type="button"
           aria-disabled="true"
-          className={classes}
+          className={lockedClasses}
           aria-label={props["aria-label"]}
         >
           {children}
