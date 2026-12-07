@@ -37,6 +37,8 @@
   /* 라이트는 선 없이 그림자(--sh-panel)로 경계 */
   --panel-line: transparent;
   --nav-hover: #e8e8e5;
+  /* 사이드바 · ☰ 드로어 메뉴 아이콘(선택 안 됨). 글자용 --t3와 따로 (MSG-1207c · Components ① 색) */
+  --nav-icon: #5e6670;
   /* 패널 그림자 (사이드바 메인 카드도 같음 · Components ①-2) */
   --sh-panel: 0 1px 2px rgb(0 0 0 / 0.06), 0 2px 8px rgb(0 0 0 / 0.04);
   --c-goal: var(--t2);
@@ -231,6 +233,7 @@
   --panel: #16181c;
   --panel-line: #262a30;
   --nav-hover: #1f2227;
+  --nav-icon: #9aa2ab;
   /* 다크는 그림자가 안 보여서 가는 선으로 경계 */
   --sh-panel: 0 0 0 1px var(--panel-line);
   --border: #30353b;

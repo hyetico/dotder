@@ -31,6 +31,8 @@ const ALLOWED_NEW = new Set([
   "--panel-line",
   "--nav-hover",
   "--sh-panel",
+  // MSG-1207c · 사이드바 · 드로어 메뉴 아이콘 (Components ① 색 --nav-icon)
+  "--nav-icon",
   // 예전 태스크 목록 「판」 --panel(#eef0f3 · #22262b)이 새 --panel과 겹쳐 이름만 바꿈 (값 그대로)
   "--task-panel",
   // CHANGES-1201 B · 메모 「추가한 것」 라벨 · 테두리 없는 카드 그림자

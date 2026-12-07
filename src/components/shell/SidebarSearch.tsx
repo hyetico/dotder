@@ -30,7 +30,7 @@ export default function SidebarSearch() {
       )}
       {...{ [SEARCH_TRIGGER_ATTR]: "" }}
     >
-      <SearchIcon size={18} aria-hidden className="shrink-0 text-[var(--t3)]" />
+      <SearchIcon size={18} aria-hidden className="shrink-0 text-[var(--nav-icon)]" />
       <span className="flex-1">검색</span>
     </button>
   );

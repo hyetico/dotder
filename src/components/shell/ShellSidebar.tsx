@@ -167,7 +167,7 @@ export default function ShellSidebar({
           onClick={() => setSearchOpen(true)}
           className={cn(
             railBoxClassName,
-            "my-2 cursor-pointer text-[var(--t3)] hover:bg-[var(--nav-hover)]",
+            "my-2 cursor-pointer text-[var(--nav-icon)] hover:bg-[var(--nav-hover)]",
             isSearchOpen && "bg-[var(--nav-hover)]",
           )}
           {...{ [SEARCH_TRIGGER_ATTR]: "" }}
@@ -191,7 +191,7 @@ export default function ShellSidebar({
                 railBoxClassName,
                 isOn
                   ? "bg-[var(--nav-on-bg)] text-[var(--nav-on-fg)]"
-                  : "text-[var(--t3)] hover:bg-[var(--nav-hover)]",
+                  : "text-[var(--nav-icon)] hover:bg-[var(--nav-hover)]",
               )}
             >
               <Icon size={18} aria-hidden />
@@ -266,7 +266,11 @@ export default function ShellSidebar({
             onClick={onNavigate}
             className={navRowClassName(isOn)}
           >
-            <Icon size={18} aria-hidden className={cn("shrink-0", !isOn && "text-[var(--t3)]")} />
+            <Icon
+              size={18}
+              aria-hidden
+              className={cn("shrink-0", !isOn && "text-[var(--nav-icon)]")}
+            />
             {item.label}
           </Link>
         );
