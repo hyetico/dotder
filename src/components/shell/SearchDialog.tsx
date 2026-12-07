@@ -308,6 +308,12 @@ export default function SearchDialog({
           {row.badge.label}
         </Badge>
       ) : null}
+      {/* 선택된 줄에만 ↵ — 호버와 구분 · 웹 · 태블릿만 (Guide ④ 통합 검색 · CMP-Overlay-3 01-e) */}
+      {index === current ? (
+        <span aria-hidden className="shrink-0 max-md:hidden">
+          <Kbd>↵</Kbd>
+        </span>
+      ) : null}
     </button>
   );
 
