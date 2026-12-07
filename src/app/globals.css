@@ -195,8 +195,6 @@
   /* 커버 · 404 (보드 00 · 13) */
   --cover-bg: #fbfaf8;
   --cover-line: #ece9e4;
-  --tile-muted: #e7ddd0;
-  --tile-ink: #2a2430;
   --tile-empty-line: #c8ccd0;
   /* 메모 「추가한 것」 라벨 · 테두리 없는 카드 그림자 (CHANGES-1201 B) */
   --label-task-bg: #e6efff;
@@ -326,8 +324,6 @@
   --late-chip-bg: #3d1c1e;
   --cover-bg: #16181c;
   --cover-line: #2a2e34;
-  --tile-muted: #585756;
-  --tile-ink: #515059;
   --tile-empty-line: #9aa2ab;
   --label-task-bg: #1e2b45;
   --label-task-fg: #8fb2ff;
