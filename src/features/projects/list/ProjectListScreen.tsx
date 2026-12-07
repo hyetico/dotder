@@ -9,7 +9,14 @@ import { HeaderActions } from "@/components/shell/HeaderActions";
 import { usePageMeta } from "@/components/shell/PageMeta";
 import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
-import { ArchiveIcon, DoneIcon, PlusIcon, ProjectIcon, SearchIcon } from "@/components/ui/icon";
+import {
+  ArchiveIcon,
+  DoneIcon,
+  FilterIcon,
+  PlusIcon,
+  ProjectIcon,
+  SearchIcon,
+} from "@/components/ui/icon";
 import PageTitle from "@/components/ui/PageTitle";
 import Tabs from "@/components/ui/Tabs";
 
@@ -90,6 +97,7 @@ export default function ProjectListScreen({ scope }: { scope: ProjectListScope }
   const counts = useMemo(() => getProjectCounts(projects), [projects]);
   const scoped = scope === "main" ? projects.filter((project) => project.isMain) : projects;
   const visible = useMemo(() => selectProjects(scoped, query), [scoped, query]);
+  const isFiltered = query.lateOnly || query.tags.length > 0 || query.colors.length > 0;
   // 탭 · 필터 · 정렬 · 검색이 바뀌면 다시 24개부터
   const listKey = `${scope}|${JSON.stringify(query)}`;
   const [shownKey, setShownKey] = useState(listKey);
@@ -212,11 +220,40 @@ export default function ProjectListScreen({ scope }: { scope: ProjectListScope }
                   title="지연된 프로젝트가 없어요"
                   text="마감일이 지난 프로젝트가 생기면 여기에 모여요"
                 />
-              ) : !isLoading && visible.length === 0 ? (
+              ) : !isLoading && visible.length === 0 && query.keyword.trim() ? (
+                // 검색과 필터가 함께 걸려 0개면 검색 결과 없음 쪽 (Guide ⑤ 「조건별 상태」)
                 <EmptyState
                   icon={<SearchIcon size={48} />}
+                  title={`‘${query.keyword.trim()}’와 일치하는 프로젝트가 없어요`}
+                  text="검색어를 확인하거나 다른 말로 찾아 보세요."
+                  actions={
+                    <Button onClick={() => setQuery((current) => ({ ...current, keyword: "" }))}>
+                      검색어 지우기
+                    </Button>
+                  }
+                />
+              ) : !isLoading && visible.length === 0 ? (
+                // 필터 결과 없음 · [필터 초기화]는 조건만 지운다 (칩 줄과 같은 이름 · M-003)
+                <EmptyState
+                  icon={<FilterIcon size={48} />}
                   title="조건에 맞는 프로젝트가 없어요"
-                  text="필터를 바꾸거나 새 프로젝트를 추가해 보세요."
+                  text="필터를 줄이거나 지워 보세요."
+                  actions={
+                    isFiltered ? (
+                      <Button
+                        onClick={() =>
+                          setQuery((current) => ({
+                            ...current,
+                            lateOnly: false,
+                            tags: [],
+                            colors: [],
+                          }))
+                        }
+                      >
+                        필터 초기화
+                      </Button>
+                    ) : undefined
+                  }
                 />
               ) : view === "card" ? (
                 <ProjectCardGrid>
