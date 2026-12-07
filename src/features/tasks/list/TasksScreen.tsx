@@ -14,7 +14,7 @@ import {
   FilterLayer,
   ToolLayer,
   ViewPanel,
-  ViewRow,
+  ViewSelectRow,
   ViewSwitchRow,
   type FilterCategory,
   type FilterDraft,
@@ -36,7 +36,6 @@ import {
   type AppliedFilter,
 } from "@/components/ui/ListToolbar";
 import PageTitle from "@/components/ui/PageTitle";
-import Select from "@/components/ui/Select";
 import Tabs from "@/components/ui/Tabs";
 import { useToast } from "@/components/ui/Toast";
 import { useIsCompact } from "@/components/ui/useLayer";
@@ -553,37 +552,27 @@ function TasksBody({ scope }: { scope: TasksScope }) {
           isResetDisabled={isViewDefault}
         >
           <ViewPanel onReset={resetView} isDefault={isViewDefault}>
-            <ViewRow label="보기 방식">
-              <Select
-                size="sm"
-                label="보기 방식"
-                value={shownView}
-                onChange={setView}
-                // 태블릿 · 모바일은 늘 목록
-                options={isCompact ? VIEW_OPTIONS.slice(0, 1) : VIEW_OPTIONS}
-              />
-            </ViewRow>
+            <ViewSelectRow
+              label="보기 방식"
+              value={shownView}
+              onChange={setView}
+              options={isCompact ? VIEW_OPTIONS.slice(0, 1) : VIEW_OPTIONS}
+            />
             {/* 묶기는 목록일 때만 (M-2) */}
             {shownView === "list" ? (
-              <ViewRow label="묶기">
-                <Select
-                  size="sm"
-                  label="묶기"
-                  value={groupBy}
-                  onChange={setGroupBy}
-                  options={GROUP_OPTIONS}
-                />
-              </ViewRow>
-            ) : null}
-            <ViewRow label="정렬">
-              <Select
-                size="sm"
-                label="정렬"
-                value="due"
-                onChange={() => undefined}
-                options={SORT_OPTIONS}
+              <ViewSelectRow
+                label="묶기"
+                value={groupBy}
+                onChange={setGroupBy}
+                options={GROUP_OPTIONS}
               />
-            </ViewRow>
+            ) : null}
+            <ViewSelectRow
+              label="정렬"
+              value="due"
+              onChange={() => undefined}
+              options={SORT_OPTIONS}
+            />
             <ViewSwitchRow label="완료 항목 숨기기" checked={hideDone} onChange={setHideDone} />
           </ViewPanel>
         </ToolLayer>

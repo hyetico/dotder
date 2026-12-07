@@ -15,7 +15,7 @@ import {
   FilterLayer,
   ToolLayer,
   ViewPanel,
-  ViewRow,
+  ViewSelectRow,
   ViewSwitchRow,
   type FilterCategory,
   type FilterDraft,
@@ -29,7 +29,6 @@ import {
 } from "@/components/ui/ListToolbar";
 import PageTitle from "@/components/ui/PageTitle";
 import Segmented from "@/components/ui/Segmented";
-import Select from "@/components/ui/Select";
 import Tabs from "@/components/ui/Tabs";
 import { useToast } from "@/components/ui/Toast";
 
@@ -497,24 +496,13 @@ function GoalsBody({ scope }: { scope: GoalsScope }) {
         isResetDisabled={isViewDefault}
       >
         <ViewPanel onReset={resetView} isDefault={isViewDefault}>
-          <ViewRow label="묶기">
-            <Select
-              size="sm"
-              label="묶기"
-              value={group}
-              onChange={setGroup}
-              options={GROUP_OPTIONS}
-            />
-          </ViewRow>
-          <ViewRow label="정렬">
-            <Select
-              size="sm"
-              label="정렬"
-              value="due"
-              onChange={() => undefined}
-              options={SORT_OPTIONS}
-            />
-          </ViewRow>
+          <ViewSelectRow label="묶기" value={group} onChange={setGroup} options={GROUP_OPTIONS} />
+          <ViewSelectRow
+            label="정렬"
+            value="due"
+            onChange={() => undefined}
+            options={SORT_OPTIONS}
+          />
           <ViewSwitchRow label="완료 항목 숨기기" checked={hideDone} onChange={setHideDone} />
         </ViewPanel>
       </ToolLayer>

@@ -21,7 +21,7 @@ import {
   FilterLayer,
   FilterPanel,
   ViewPanel,
-  ViewRow,
+  ViewSelectRow,
   ViewSwitchRow,
 } from "@/components/ui/FilterPanel";
 import FolderCard, { FolderAddCard } from "@/components/ui/FolderCard";
@@ -405,15 +405,12 @@ function Gallery() {
           </div>
           <div className="w-75 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)]">
             <ViewPanel onReset={() => setLate(false)} isDefault={!late}>
-              <ViewRow label="정렬">
-                <Select
-                  size="sm"
-                  label="정렬"
-                  value="due"
-                  onChange={() => undefined}
-                  options={[{ value: "due", label: "마감일 빠른 순" }]}
-                />
-              </ViewRow>
+              <ViewSelectRow
+                label="정렬"
+                value="due"
+                onChange={() => undefined}
+                options={[{ value: "due", label: "마감일 빠른 순" }]}
+              />
               <ViewSwitchRow label="완료 항목 숨기기" checked={late} onChange={setLate} />
             </ViewPanel>
           </div>

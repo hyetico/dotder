@@ -10,7 +10,7 @@ import {
   FilterLayer,
   ToolLayer,
   ViewPanel,
-  ViewRow,
+  ViewSelectRow,
   ViewSwitchRow,
   type FilterCategory,
   type FilterDraft,
@@ -30,7 +30,6 @@ import {
   ViewButton,
   type AppliedFilter,
 } from "@/components/ui/ListToolbar";
-import Select from "@/components/ui/Select";
 import { useToast } from "@/components/ui/Toast";
 import { useIsCompact } from "@/components/ui/useLayer";
 
@@ -400,35 +399,21 @@ export default function ProjectTasksTab({ project, goals, tasks, today }: Projec
         isResetDisabled={isViewDefault}
       >
         <ViewPanel onReset={resetView} isDefault={isViewDefault}>
-          <ViewRow label="보기 방식">
-            <Select
-              size="sm"
-              label="보기 방식"
-              value={view}
-              onChange={setView}
-              options={VIEW_OPTIONS}
-            />
-          </ViewRow>
+          <ViewSelectRow label="보기 방식" value={view} onChange={setView} options={VIEW_OPTIONS} />
           {view === "list" ? (
-            <ViewRow label="묶기">
-              <Select
-                size="sm"
-                label="묶기"
-                value={groupBy}
-                onChange={setGroupBy}
-                options={GROUP_OPTIONS}
-              />
-            </ViewRow>
-          ) : null}
-          <ViewRow label="정렬">
-            <Select
-              size="sm"
-              label="정렬"
-              value="due"
-              onChange={() => undefined}
-              options={SORT_OPTIONS}
+            <ViewSelectRow
+              label="묶기"
+              value={groupBy}
+              onChange={setGroupBy}
+              options={GROUP_OPTIONS}
             />
-          </ViewRow>
+          ) : null}
+          <ViewSelectRow
+            label="정렬"
+            value="due"
+            onChange={() => undefined}
+            options={SORT_OPTIONS}
+          />
           <ViewSwitchRow label="완료 항목 숨기기" checked={hideDone} onChange={setHideDone} />
         </ViewPanel>
       </ToolLayer>

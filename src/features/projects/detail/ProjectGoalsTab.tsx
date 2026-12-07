@@ -9,7 +9,7 @@ import {
   FilterLayer,
   ToolLayer,
   ViewPanel,
-  ViewRow,
+  ViewSelectRow,
   ViewSwitchRow,
   type FilterCategory,
   type FilterDraft,
@@ -22,7 +22,6 @@ import {
   type AppliedFilter,
 } from "@/components/ui/ListToolbar";
 import Segmented from "@/components/ui/Segmented";
-import Select from "@/components/ui/Select";
 import { useToast } from "@/components/ui/Toast";
 
 import { TOAST_TEXT } from "@/content/ui";
@@ -262,9 +261,7 @@ export default function ProjectGoalsTab({ project, goals, tasks, today }: Projec
         isResetDisabled={isViewDefault}
       >
         <ViewPanel onReset={resetView} isDefault={isViewDefault}>
-          <ViewRow label="정렬">
-            <Select size="sm" label="정렬" value={sort} onChange={setSort} options={SORT_OPTIONS} />
-          </ViewRow>
+          <ViewSelectRow label="정렬" value={sort} onChange={setSort} options={SORT_OPTIONS} />
           <ViewSwitchRow label="완료 항목 숨기기" checked={hideDone} onChange={setHideDone} />
         </ViewPanel>
       </ToolLayer>

@@ -6,7 +6,7 @@ import {
   FilterLayer,
   ToolLayer,
   ViewPanel,
-  ViewRow,
+  ViewSelectRow,
   ViewSwitchRow,
   type FilterCategory,
   type FilterDraft,
@@ -22,7 +22,6 @@ import {
 } from "@/components/ui/ListToolbar";
 import SearchField from "@/components/ui/SearchField";
 import Segmented from "@/components/ui/Segmented";
-import Select from "@/components/ui/Select";
 
 import {
   PROJECT_SORT_LABEL,
@@ -246,24 +245,18 @@ export default function ProjectToolbar({
       >
         <ViewPanel onReset={resetView} isDefault={isViewDefault}>
           {/* 보드 01-j에는 없지만 지금 있는 카드 · 목록 전환을 남겨 둔다 (정할 것) */}
-          <ViewRow label="보기 방식">
-            <Select
-              size="sm"
-              label="보기 방식"
-              value={view}
-              onChange={onViewChange}
-              options={VIEW_OPTIONS}
-            />
-          </ViewRow>
-          <ViewRow label="정렬">
-            <Select
-              size="sm"
-              label="정렬"
-              value={query.sort}
-              onChange={(sort) => onChange({ sort })}
-              options={SORT_OPTIONS}
-            />
-          </ViewRow>
+          <ViewSelectRow
+            label="보기 방식"
+            value={view}
+            onChange={onViewChange}
+            options={VIEW_OPTIONS}
+          />
+          <ViewSelectRow
+            label="정렬"
+            value={query.sort}
+            onChange={(sort) => onChange({ sort })}
+            options={SORT_OPTIONS}
+          />
           <ViewSwitchRow
             label="완료 항목 숨기기"
             checked={query.hideDone}

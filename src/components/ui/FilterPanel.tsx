@@ -1,13 +1,14 @@
 "use client";
 
-import { useId, useState, type ReactNode, type RefObject } from "react";
+import { createContext, useContext, useId, useState, type ReactNode, type RefObject } from "react";
 
 import BottomSheet from "@/components/ui/BottomSheet";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
-import { BackIcon, CloseIcon, ForwardIcon, SearchIcon } from "@/components/ui/icon";
+import { BackIcon, CheckIcon, CloseIcon, ForwardIcon, SearchIcon } from "@/components/ui/icon";
 import Popover from "@/components/ui/Popover";
 import SearchField from "@/components/ui/SearchField";
+import Select from "@/components/ui/Select";
 import Switch from "@/components/ui/Switch";
 import { useIsMobile } from "@/components/ui/useLayer";
 
@@ -504,12 +505,23 @@ function FilterSheet({
   );
 }
 
+type ViewSub = {
+  title: string;
+  value: string;
+  options: { value: string; label: string }[];
+  onPick: (value: string) => void;
+};
+
+// 모바일 보기 시트 안이면 「값 ›」 줄을 누를 때 같은 시트 안 목록을 연다 (없으면 웹 · 태블릿 팝오버)
+const ViewSheetContext = createContext<((sub: ViewSub) => void) | null>(null);
+
 /**
  * 보기 팝오버 안쪽 (보드 PR-LW-10e · 01j · 04d · 09e · CHANGES-1201 M-2).
- * 머리 48 「보기 · 초기화」 + 줄 36(이름 + 고르기 148). 줄은 `ViewRow` · `ViewSwitchRow`로 넣는다.
+ * 머리 48 「보기 · 초기화」 + 줄 36(이름 + 고르기 148). 줄은 `ViewSelectRow` · `ViewSwitchRow`로 넣는다.
+ * 모바일 시트에서는 머리를 숨기고(시트 머리 「보기」 · 바닥 [초기화] [완료]) 줄 52 · 줄 사이 선.
  *
  * @example
- * <ViewPanel onReset={reset} isDefault={isDefault}><ViewRow label="정렬"><Select size="sm" … /></ViewRow></ViewPanel>
+ * <ViewPanel onReset={reset} isDefault={isDefault}><ViewSelectRow label="정렬" value={sort} onChange={setSort} options={SORT_OPTIONS} /></ViewPanel>
  */
 export function ViewPanel({
   onReset,
@@ -521,21 +533,31 @@ export function ViewPanel({
   isDefault: boolean;
   children: ReactNode;
 }) {
+  const isSheet = useContext(ViewSheetContext) != null;
+
   return (
     <div className="flex flex-col">
-      {/* 모바일은 시트 머리 「보기」 · 바닥 [초기화] [완료]라 숨김 */}
-      <div className="flex h-12 shrink-0 items-center pr-2 pl-4 max-md:hidden">
-        <strong className="flex-1 text-base font-semibold">보기</strong>
-        <Button variant="ghost" size="xs" disabled={isDefault} onClick={onReset}>
-          초기화
-        </Button>
+      {isSheet ? null : (
+        <div className="flex h-12 shrink-0 items-center pr-2 pl-4">
+          <strong className="flex-1 text-base font-semibold">보기</strong>
+          <Button variant="ghost" size="xs" disabled={isDefault} onClick={onReset}>
+            초기화
+          </Button>
+        </div>
+      )}
+      <div
+        className={cn(
+          "flex flex-col",
+          isSheet ? "[&>*+*]:border-t [&>*+*]:border-[var(--divider)]" : "py-1",
+        )}
+      >
+        {children}
       </div>
-      <div className="flex flex-col py-1">{children}</div>
     </div>
   );
 }
 
-/** 보기 팝오버 한 줄: 왼쪽 이름 · 오른쪽 고르기 148 (보드 PR-LW-10e) */
+/** 보기 팝오버 한 줄: 왼쪽 이름 · 오른쪽 내용 (보드 PR-LW-10e). 고르기 줄은 `ViewSelectRow`를 쓴다 */
 export function ViewRow({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex min-h-9 items-center gap-3 px-4 text-sm">
@@ -545,7 +567,52 @@ export function ViewRow({ label, children }: { label: string; children: ReactNod
   );
 }
 
-/** 보기 팝오버 스위치 줄: 「완료 항목 숨기기」 (보드 PR-LW-10e) */
+/**
+ * 보기 창 고르기 줄 (Guide ④ 「보기 창」). 웹 · 태블릿은 이름 + 선택 칸 148(▾ · 바로 아래 ✓ 메뉴),
+ * 모바일 시트는 「이름 … 값 ›」 52 — 누르면 같은 시트 안 목록(‹ 이름 · 줄 52 · ✓) → 고르면 바로 적용하고 돌아간다.
+ *
+ * @example
+ * <ViewSelectRow label="정렬" value={sort} onChange={setSort} options={SORT_OPTIONS} />
+ */
+export function ViewSelectRow<T extends string>({
+  label,
+  value,
+  onChange,
+  options,
+}: {
+  label: string;
+  value: T;
+  onChange: (value: T) => void;
+  options: { value: T; label: string }[];
+}) {
+  const openList = useContext(ViewSheetContext);
+
+  if (openList) {
+    return (
+      <button
+        type="button"
+        onClick={() =>
+          openList({ title: label, value, options, onPick: (next) => onChange(next as T) })
+        }
+        className={sheetRowClassName}
+      >
+        <span className="flex-1">{label}</span>
+        <span className="min-w-0 truncate text-[var(--t3)]">
+          {options.find((option) => option.value === value)?.label}
+        </span>
+        <ForwardIcon size={16} aria-hidden className="-ml-2 shrink-0 text-[var(--t3)]" />
+      </button>
+    );
+  }
+
+  return (
+    <ViewRow label={label}>
+      <Select size="sm" label={label} value={value} onChange={onChange} options={options} />
+    </ViewRow>
+  );
+}
+
+/** 보기 창 스위치 줄: 「완료 항목 숨기기」 (보드 PR-LW-10e · 모바일 시트는 줄 52 · 스위치 44 × 24) */
 export function ViewSwitchRow({
   label,
   checked,
@@ -556,13 +623,49 @@ export function ViewSwitchRow({
   onChange: (checked: boolean) => void;
 }) {
   const labelId = useId();
+  const isSheet = useContext(ViewSheetContext) != null;
 
   return (
-    <div className="flex min-h-9 items-center gap-3 px-4 text-sm">
+    <div
+      className={cn(
+        "flex items-center gap-3",
+        isSheet ? "min-h-13 px-2 text-base" : "min-h-9 px-4 text-sm",
+      )}
+    >
       <span id={labelId} className="flex-1">
         {label}
       </span>
-      <Switch checked={checked} onChange={onChange} labelledBy={labelId} />
+      <Switch
+        checked={checked}
+        onChange={onChange}
+        labelledBy={labelId}
+        size={isSheet ? "lg" : "md"}
+      />
+    </div>
+  );
+}
+
+/** 모바일 보기 시트 안 고르는 목록: 줄 52 · 고른 것에 ✓ */
+function ViewSubList({ sub, onDone }: { sub: ViewSub; onDone: () => void }) {
+  return (
+    <div className="flex flex-col [&>*+*]:border-t [&>*+*]:border-[var(--divider)]">
+      {sub.options.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          aria-pressed={option.value === sub.value}
+          onClick={() => {
+            sub.onPick(option.value);
+            onDone();
+          }}
+          className={sheetRowClassName}
+        >
+          <span className="flex-1">{option.label}</span>
+          {option.value === sub.value ? (
+            <CheckIcon size={18} aria-hidden className="shrink-0 text-[var(--primary)]" />
+          ) : null}
+        </button>
+      ))}
     </div>
   );
 }
@@ -601,19 +704,29 @@ export function ToolLayer({
   children: ReactNode;
 }) {
   const isMobile = useIsMobile();
+  // 보기 시트에서 「값 ›」을 눌러 연 목록 (닫으면 처음으로)
+  const [sub, setSub] = useState<ViewSub | null>(null);
+  if (!isOpen && sub) {
+    setSub(null);
+  }
 
   if (isMobile) {
     return (
       <BottomSheet
         isOpen={isOpen}
         onClose={onClose}
-        title={title}
+        title={sub?.title ?? title}
+        onBack={sub ? () => setSub(null) : undefined}
         onReset={onReset}
         isResetDisabled={isResetDisabled}
         resetLabel={kind === "view" ? "초기화" : "지우기"}
         submitLabel={kind === "view" ? "완료" : `결과 ${resultCount}개 보기`}
       >
-        {children}
+        {sub ? (
+          <ViewSubList sub={sub} onDone={() => setSub(null)} />
+        ) : (
+          <ViewSheetContext.Provider value={setSub}>{children}</ViewSheetContext.Provider>
+        )}
       </BottomSheet>
     );
   }
